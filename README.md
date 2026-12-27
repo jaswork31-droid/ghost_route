@@ -6,7 +6,7 @@ Ghost Route is a 3D parkour racing game. Run through generated cities and floati
 
 ## Run it
 
-Needs Node 22.13 or newer.
+Needs Node 22.16 or newer.
 
 ```bash
 npm install
@@ -40,19 +40,35 @@ A wrong setting stops the server with a message that names it. `/health` answers
 
 Run a single instance: the world, races and matchmaking live in its memory.
 
+## Look after it
+
+Run these on the server's machine, in the game's folder and with the same `DATA_DIR`. They work while the server runs. A player's code is in each report.
+
+```bash
+node moderate.js reports
+node moderate.js mute CODE 60
+node moderate.js ban CODE 7
+node moderate.js rename CODE
+node moderate.js settle REPORT_NUMBER
+node moderate.js backup
+```
+
+`mute` takes minutes and `ban` days; 0 lifts either. The server makes a backup every day in `DATA_DIR/backups` and keeps seven. If the database is damaged, it restores the newest good one by itself. To go back by hand, stop the server, move `ghost-route.db` and any `ghost-route.db-wal` and `-shm` files elsewhere, copy a backup to `ghost-route.db`, and start again.
+
 ## Files
 
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/world_page.js`: the islands, and the page's side of the shared world. Also packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
+- `progress.js`, `chat.js`, `moderate.js`: what players own and may wear, the rules for chat, the owner's tool for reports.
 - `sim.js`: takes the race rules out of `index.html`, so the server and the page run the same code.
 - `courses.json`: the online courses. Run `node build_courses.js` after changing the course generator. Add new courses only at the end of its list: records are kept by position.
 - `bot.js`: scripted players, for example `node bot.js ws://localhost:8080/ws 3`.
 
 ## Tests
 
-`npm test` checks the world and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
+`npm test` checks the world, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
 
 ## Credits
 

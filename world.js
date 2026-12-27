@@ -44,6 +44,8 @@ class World extends Room{
     if(s.armed&&hypot(p.x-q.x,p.z-q.z)<1.8){s.armed=false;this.hub.portal(s.pl,q.to)}}              // it works again once you have stepped away
   emote(pl,id){const s=this.seat(pl),p=s?.r.p;if(s&&p.ground&&hypot(p.vx,p.vz)<=1.5){s.act=id;s.actT=this.T}}
   near(pl,pid){const a=this.seat(pl),b=this.seats.find(s=>s.pl.id===pid&&s.here);return a&&b&&a!==b&&hypot(a.r.p.x-b.r.p.x,a.r.p.y-b.r.p.y,a.r.p.z-b.r.p.z)<TALK?[a,b]:null}
+  byFire(pl){const s=this.seat(pl),h=ISLANDS[this.region].hearth,p=s?.r.p;return !!(p&&h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<7)}
+  hears(pl,far=40){const s=this.seat(pl);return s?.here?this.seats.filter(q=>q.here&&hypot(q.r.p.x-s.r.p.x,q.r.p.y-s.r.p.y,q.r.p.z-s.r.p.z)<far).map(q=>q.pl):[]}      // who is close enough to hear this player
   greet(pl,pid){const l=this.near(pl,pid);if(!l||this.T-l[0].spoke<180)return;l[0].spoke=this.T;this.emote(pl,'wave');l[1].pl.send({k:'greeted',pid:pl.id,name:pl.name})}
   /* Interest management: each player hears only of those in sight, the distant ones less often, and only of what changed.
      What was sent is written down only when the socket took it: a row lost to a clogged line is sent again */

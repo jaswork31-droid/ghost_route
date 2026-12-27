@@ -1,5 +1,5 @@
 // One race. The server's word is final: it runs everybody's physics from their key presses, decides every clash, ghost and finish.
-const {openSim,COURSES}=require('./sim');
+const {openSim,COURSES}=require('./sim'),{STAGES}=require('./progress');
 const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=130, SNAP=6, GOAL=3, BUMP=5, SPARE=10, {hypot}=Math;
 const STYLE={jump:1,slidejump:3,walljump:3,dash:2,dive:2,bounce:5};
 const cm=v=>Math.round(v*100);
@@ -23,7 +23,7 @@ class Room{
   ready(pl){const s=this.seat(pl);if(this.live){if(s||this.viewers.has(pl))this.sync(pl,s);return}if(s&&this.state==='load'){s.ready=true;this.checkReady()}}
   checkReady(){if(this.state==='load'&&this.seats.length&&(this.seats.every(s=>s.ready)||Date.now()>this.loadBy))this.begin()}
   begin(){
-    const c=COURSES[this.course];this.S=openSim(this.course,{fx:n=>this.style(n)});this.S.openWorld({seed:c.seed,mode:this.mode});this.state='race';this.T=-420;this.start=performance.now()+3500;this.nextId=1;this.first=0;this.finishers=[];
+    const c=COURSES[this.course];this.S=openSim(this.course,{fx:n=>this.style(n),track:on=>this.feats(on)});this.S.openWorld({seed:c.seed,mode:this.mode});this.state='race';this.T=-420;this.start=performance.now()+3500;this.nextId=1;this.first=0;this.finishers=[];
     this.S.net.auth=true;this.S.net.onHit=(n,vx,vz)=>this.all({k:'hit',h:[n.id,n.k.t,n.k.x,n.k.z,vx,vz]});
     this.phantoms=this.mode==='hunt'?this.hunted(c):this.phantomsFrom.map((h,i)=>({id:101+i,...h}));
     this.seats.forEach((s,i)=>Object.assign(s,{r:this.S.newRunner((i-(this.seats.length-1)/2)*LANE),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:20,past:[],bottle:null,spare:null,slots:this.two&&this.earned(s)?2:1,shield:0,caps:0,frags:0,style:0,chain:0,trickAt:-999,trickIs:'',lost:s.pl.on?0:Date.now(),out:false,t:null,apart:new Set()}));
@@ -82,6 +82,8 @@ class Room{
     this.all({k:'bottle',by:a.id,of:b.id,name:got.name,kind,until:got.until})}
   release(s,yaw){                                     // the throw takes 30 ticks, so everybody hears of the ghost before it turns solid
     const {S,T}=this,b=s.bottle,g={id:this.nextId++,by:s.id,of:b.of,name:b.name,kind:b.kind,...S.throwClip(s.r.p,yaw,S.clipOf(b.r,b.from),T)};s.bottle=s.spare;s.spare=null;S.addGhost(g);this.all({k:'ghost',g:this.ghostOf(g)})}
+  feats(on){                                          // things done on the way that unlock clothes: the same rules as in a solo run
+    const s=this.cur,c=this.course;if(!s||!this.hub.earn)return;const G=s.G??={...STAGES[c],mark:(kind,k)=>this.hub.earn(s.pl,kind,k),star:i=>this.hub.earn(s.pl,'stars',c+':'+i)};G.got=s.pl.won?.sky[c]||0;this.S.feats(on,G)}
   style(name){const s=this.cur,v=STYLE[name];if(!s||!v)return;const T=this.T;if(name===s.trickIs&&T-s.trickAt<200)s.chain=1;else s.chain=T-s.trickAt<200?Math.min(10,s.chain+1):1;s.trickAt=T;s.trickIs=name;s.style+=v*s.chain}   // different moves in quick succession multiply
   finish(s){
     s.t=+(this.T/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;

@@ -8,9 +8,10 @@ const TAKEN_BY_US=/^(admin|administrator|moderator|mod|owner|staff|support|serve
 // shortcut: a short English list. Reports and a wider list belong to the moderation tools of Phase 6
 const RUDE=/fuck|shit(?!a)|cunt|nigg(er|a)|faggot|retard|whore|slut|porn|penis|vagina|pussy|tranny|hitler|rapist|pedophil|kkk/, RUDE_WHOLE=/^(nazi|fag|kike|spic|chink|coon|rape|cock|dick|anal|cum|pedo|paedo)s?$/;
 const plain=k=>k.replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t');
+const rudeWord=w=>{const k=plain(nameKey(w));return RUDE.test(k)||RUDE_WHOLE.test(k)};
 function badName(name){                              // why a name cannot be used, or null
   const key=nameKey(name);if(key.length<2)return 'Use at least 2 letters or digits.';
   if(TAKEN_BY_US.test(key))return 'That name is reserved.';
   if(RUDE.test(plain(key))||name.split(/[ _.\-]+/).some(w=>RUDE_WHOLE.test(plain(nameKey(w))))||RUDE_WHOLE.test(plain(key)))return 'Please choose another name.';
   return null}
-module.exports={cleanName,nameKey,badName};
+module.exports={cleanName,nameKey,badName,rudeWord};

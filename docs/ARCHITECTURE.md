@@ -34,6 +34,9 @@ Technical limits found:
 | Identity | `names.js` (rules), `store.js` (uniqueness) | |
 | Parties | `party.js` | In memory |
 | Persistence | `store.js` | Changes to its shape are numbered in `PRAGMA user_version`; each runs once, whole or not at all |
+| What a player owns | `progress.js` (rules), `store.js` (tables `won`, `saves`) | The catalogue itself is in `src/game.html`, shared through `sim.js` |
+| Chat rules | `chat.js` | Length, rate, filter, pauses |
+| Moderation | `moderate.js` | Run by the owner on the server's machine. The server notices within 2 seconds |
 | Transport, matchmaking, routing of messages | `server.js` | |
 | Configuration | `config.js` | Every environment variable, checked at start |
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
@@ -53,6 +56,13 @@ Technical limits found:
 11. **SQLite and one process for now.** 40 players running about on one island took 12% of one core and 187 MB, and about 30 kB a second for each player. `World` reaches the outside only through a `hub` object, so worlds can move to other processes when that is no longer enough.
 12. **Stopping.** On SIGTERM nothing new starts, places are saved, everybody is told, and running races get `DRAIN_SECONDS` to finish. Races still running then are lost. Browsers reconnect at slightly random times.
 
+13. **Unlocks come from races the server ran.** `feats()` is shared code: the page uses it for solo runs, `room.js` for online ones. Nothing a browser says about its own progress is read. Each feat is one row with a unique key, written in the same transaction as the run, so it cannot be given twice. Runs from before are counted by the migration.
+14. **Solo unlocks stay, on your own screen.** Solo runs cannot be checked, so what you earned only alone can be worn and is seen by you, while others online see the standard piece until you earn it in an online race. The wardrobe says so.
+15. **The server's copy of outfits and settings counts**, unless the browser has changes that were never confirmed; those are sent first. Saves are merged for 250 ms and written whole.
+16. **Backup and recovery.** One backup a day in `backups` next to the database, seven kept, and a copy before every change of the database's shape. A damaged database is put aside, never deleted, and the newest good backup takes its place. Without one, the server refuses to start rather than begin empty. It also refuses a database from a newer version.
+17. **Chat is text only.** It enters the page through `textContent`. In the world it reaches 40 m, in a race everybody in it, and a party anywhere. Blocking works both ways, for chat, waves, invitations, visits and friendship.
+18. **Visiting needs both sides.** Only friends who have each added the other, or members of one party, can appear at each other's side.
+
 ## Messages added
 
 | Client to server | Meaning |
@@ -60,6 +70,8 @@ Technical limits found:
 | `name {name}` | Claim or change a name |
 | `world`, `here`, `away` | Ask for the world; the island is built, start sending; leave |
 | `greet {pid}`, `friendly {pid}` | Wave to, or befriend, somebody on the same island |
+| `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
+| `save {n, at, fits, prefs}` | Outfits and settings |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 
 | Server to client | Meaning |
@@ -69,6 +81,8 @@ Technical limits found:
 | `w {t, m, ps?, gone?, me?, start?}` | Snapshot. `t` tick and `m` input margin are always there; `ps` changed rows, `gone` seats out of sight, `me` own state when it changed, `start` a moved clock |
 | `who`, `out` | Somebody arrived, changed name or clothes; left |
 | `named`, `portal`, `party`, `invited`, `greeted`, `lost`, `bye` | Answers and news |
+| `won`, `saves`, `kept {n}` | What you have earned; the server's copy of outfits; a save arrived |
+| `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
 A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`.
 
@@ -79,10 +93,12 @@ Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<i
 ## Known limits
 
 - One process on one machine. If it stops, everybody waits for it to come back.
-- The word filter is a short English list, and there is no reporting or banning yet (Phase 6).
+- The word filter is a short English list. It will miss things and other languages. Reports are read by the owner with `moderate.js`; nobody is told automatically.
+- A banned player can come back as a new player, because identity is only a key in the browser. `NEW_PER_HOUR` slows that down.
+- Backups lie on the same disk as the database. They help against a damaged file, not against a lost disk. The host's own volume backups cover that.
+- What was said is kept in memory only, except the last lines of somebody who is reported.
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
-- Which emotes and clothes are unlocked is still decided by the browser (Phase 2).
 - 38 other players within 20 m cost the browser about 10 ms of script time a frame on the test machine. Weak computers will feel a full island gathered in one spot.
 
 ## Plan and status
@@ -91,8 +107,8 @@ Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<i
 | --- | --- | --- |
 | 0 | Inspection, this document | Done |
 | 1 | Server, networking, identity, two small regions, parties, reconnect, hosting | Done, covered by `test/test_world.js` and `test/test_island.js` |
-| 2 | Clothes and unlocks owned by the server, settings in the world, chat, blocking | Next |
-| 3 | NPCs, collectables, hearts, punching, enemies, swimming, more regions | Not started |
+| 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
+| 3 | Next. NPCs, collectables, hearts, punching, enemies, swimming, more regions | Not started |
 | 4 | Inventory, crafting, plots, building together | Not started |
 | 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, world events | Partly there |
-| 6 | Load tests, backups, metrics, moderation tools, CI | Not started |
+| 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

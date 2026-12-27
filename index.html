@@ -97,6 +97,9 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #spect{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);text-align:center;background:var(--ink);color:var(--cream);padding:8px 20px;border-radius:12px;font-size:14px}#spect b{display:block;font:400 26px/1.2 "Lilita One",Rubik,sans-serif}
 #hud:has(#spect:not([hidden])) :is(#aim,#hint,#speed){display:none}
 #prompt{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);max-width:80vw;background:var(--ink);color:var(--cream);padding:8px 16px;border-radius:10px;font-weight:600}#prompt[hidden],#hint[hidden]{display:none}
+#chat{position:absolute;left:20px;bottom:96px;width:min(400px,60vw);font-size:15px}#log{list-style:none;margin:0;padding:0;display:grid;gap:4px;justify-items:start}#log li{background:#10302fc9;color:var(--cream);padding:3px 10px;border-radius:9px;overflow-wrap:anywhere;max-width:100%;animation:gone .6s 14s forwards}#log b{color:#ffd08a}#log .party b{color:#9fe0ff}#log .note{color:#ffd9c8}#log li:nth-last-child(n+7){display:none}
+#sayBox{display:flex;gap:8px;align-items:center;margin-top:6px;background:var(--ink);color:var(--cream);padding:6px 10px;border-radius:10px;pointer-events:auto}#sayBox[hidden]{display:none}#sayBox label{font-weight:600;white-space:nowrap}#say{flex:1;min-width:0;min-height:36px;font-size:16px}#chat:has(#sayBox:not([hidden])) #log li{animation:none}@keyframes gone{to{opacity:0;visibility:hidden}}
+#tags b[data-say]{text-align:center}#tags b[data-say]::before{content:attr(data-say);display:block;width:max-content;max-width:230px;white-space:normal;overflow-wrap:anywhere;background:var(--cream);color:var(--ink);border-radius:9px;padding:4px 10px;margin:3px auto 4px;font-weight:500}#hud:has(+#menu:not([hidden])) #chat{display:none}
 #hud.world :is(#time,#track,#speed,#flask){display:none}#hud.world #racers{top:52px}#hud:has(+#menu:not([hidden])) #prompt{display:none}
 #menu{animation:fade .4s both}
 #wipe{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:5vw;background:var(--ink);color:var(--cream);font-size:clamp(40px,8vw,104px);box-shadow:5vw 0 0 var(--hot),-5vw 0 0 var(--hot)}
@@ -109,7 +112,8 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 <div id="hud">
   <div id="time">0.00</div><div id="sub"></div>
   <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
-  <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="speed"></div>
+  <div id="hint"></div><div id="prompt" role="status" hidden></div>
+  <div id="chat"><ol id="log" role="log" aria-label="Chat"></ol><form id="sayBox" hidden><label for="say" id="sayTo">Nearby</label><input id="say" maxlength="140" autocomplete="off" enterkeyhint="send"></form></div><div id="speed"></div>
   <div id="tags"></div><ol id="racers" aria-label="Standings"></ol><div id="count" role="status"></div><div id="flask" hidden><span id="flaskText"></span><i id="flaskBar"></i></div>
   <div id="finale" role="status" hidden><b>Finish!</b><span id="finaleTime"></span><span id="finaleNote"></span><small>Space to skip</small></div><div id="spect" hidden><b id="spectName"></b><span id="spectHow"></span></div>
 </div>
@@ -130,12 +134,12 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <section id="settings" class="card" aria-labelledby="settingsTop" hidden>
     <h2 id="settingsTop" tabindex="-1">Settings</h2>
     <div id="sliders"></div>
-    <h3>City</h3>
+    <div id="cityset"><h3>City</h3>
     <p id="where"><label>Seed <input id="seed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label>
       <label>Style <select id="level"><option value="calm">Calm</option><option value="busy">Busy</option><option value="rush">Rush hour</option><option value="sky">Floating islands</option></select></label>
       <button id="new" class="quiet">Random seed</button></p>
     <p id="route"></p>
-    <p class="note">A new seed or style builds another city and ends the run you are in. <button id="clear" class="quiet">Delete this city's best run</button></p>
+    <p class="note">A new seed or style builds another city and ends the run you are in. <button id="clear" class="quiet">Delete this city's best run</button></p></div>
     <button id="settingsBack">Done</button>
   </section>
   <section id="wardrobe" class="card" aria-labelledby="wardrobeTop" hidden>
@@ -166,7 +170,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>Q</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold Space to spring off), once for each time you catch the ghost</dd>
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
-      <dt>The world</dt><dd>On the website version. Hold Space while falling to glide. Jump at a wall and keep pushing to climb. F waves to whoever is near, or accepts a party invitation</dd>
+      <dt>The world</dt><dd>On the website version. Hold Space while falling to glide. Jump at a wall and keep pushing to climb. F waves to whoever is near, sits down by the fire, or accepts a party invitation. Enter opens the chat: people near you hear it, and Tab switches to your party</dd>
       <dt>1 to 0</dt><dd>Emotes, while standing still</dd>
       <dt>Z X C V B N H</dt><dd>Dances, while standing still, each with its own tune</dd>
       <dt>Multiplayer</dt><dd>On the website version. Run into another player to bottle their ghost. Q throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold Space to bounce off it</dd>
@@ -2926,15 +2930,37 @@ function step(inp){
   else if(-p.z>=FINISH&&net?.mode!=='hunt'){finished=true;finish()}
 }
 
+/* Feats that unlock things to wear. feat: what this runner has done so far in this run. G: the course (chunks, level, stars), the stars already found as bits (got), and where to report */
+let feat={};
+function feats(on,G){
+  const {mark}=G;
+  if(on&&on!==feat.on){
+    if(on.r&&(feat.plats=(feat.plats||0)+1)===3)mark('chal','plat');
+    if(on.kind==='canopy'){if((feat.awn=(feat.awn||0)+1)===3)mark('secrets','awn')}else if(!on.r)feat.awn=0;
+    if(on.kind==='high'&&!on.plat&&G.level!=='sky'){mark('chal','deck');mark('areas','deck')}
+  }
+  feat.on=on;
+  const C=G.chunks.findLast(C=>-p.z>=C.d0);
+  if(C&&!C.from&&!C.to&&C.L>70&&CHUNKS[C.type]&&C.type!=='rooftops'){const a=-p.z-C.d0,b=-p.oz-C.d0,end=C.L-25;
+    if(b<25&&a>=25){feat.sec=C;feat.low=false}
+    if((on?.kind==='road'||on?.kind==='walk')&&a>25&&a<end)feat.low=true;
+    if(b<end&&a>=end&&feat.sec===C&&!feat.low)mark('chal','air')}
+  if(p.z>30)mark('areas','back');
+  for(const q of plates)if(q.ghost&&q.gate.opened>=0&&abs(p.z-q.gate.cz)<1.5&&abs(p.x-q.gate.cx)<2.2&&p.y<3)mark('areas','gate');
+  if(crashes.length&&hypot(crashes.at(-1).x-p.x,crashes.at(-1).z-p.z)<25)mark('secrets','boom');
+  G.stars.forEach((s,i)=>{if(!(G.got>>i&1)&&abs(s[2]-p.z)<1.7&&hypot(s[0]-p.x,s[1]-p.y-.9,s[2]-p.z)<1.7)G.star(i,s)});
+}
 /* ---------- The shared world: its islands ----------
    Data only, used by the server and by every browser. A region is a set of boxes in the same form as a race course, so everything that
    works on a course (physics, drawing, the fingerprint check) works here. To add a region, add an entry and a portal that leads to it.
    shrines: [x,y,z], the first is where newcomers arrive; the last one you touched is where a fall puts you back.
+   hearth: a fire with seats round it, where anybody may sit down.
    portals: to is 'race' or 'region:<id>'; yaw is the way it faces */
 const WIDE=150;                                      // half the width of a region; nobody can go further out
 const ISLANDS={
   haven:{name:'First Light',
     shrines:[[0,0,22],[-25,13,-21],[0,0,-60],[90,4,0],[-72,-2,-20]],
+    hearth:[18,0,-12],
     portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2}],
     build({isle,cliff,ruin,put}){
       isle(0,4,64,64,0);                             // the meadow, with a cliff to climb and a tower to glide from
@@ -2943,7 +2969,8 @@ const ISLANDS={
       isle(44,8,10,10,1);isle(60,3,12,10,2.5);isle(86,0,28,28,4);put('canopy',82,-8,4.4,4,6.1,6.3);cliff(94,-8,7,8,3.6,10);
       isle(-76,-20,28,28,-2);isle(-54,-2,9,9,-1);isle(-41,2,8,8,-.5);
       ruin(34,-72.5,28,1,-4,7);isle(60,-70,20,16,0);isle(66,-49,10,10,1);isle(72,-28,10,10,2.5);      // a wall to run along, then a way round to the garden
-      ruin(16,18,1.2,1.2,0,4);ruin(16,12,1.2,1.2,0,2.6);ruin(-12,20,1.2,1.2,0,3.4)}},
+      ruin(16,18,1.2,1.2,0,4);ruin(16,12,1.2,1.2,0,2.6);ruin(-12,20,1.2,1.2,0,3.4);
+      ruin(18,-15.4,3,.8,0,.42);ruin(18,-8.6,3,.8,0,.42);ruin(14.6,-12,.8,3,0,.42);ruin(21.4,-12,.8,3,0,.42)}},
   reach:{name:'High Reach',
     shrines:[[0,0,12],[0,7,-58],[52,-3,-40]],
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:18,yaw:0}],
@@ -3016,9 +3043,9 @@ function setCars(t,l,gates){                          // the server's cars at ti
 }
 /* A runner: everything step() keeps in globals, so that many can take turns */
 const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down'];
-function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[]}}
+function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[],feat:{}}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
-  const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;moved=true;tick=t-1;
+  const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
   step(inpOf(i));tick=t;o.p=p;o.cp=cp;o.falls=falls;o.finished=finished;o.bumps=bumps;o.helped=helped;o.springs=springs;
 }
 const refOf=o=>!o?0:o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o), toRef=s=>!s?null:(s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
@@ -4502,46 +4529,36 @@ const CHAL={plat:'Use your ghost, or a platform made from it, as a foothold thre
 const AREAS={deck:'the ice-blue deck',back:'the end of the street behind the start',gate:'the passage your ghost opens'}, SECRETS={awn:'three awnings in a row',boom:'a pile-up seen from close by',roof:'an emote on a rooftop'};
 const HOW={levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,wins:n=>n>1?`Win ${n} online races`:'Win an online race',golds:n=>`Earn a gold medal on ${n} online courses`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
   region:(k,n)=>`Finish ${n>1?n+' cities':'a city'} with a ${CHUNKS[k].name.toLowerCase()} section`,chal:k=>CHAL[k]};
-const wardrobe=(()=>{                                // read back with care: anything unknown falls back to the default
-  let old={};try{old=JSON.parse(localStorage.getItem('ghost-route-wardrobe'))||{}}catch{}
-  const won=old.won||{},num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,names=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[];
-  const sky={};for(const [k,v] of Object.entries(won.sky||{}))if(num(v))sky[k]=num(v);
-  const regions={};for(const k in CHUNKS)regions[k]=num(won.regions?.[k]);
-  const W={at:clamp(num(old.at),0,2),won:{levels:names(won.levels),records:num(won.records),wins:num(won.wins),golds:num(won.golds),sky,areas:names(won.areas,AREAS),secrets:names(won.secrets,SECRETS),chal:names(won.chal,CHAL),regions},fits:[]};
-  for(let i=0;i<3;i++){const f=old.fits?.[i],wear={...DEFAULT};for(const k in SLOTS){const v=f?.wear?.[k];if(typeof v==='string'&&Object.hasOwn(SLOTS[k][2],v)&&have(needOf(k,v),W.won))wear[k]=v}W.fits.push({name:typeof f?.name==='string'&&f.name.trim()?f.name.slice(0,20):'Outfit '+(i+1),wear})}
-  return W;
-})();
+/* What an item needs, and whether a record of progress is enough for it. The server cuts everything from PALETTE to here out of the page: there is one list */
 function needOf(slot,id){const it=SLOTS[slot][2][id];return slot==='main'||slot==='accent'?it[2]:slot==='sig'?'':it[1]}
 function count(need,won=wardrobe.won){const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
   return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds'].includes(k)?[won[k],+a]:[won[k].length,+a]}
-function have(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
-function howTo(need){const [k,a,b]=need.split(':'),[n,of]=count(need);return (k==='region'?HOW.region(a,+b):k==='chal'?HOW.chal(a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
-const allOpen=()=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id))).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1])).map(e=>e[0])];
-const keepWardrobe=()=>{try{localStorage.setItem('ghost-route-wardrobe',JSON.stringify(wardrobe))}catch{}};
-let feat={}, fresh=[];                               // this run's feats, and what they have unlocked since the last finish
+function meets(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
+/* ---------- End of the catalogue ---------- */
+const AS=(new URLSearchParams(location.search).get('as')||'').replace(/\W/g,'').slice(0,8), KEY_='ghost-route-online'+(AS&&':'+AS), NAME_='ghost-route-name'+(AS&&':'+AS), CLOSET='ghost-route-wardrobe'+(AS&&':'+AS), ONLINE=document.documentElement.hasAttribute('data-online');      // ?as=2 is a second player in the same browser, for testing
+let proven=null;                                     // online: what the server has seen you earn, which is all that others get to see. What you earn alone counts on this screen only
+function have(need,won){return won?meets(need,won):meets(need,wardrobe.won)||!!proven&&meets(need,proven)}
+const wardrobe=(()=>{                                // read back with care: anything unknown falls back to the default
+  let old={};try{old=JSON.parse(localStorage.getItem(CLOSET))||{}}catch{}
+  const won=old.won||{},num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,names=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[];
+  const sky={};for(const [k,v] of Object.entries(won.sky||{}))if(num(v))sky[k]=num(v);
+  const regions={};for(const k in CHUNKS)regions[k]=num(won.regions?.[k]);
+  const W={at:clamp(num(old.at),0,2),dirty:old.fits&&old.dirty===undefined?1:num(old.dirty),won:{levels:names(won.levels),records:num(won.records),wins:num(won.wins),golds:num(won.golds),sky,areas:names(won.areas,AREAS),secrets:names(won.secrets,SECRETS),chal:names(won.chal,CHAL),regions},fits:[]};
+  for(let i=0;i<3;i++){const f=old.fits?.[i],wear={...DEFAULT};for(const k in SLOTS){const v=f?.wear?.[k];if(typeof v==='string'&&Object.hasOwn(SLOTS[k][2],v)&&(ONLINE||have(needOf(k,v),W.won)))wear[k]=v}W.fits.push({name:typeof f?.name==='string'&&f.name.trim()?f.name.slice(0,20):'Outfit '+(i+1),wear})}
+  return W;
+})();
+function howTo(need,won){const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'?HOW.chal(a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
+const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1],won)).map(e=>e[0])];
+const writeWardrobe=()=>{try{localStorage.setItem(CLOSET,JSON.stringify(wardrobe))}catch{}}, keepWardrobe=()=>{wardrobe.dirty++;writeWardrobe();saveSoon()};      // dirty: changes the server has not confirmed yet
+let fresh=[];                                        // what has been unlocked since the last finish
 function earn(change){                               // change(won) edits the record; whatever that unlocks is announced
-  const had=new Set(allOpen());change(wardrobe.won);const now=allOpen().filter(k=>!had.has(k));keepWardrobe();
-  if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:''))}
+  const had=allOpen();change(wardrobe.won);keepWardrobe();announce(had,allOpen());
 }
+function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:''),1600)}}
 const mark=(list,k)=>{if(!wardrobe.won[list].includes(k))earn(w=>w[list].push(k))};
-function track(on){                                  // called at the end of every real step, with whatever is underfoot
-  if(quiet||net?.mode==='world')return;
-  if(on&&on!==feat.on){
-    if(on.r&&(feat.plats=(feat.plats||0)+1)===3)mark('chal','plat');
-    if(on.kind==='canopy'){if((feat.awn=(feat.awn||0)+1)===3)mark('secrets','awn')}else if(!on.r)feat.awn=0;
-    if(on.kind==='high'&&level!=='sky'){mark('chal','deck');mark('areas','deck')}
-  }
-  feat.on=on;
-  const C=chunks.findLast(C=>-p.z>=C.d0);
-  if(C&&!C.from&&!C.to&&C.L>70&&CHUNKS[C.type]&&C.type!=='rooftops'){const a=-p.z-C.d0,b=-p.oz-C.d0,end=C.L-25;
-    if(b<25&&a>=25){feat.sec=C;feat.low=false}
-    if((on?.kind==='road'||on?.kind==='walk')&&a>25&&a<end)feat.low=true;
-    if(b<end&&a>=end&&feat.sec===C&&!feat.low)mark('chal','air')}
-  if(p.z>30)mark('areas','back');
-  for(const q of plates)if(q.ghost&&q.gate.opened>=0&&abs(p.z-q.gate.cz)<1.5&&abs(p.x-q.gate.cx)<2.2&&p.y<3)mark('areas','gate');
-  if(crashes.length&&hypot(crashes.at(-1).x-p.x,crashes.at(-1).z-p.z)<25)mark('secrets','boom');
-  const got=wardrobe.won.sky[cityKey()]||0;
-  skyStars.forEach((s,i)=>{if(!(got>>i&1)&&abs(s[2]-p.z)<1.7&&hypot(s[0]-p.x,s[1]-p.y-.9,s[2]-p.z)<1.7){fx('star');puff(...s,26,STYLES.stars[2],5,3,.7);earn(w=>w.sky[cityKey()]=(w.sky[cityKey()]||0)|1<<i)}});
+function track(on){                                  // called at the end of every real step, with whatever is underfoot. Online the server does this
+  if(quiet||net)return;const got=wardrobe.won.sky[cityKey()]||0;
+  feats(on,{chunks,level,stars:skyStars,got,mark,star(i,s){fx('star');puff(...s,26,STYLES.stars[2],5,3,.7);earn(w=>w.sky[cityKey()]=(w.sky[cityKey()]||0)|1<<i)}});
 }
 function finished_(t,old,best){                      // called when a run reaches the arch
   earn(w=>{const k=cityKey();if(!w.levels.includes(k))w.levels.push(k);if(old!==null&&best)w.records++;for(const k of new Set(chunks.map(C=>C.type)))if(k in w.regions)w.regions[k]++;
@@ -4553,7 +4570,7 @@ function unlocked(){
 /* Floating stars hang on lines the generator has proven, so every one can be reached: one on the high line and one on the shortcut of each section */
 let skyStars=[]; const starMesh=new THREE.InstancedMesh(starG(.42,.16),new THREE.MeshBasicMaterial({color:new THREE.Color('#ffc94f').multiplyScalar(1.6)}),16);starMesh.frustumCulled=false;starMesh.layers.set(1);scene.add(starMesh);
 const starM=new THREE.Matrix4(), starE=new THREE.Euler();
-function drawStars(now){const got=wardrobe.won.sky[cityKey()]||0,T=calm?0:now/1000;for(let i=0;i<16;i++){const s=skyStars[i];if(!s||got>>i&1)starM.makeScale(0,0,0);else starM.makeRotationFromEuler(starE.set(0,T*1.7+i,0)).setPosition(s[0],s[1]+sin(T*2+i)*.12,s[2]);starMesh.setMatrixAt(i,starM)}starMesh.instanceMatrix.needsUpdate=true}
+function drawStars(now){const got=(net?proven?.sky[on_.race?.course]:wardrobe.won.sky[cityKey()])||0,T=calm?0:now/1000;for(let i=0;i<16;i++){const s=skyStars[i];if(!s||got>>i&1)starM.makeScale(0,0,0);else starM.makeRotationFromEuler(starE.set(0,T*1.7+i,0)).setPosition(s[0],s[1]+sin(T*2+i)*.12,s[2]);starMesh.setMatrixAt(i,starM)}starMesh.instanceMatrix.needsUpdate=true}
 
 const qmul4=(a,b)=>{const q=[0,0,0,1];qmul(q,0,a,0,b,0);return q};
 const PROPS_={map:{bone:1,n:()=>({parts:[[shift_(tip(bx(.5,.36,.012,0,0,0),-.75),0,.92,-.46),'#f2d6b9'],[shift_(tip(bx(.4,.03,.02,0,.06,0),-.75),0,.92,-.455),'#e85b3f'],[shift_(tip(bx(.03,.2,.02,.1,0,0),-.75),0,.92,-.455),'#91b99a']]})},
@@ -4976,12 +4993,14 @@ const EMOTE_KEYS='1234567890ZXCVBNH';                // one for each emote, in o
 const ACT={Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'slide',KeyQ:'ghost',KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',ArrowUp:'f',ArrowDown:'b'};
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
-  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net)show('main')}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden)play(true);return}
+  if(e.target.id==='say')return;                      // typing a message
+  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden)play(true);return}
   if(ACT[e.code]){e.preventDefault();press(ACT[e.code],true)}
   else if(/^(Digit|Key)/.test(e.code)&&EMOTE_KEYS.includes(e.code.at(-1))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote(EMOTE_KEYS.indexOf(e.code.at(-1)));
   else if(e.repeat||e.ctrlKey||e.metaKey)return;
   else if(e.code==='KeyR'){if(!net)start(true)}
   else if(e.code==='KeyF')interact();
+  else if(e.code==='Enter'&&net){e.preventDefault();openSay()}
   else if(e.code==='KeyM'){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')}
   else if(e.code==='Escape')pause();
 });
@@ -5014,8 +5033,11 @@ function wear(patch){                                // put pieces on, or only s
   if(patch.finish)stage.act='emote:'+patch.finish;else if(Object.keys(patch).length===1&&shows)stage.act=shows;else if(stage.act.startsWith('emote:'))stage.act='stand';
   redress();if(slot==='check')burst('check',1,p.x,p.y,p.z,0,0);
   const note=shut?Object.entries(patch).filter(([s,id])=>!have(needOf(s,id))).map(([s,id])=>`${SLOTS[s][2][id][0]}: ${howTo(needOf(s,id))}.`).join(' '):'';
-  $('lock').textContent=note&&'Preview only. '+note;fill();
+  $('lock').textContent=note?'Preview only. '+note:onlyMine();fill();
 }
+function onlyMine(){                                 // worn, but earned alone: say what others see and how to change that
+  if(!proven)return '';const l=Object.entries(fit().wear).filter(([s,id])=>!meets(needOf(s,id),proven));if(!l.length)return '';
+  const [s,id]=l[0];return `Earned alone, so others online do not see ${l.map(([s,id])=>SLOTS[s][2][id][0]).slice(0,3).join(', ')}${l.length>3?' and more':''} yet. For ${SLOTS[s][2][id][0]}, online: ${howTo(needOf(s,id),proven)}.`}
 const button=(text,on,shut,click)=>{const b=document.createElement('button');b.textContent=text;b.className='item'+(shut?' shut':'');b.setAttribute('aria-pressed',!!on);if(shut){b.title=howTo(shut);b.setAttribute('aria-label',`${text}, locked. ${howTo(shut)}`)}b.onclick=click;return b};
 function fill(){                                     // the panel for the open tab. Focus stays on the button that was pressed
   const box=$('items'),keep=[...document.querySelectorAll('#wardrobe button')].indexOf(document.activeElement),w={...fit().wear,...stage.trying};box.replaceChildren();
@@ -5033,11 +5055,11 @@ function fill(){                                     // the panel for the open t
   if(keep>=0)document.querySelectorAll('#wardrobe button')[keep]?.focus({preventScroll:true});
 }
 function openCloset(on){                             // called whenever a menu page is shown
-  if(on===stage.on)return;stage.on=on;podium.visible=on;stage.trying=null;stage.ghost=false;stage.act='stand';stage.t=0;$('lock').textContent='';redress();if(on)fill();
+  if(on===stage.on)return;stage.on=on;podium.visible=on;stage.trying=null;stage.ghost=false;stage.act='stand';stage.t=0;$('lock').textContent=onlyMine();redress();if(on)fill();
 }
-$('tabs').append(...TABS.map((t,i)=>{const b=button(t,!i,'',()=>{stage.tab=i;if(stage.trying||stage.ghost||stage.act.startsWith('emote:')){stage.trying=null;stage.ghost=false;stage.act='stand';$('lock').textContent='';redress()}fill();$('items').scrollTop=0});return b}));
+$('tabs').append(...TABS.map((t,i)=>{const b=button(t,!i,'',()=>{stage.tab=i;if(stage.trying||stage.ghost||stage.act.startsWith('emote:')){stage.trying=null;stage.ghost=false;stage.act='stand';$('lock').textContent=onlyMine();redress()}fill();$('items').scrollTop=0});return b}));
 $('acts').prepend(...ACTS.map(([a,t])=>button(t,a==='stand','',()=>{stage.act=a;stage.t=0;stage.ghost=false;fill()})));
-$('fits').append(...[0,1,2].map(i=>button('',false,'',()=>{wardrobe.at=i;keepWardrobe();stage.trying=null;$('lock').textContent='';redress();fill()})));
+$('fits').append(...[0,1,2].map(i=>button('',false,'',()=>{wardrobe.at=i;keepWardrobe();stage.trying=null;$('lock').textContent=onlyMine();redress();fill()})));
 $('fitName').oninput=()=>{fit().name=$('fitName').value.trim().slice(0,20)||'Outfit '+(wardrobe.at+1);keepWardrobe();$('fits').children[wardrobe.at].textContent=fit().name};
 $('turnL').onclick=()=>{stage.spin=false;stage.yaw-=.5};$('turnR').onclick=()=>{stage.spin=false;stage.yaw+=.5};
 $('menu').addEventListener('pointerdown',e=>{if(stage.on&&e.target===$('menu')){stage.drag=e.clientX;stage.spin=false;$('menu').setPointerCapture(e.pointerId)}});
@@ -5057,16 +5079,16 @@ function trailing(name,x,y,z,vx,vz,dt,o=me){          // a steady stream of the 
   const st=STYLES[o.wear[name]][2];if(!st)return false;if((o.mist=(o.mist||0)-dt)<0){o.mist=.018;puff(x,y,z,2,st,1.1,.8,.75,vx,vz)}return true;
 }
 function doEmote(i){
-  const [id,e]=Object.entries(EMOTES)[i];if(!have(e[1])){toast('Locked: '+howTo(e[1]));return}
+  const [id,e]=Object.entries(EMOTES)[i],won=net?proven:undefined;if(!have(e[1],won)&&!(id==='sit'&&byFire())){toast((net?'Locked online: ':'Locked: ')+howTo(e[1],won));return}
   if(!p.ground||p.slide||p.down>0||hypot(p.vx,p.vz)>1.5){toast('Stand still to do that');return}
-  emote=id;emoteT=0;if(net)send_({k:'emote',id});if(p.y>ROOF-1)mark('secrets','roof');
+  emote=id;emoteT=0;if(net)send_({k:'emote',id});if(!net&&p.y>ROOF-1)mark('secrets','roof');
 }
 function menu(title,msg,btn,home=false){
   playing=false;for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];
   $('title').textContent=title;$('msg').textContent=msg;$('play').textContent=btn;$('menu').hidden=false;$('main').className=home?'home':'';$('quit').hidden=home;describe();show('main');
   document.exitPointerLock?.();
 }
-function show(id){for(const k of ['main','settings','controls','wardrobe','online'])$(k).hidden=k!==id;$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;$(id==='main'?'play':id+'Top').focus({preventScroll:id!=='main'})}
+function show(id){for(const k of ['main','settings','controls','wardrobe','online'])$(k).hidden=k!==id;$('cityset').hidden=!!net;$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;$(id==='main'?'play':id+'Top').focus({preventScroll:id!=='main'})}
 const home=msg=>menu('Ghost Route',msg||'Race the ghost of your best run through a city that never looks the same twice.','Play',true);
 function pause(){if(net)return onlinePause();if(party)return endParty();menu('Paused','Your run is waiting.','Resume')}
 function finish(){if(net)return;
@@ -5129,7 +5151,8 @@ async function play(restart,go=start){
 }
 $('play').onclick=()=>finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
 $('quit').onclick=()=>{const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Ghost Route',go):go()};
-$('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>show('main');
+$('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>back_();
+const back_=()=>{if(!net)return show('main');show('online');drawPage()};
 const describe=()=>{$('seed').value=seed;$('level').value=level;$('route').textContent=(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${seed}, ${$('level').selectedOptions[0].text.toLowerCase()}, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`;$('clear').hidden=!save.runs.length};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
@@ -5141,7 +5164,7 @@ $('seed').onchange=()=>visit($('seed').value,level);$('level').onchange=()=>visi
 $('clear').onclick=()=>{save.runs=[];save.best=null;store.set(cityKey(),{best:save.best,runs:[...save.runs]});newRun();home('Best run and its ghost deleted. This city is empty again.')};
 $('sliders').innerHTML=SLIDERS.map(([k,name,a,b,,unit])=>`<label for="s_${k}">${name}</label><input id="s_${k}" type="range" min="${a}" max="${b}" step="${k==='fov'?1:5}"><output id="o_${k}" for="s_${k}">${unit}</output>`).join('');
 for(const [k,,,,,unit] of SLIDERS){const e=$('s_'+k),tell=()=>{$('o_'+k).textContent=e.value+unit};e.value=set[k];tell();
-  e.oninput=()=>{set[k]=+e.value;tell();setVolumes();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}};
+  e.oninput=()=>{set[k]=+e.value;tell();setVolumes();keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}};
   if(SAMPLE[k])e.onchange=()=>{audio();SAMPLE[k]()}}                              // let go of a volume slider: hear it
 
 /* ---------- Frame ---------- */
@@ -5379,7 +5402,7 @@ const under=decalMesh(new THREE.MeshBasicMaterial(),1);
 const TILT=.14;let stroll=0,scuff=0,lastStep=0,zoom=0,lines=0;
 let snore=0;
 function draw(dt,now=performance.now()){
-  const fin=!!party,racing=(playing||!!net)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
+  const fin=!!party,racing=(playing||!!net&&!stage.on)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
   const dressing=stage.on,posing=!racing&&(!moved||finished||dressing||fin), k=racing||net?acc/DT:1, mv=racing||posing?dt:0, tp=hypot(p.x-p.ox,p.y-p.oy,p.z-p.oz)>2, L=(a,b)=>tp?b:a+(b-a)*k;
   const x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2],sp=posing&&!fin?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
   // lean toward the wall while wall running, seen from the runner's own facing
@@ -5446,8 +5469,7 @@ function draw(dt,now=performance.now()){
 { const [l,n]=(Object.keys(store.all).at(-1)||'busy:7').split(':');loadCity(clamp(+n|0,1,999999),LEVELS[l]?l:'busy');home();$('play').disabled=false }   // back to the last city raced
 /* ---------- Online play: the page's side ----------
    The server decides; makeLink() (above, shared with the server) predicts and smooths. This part is menus, the race display, and drawing the others */
-const AS=(new URLSearchParams(location.search).get('as')||'').replace(/\W/g,'').slice(0,8), KEY_='ghost-route-online'+(AS&&':'+AS), NAME_='ghost-route-name'+(AS&&':'+AS);      // ?as=2 is a second player in the same browser, for testing
-const ONLINE=document.documentElement.hasAttribute('data-online'), MODENAME={race:'Live race',hunt:'Ghost hunt',ghost:'Ghost race'}, MEDAL=['Bronze','Silver','Gold','Platinum','Secret'];
+const MODENAME={race:'Live race',hunt:'Ghost hunt',ghost:'Ghost race'}, MEDAL=['Bronze','Silver','Gold','Platinum','Secret'];
 const on_={ws:null,link:null,you:null,courses:[],room:null,tab:'Play',names:new Map(),phantoms:[],bottles:new Map(),spares:new Map(),picked:new Set(),news:'',done:new Map(),inbox:[],friends:[],course:0,mode:'race',board:'global',help:'',watch:0,race:null,emotes:new Map(),effects:[],results:null,tries:0};
 const el=(tag,o={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(o))k in e&&k!=='list'?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==false));return e};     // text only ever goes in as text
 const send_=m=>{if(on_.ws?.readyState===1)on_.ws.send(JSON.stringify(m))}, say_=t=>{$('onNote').textContent=t||''};
@@ -5460,7 +5482,7 @@ function connect(){
   on_.heard=performance.now();ws.onmessage=e=>{on_.heard=performance.now();const m=JSON.parse(e.data);if(on_.held&&m.k!=='pong')return on_.held.push(m);
     if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,partyLasts()-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
   ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){stayHome(false);leaveRace();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
-    if(net){on_.link.on=false;toast('Connection lost')}const wait=e.code===4004?6e4:e.code===4003?15e3:min(1e4,500*2**on_.tries++);setTimeout(connect,wait*(.7+Math.random()*.6));       // spread out, so a restarted server is not met by everybody at once
+    if(net){on_.link.on=false;toast('Connection lost')}if(e.code===4005){const t=new Date(+e.reason);stayHome(false);leaveRace();say_(`You cannot play online until ${isNaN(t)?'further notice':t.toLocaleString()}, because of reports from other players.`);$('toWorld').disabled=true;drawPage();return}const wait=e.code===4004?6e4:e.code===4003?15e3:min(1e4,500*2**on_.tries++);setTimeout(connect,wait*(.7+Math.random()*.6));       // spread out, so a restarted server is not met by everybody at once
     say_(e.code===4003?'The server is full. Trying again shortly.':e.code===4004?'Too many new players from your network. Trying again in a minute.':on_.bye?'The server is restarting. This page reconnects by itself.':'Not connected. Trying again.');on_.bye=false;drawPage()};
 }
 const hear=m=>HEAR[m.k]?.(m);
@@ -5469,8 +5491,8 @@ function flush(){clearTimeout(on_.heldT);const l=on_.held||[];on_.held=null;on_.
 const HEAR={
   welcome(m){if(on_.v&&on_.v!==m.v)return location.reload();on_.v=m.v;                          // the site was updated while this page was open
     try{localStorage.setItem(KEY_,m.key)}catch{}on_.courses=m.courses;on_.link=makeLink(send_);for(let i=0;i<6;i++)setTimeout(on_.link.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(()=>{const now=performance.now(),quiet_=now-on_.heard>12e3&&now-(on_.beat||0)<3e3;on_.beat=now;if(quiet_){const w=on_.ws;w.onmessage=null;const f=w.onclose;w.onclose=null;w.close();clearInterval(on_.pinger);f({code:0})}else on_.link.ping()},1000);      // a dead line often never says so: 12 s of silence is enough
-    say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=$('toWorld').disabled=false;try{if(sessionStorage.getItem(HOME_KEY))on_.back=true}catch{}},
-  you(m){on_.you=m;if(on_.back){on_.back=false;if(m.named&&!on_.after&&!loading)setTimeout(()=>{if(!net&&!loading)goHome()},300)}const golds=m.medals.filter(q=>q.medals&4).length,won=wardrobe.won;if(m.wins>won.wins||golds>won.golds)earn(w=>{w.wins=max(w.wins,m.wins);w.golds=max(w.golds,golds)});try{localStorage.setItem(NAME_,m.name)}catch{}drawPage()},
+    send_({k:'blocked'});say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=$('toWorld').disabled=false;try{if(sessionStorage.getItem(HOME_KEY))on_.back=true}catch{}},
+  you(m){on_.you=m;if(on_.back){on_.back=false;if(m.named&&!on_.after&&!loading)setTimeout(()=>{if(!net&&!loading)goHome()},300)}try{localStorage.setItem(NAME_,m.name)}catch{}drawPage()},
   pong:m=>on_.link.pong(m),
   no(m){say_(m.why);if(!$('load').hidden||!net)toast(m.why);drawPage()}, ok:m=>say_(m.text),
   queue(m){on_.wait=m;on_.room=null;drawPage()}, left(){on_.room=on_.wait=null;drawPage()},
@@ -5489,8 +5511,8 @@ const HEAR={
   out(m){on_.names.delete(m.id);on_.link?.tracks.delete(m.id);dropActor(m.id);if(net?.mode==='world')drawPage()},
   emote(m){if(m.id!==on_.race?.id&&Object.hasOwn(EMOTES,m.e))on_.emotes.set(m.id,{e:EMOTES[m.e],t:performance.now()})},
   fin(m){if(!net)return;on_.done.set(m.id,m);if(m.id===on_.race.id){$('finaleTime').textContent=fmt(m.t);$('finaleNote').textContent=`${ordinal(m.place)} place`}else toast(`${nameOf(m.id)} finished`)},
-  results(m){say_('');on_.results=m;on_.asked=null;const q=m.list.find(q=>q.pid===on_.you?.id);
-    if(net&&on_.link.me&&q&&q.t!==null&&m.mode!=='hunt'){bumps=on_.link.me.bumps;on_.news=finished_(q.t,q.old,q.best)}else on_.news=unlocked();on_.room=null;leaveRace();on_.tab='Play';show('online');$('menu').hidden=false;drawPage()},
+  results(m){say_('');on_.results=m;on_.asked=null;
+    on_.news=unlocked();on_.room=null;leaveRace();on_.tab='Play';show('online');$('menu').hidden=false;drawPage()},
   board(m){on_.list=m;drawPage()}, marks(m){on_.marks=m;drawPage()}, live(m){on_.live=m;drawPage()}, friends(m){on_.friends=m.list;on_.asked=null;drawPage()},
   inbox(m){on_.inbox=m.list;const n=m.list.filter(q=>!q.seen).length;$('toOnline').textContent='Multiplayer'+(n?` (${n} new)`:'');if(!$('online').hidden&&on_.tab==='Challenges')drawPage()},
   news(m){toast(m.kind==='challenge'?`${m.name} challenges you on ${courseName(m.course)}`:m.kind==='answered'?`${m.name} beat your challenge!`:`YOUR RECORD WAS BEATEN! ${m.name} ran ${fmt(m.t)} on ${courseName(m.course)}`,3500)},
@@ -5519,7 +5541,7 @@ function leaveRace(){                                 // back to the solo game o
   document.querySelectorAll('#track .other').forEach(e=>e.remove());playing=false;document.exitPointerLock?.();newRun();yaw=pitch=0;
 }
 function onlinePause(){                               // the race does not wait: only the keys are let go
-  playing=false;for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];$('menu').hidden=false;on_.portal=false;on_.tab=net?.mode==='world'?'World':'Play';show('online');if(net?.mode==='world')send_({k:'friends'});drawPage();document.exitPointerLock?.();
+  closeSay();playing=false;for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];$('menu').hidden=false;on_.portal=false;on_.tab=net?.mode==='world'?'World':'Play';show('online');if(net?.mode==='world')send_({k:'friends'});drawPage();document.exitPointerLock?.();
 }
 function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?.blur();grabMouse()}
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
@@ -5568,7 +5590,7 @@ const huntPad=new THREE.Group();huntPad.add(new THREE.Mesh(rbox(6,.25,6,0,-.125,
 function drawOnline(mv){
   const K=on_.link,back=DT-acc,now=performance.now();cam.updateMatrixWorld();for(const q of glassPool)q.visible=false;for(const q of plates_)q.visible=false;let gl_=0,pl_=0;
   for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),e=a.act&&Object.hasOwn(EMOTES,a.act)?{e:EMOTES[a.act],t:now-a.et*1000}:on_.emotes.get(id);
-    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);moves(o,a,mv)}}
+    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);bubble(o,who.pid,now);moves(o,a,mv)}}
   for(const h of on_.phantoms){const o=actor(h.id,h.wear,true),a=phantomAt(h,net.T);if(!a){hideActor(o);continue}const b=phantomAt(h,max(0,net.T-3)),tp=!b||hypot(a.x-b.x,a.z-b.z)>3;Object.assign(a,tp?{vx:0,vy:0,vz:0}:{vx:(a.x-b.x)*40,vy:(a.y-b.y)*40,vz:(a.z-b.z)*40});
     a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,net.mode==='ghost'?`${h.name} ${fmt(h.t)}`:h.name,a.x,a.y,a.z,true)}
   for(const g of net.rel){const id='g'+g.id,left=g.t0+HOLDS+FADES-net.T;if(net.T<g.t0)continue;if(left<=0){dropActor(id);continue}
@@ -5610,6 +5632,7 @@ function loadIsland(id){
 }
 /* Portals and shrines: a turning veil of light in each gate, a lantern on each shrine */
 const signs=new THREE.Group();scene.add(signs);
+const logsG=merge([0,1,2].map(i=>new THREE.CylinderGeometry(.13,.15,1.3,7).rotateZ(1.25).rotateY(i*2.1).translate(0,.2,0)));
 const veilM=c=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,uniforms:{t:edgeM.uniforms.t,c:{value:new THREE.Color(c)}},
   vertexShader:'varying vec2 q;void main(){q=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`varying vec2 q;uniform float t;uniform vec3 c;void main(){float r=length(q*vec2(1.,.95)),a=atan(q.y,q.x),w=.5+.5*sin(a*3.+r*9.-t*2.2),e=smoothstep(1.,.86,r);gl_FragColor=vec4(c*(.25+w*.55+smoothstep(.7,.96,r)*1.6)*e,1.);}`});
@@ -5618,10 +5641,12 @@ const stoneM=mat('#e6d3b8'), litM=new THREE.MeshBasicMaterial({color:new THREE.C
 function markPortals(){
   for(const o of signs.children)o.tagged?.tag?.remove();signs.clear();if(!island)return;const R=ISLANDS[island];
   for(const q of R.portals){const o=new THREE.Mesh(veilG,VEIL[q.to==='race'?'race':'region']);o.position.set(q.x,q.y+2.7,q.z);o.rotation.y=q.yaw;o.layers.set(1);o.tagged={q};signs.add(o)}
+  if(R.hearth){const o=new THREE.Group(),l=new THREE.Mesh(logsG,mat('#6b4529'));l.castShadow=true;o.add(l);o.fire=[[0,.45,0,2.1],[.2,.32,.1,1.4],[-.18,.3,-.12,1.3]].map(([x,y,z,s])=>{const f=new THREE.Mesh(flameG,litM);f.position.set(x,y-1.65*s,z);f.scale.setScalar(s);f.s=s;o.add(f);return f});o.position.set(...R.hearth);signs.add(o)}
   R.shrines.forEach(([x,y,z],i)=>{const o=new THREE.Group(),s=new THREE.Mesh(shrineG,stoneM),f=new THREE.Mesh(flameG,unlitM);s.castShadow=true;o.add(s,f);o.position.set(x+1.6,y,z);o.flame=f;o.shrine=i;signs.add(o)});
 }
 function drawSigns(now){
   for(const o of signs.children){if(o.tagged){const q=o.tagged.q;tag(o.tagged,q.name,q.x,q.y+5,q.z)}
+    else if(o.fire){const h=o.position;if(!calm){o.fire.forEach((f,i)=>f.scale.set(f.s,f.s*(1+sin(now/90+i*2)*.14),f.s));if(Math.random()<.08&&hypot(h.x-p.x,h.z-p.z)<50)puff(h.x,h.y+1,h.z,1,SPARK,.6,2.2,.8)}}
     else{const on=cp===o.shrine||on_.link.me?.cp===o.shrine;o.flame.material=on?litM:unlitM;o.flame.rotation.y=now/900;o.flame.position.y=calm?0:sin(now/700)*.06}}
 }
 /* Going there and back */
@@ -5651,18 +5676,44 @@ Object.assign(HEAR,{
   party(m){const had=party_.list;Object.assign(party_,m);const n=m.list.length;if(n>had.length)toast(had.length?'Somebody joined your party':'You are in a party',1800);else if(!n&&had.length)toast('You are no longer in a party',1800);drawPage()},
   invited(m){const i=asks.findIndex(q=>q.pid===m.pid);if(i>=0)asks.splice(i,1);asks.push({...m,at:performance.now()});if(!inWorld()||!$('menu').hidden)toast(`${m.name} invites you to a party`,3000);drawPage()},
 });
+/* What the server keeps for you: outfits, settings and everything you have earned */
+function saveSoon(){if(!ONLINE)return;clearTimeout(on_.saveT);on_.saveT=setTimeout(sendSaves,600)}
+const sendSaves=()=>{if(proven)send_({k:'save',n:wardrobe.dirty,at:wardrobe.at,fits:wardrobe.fits,prefs:set})}, sky_=w=>Object.values(w.sky).join();
+Object.assign(HEAR,{
+  won(m){const was=proven;proven=m.won;if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}},
+  kept(m){if(m.n===wardrobe.dirty){wardrobe.dirty=0;writeWardrobe()}},
+  saves({saves:s}){                                   // changes made here that never arrived go first; otherwise the server's copy counts
+    if(!s||wardrobe.dirty){wardrobe.dirty||=1;return sendSaves()}
+    wardrobe.at=s.at;wardrobe.fits=s.fits.map(f=>({name:f.name,wear:lookFrom(f.wear)}));writeWardrobe();if(!stage.trying)redress();if(stage.on)fill();
+    let mine;try{mine=localStorage.getItem('ghost-route-settings')}catch{}if(!mine){for(const [k,,a,b] of SLIDERS)if(Number.isFinite(s.prefs[k])){set[k]=clamp(s.prefs[k],a,b);const e=$('s_'+k);e.value=set[k];$('o_'+k).textContent=e.value+SLIDERS.find(q=>q[0]===k)[5]}setVolumes()}},
+  blocked(m){on_.blocked=m.list;drawPage()},
+  befriended:m=>toast(m.both?`You and ${m.name} are friends: you can visit each other`:`${m.name} added you as a friend`,3000),
+  said(m){spoken.set(m.pid,{text:m.text,until:performance.now()+7000});logLine(el('li',{className:m.to},el('b',{},m.name+(m.to==='party'?' (party): ':': ')),m.text));if(m.to==='party'&&(!net||!$('menu').hidden)&&m.pid!==on_.you?.id)toast(`${m.name}: ${m.text}`,3000)},
+  hushed:m=>logLine(el('li',{className:'note'},m.why)),
+});
+/* Chat. Enter opens it, Enter sends, Escape closes. Everything goes in as text, never as markup */
+const spoken=new Map(), logLine=li=>{$('log').append(li);while($('log').children.length>20)$('log').firstChild.remove()}, bubble=(o,pid,now)=>{const l=spoken.get(pid);if(l&&now<l.until)o.tag.dataset.say=l.text;else delete o.tag.dataset.say};
+let toParty=false;
+const sayTo=on=>{toParty=on&&party_.list.length>1;$('sayTo').textContent=(toParty?'Party':net?.mode==='world'?'Nearby':'Race')+(party_.list.length>1?' (Tab)':'')};
+function openSay(){for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];$('sayBox').hidden=false;sayTo(toParty);$('say').value='';$('say').focus()}
+function closeSay(){if($('sayBox').hidden)return;$('sayBox').hidden=true;$('say').blur()}
+$('say').onkeydown=e=>{if(e.isComposing)return;if(e.key==='Escape'){e.preventDefault();closeSay()}else if(e.key==='Tab'&&party_.list.length>1){e.preventDefault();sayTo(!toParty)}else if(e.key==='Enter'){e.preventDefault();const text=$('say').value.trim();if(text)send_({k:'say',text,to:toParty?'party':'near'});closeSay()}};
+$('say').onblur=closeSay;$('sayBox').onsubmit=e=>e.preventDefault();
+const visitTo=pid=>{stayHome(true);send_({k:'goto',pid});if(inWorld())backToRace()};
 /* What F does right now: answer an invitation, or wave to whoever is closest in front of you */
 const waiting_=()=>{while(asks.length&&performance.now()-asks[0].at>60e3)asks.shift();return asks[0]};
 function nearest(){let best=null,d0=7;for(const [id,a] of on_.at||[]){const q=on_.names.get(id);if(!q||id===on_.race.id)continue;const d=hypot(a.x-p.x,a.y-p.y,a.z-p.z);if(d<d0){d0=d;best=q}}return best}
+const byFire=()=>{const h=inWorld()&&ISLANDS[on_.race.region].hearth;return !!h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<6.5}, maySit=()=>byFire()&&emote!=='sit'&&p.ground&&hypot(p.vx,p.vz)<=1.5;
 function interact(){
   if(!inWorld())return;const a=waiting_();if(a){asks.shift();send_({k:'accept',pid:a.pid});return}
+  if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
-const TIPS=['WASD to run, Space to jump. Hold Space while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.'];
+const TIPS=['WASD to run, Space to jump. Hold Space while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','Press Enter to talk to people near you. There is a fire to sit by, east of where you start.'];
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
   $('sub').textContent=`${R.name}, ${n===1?'nobody else here yet':n+' players here'}`+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
-  const a=waiting_(),q=nearest(),say=a?`F: join ${a.name}'s party`:q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say;
+  const a=waiting_(),q=nearest(),say=a?`F: join ${a.name}'s party`:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say;
   const age=(now-on_.arrived)/1000,tip=TIPS[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tip;
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
@@ -5670,12 +5721,14 @@ function hudWorld(now){
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
   if(!me_.named)return [el('h3',{},'Choose your name'),el('p',{},'Everyone in the world has a name of their own. 2 to 16 letters or digits. No email or password: this browser remembers who you are.'),nameBox('Take this name')];
-  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go')));
+  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go')));
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
-      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>{stayHome(true);send_({k:'goto',pid:q.pid});if(inWorld())backToRace()}),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
+      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
   if(inWorld()){const here=[...on_.names.values()].filter(q=>q.pid!==me_.id),pals=new Set(on_.friends.map(f=>f.pid)),mates=new Set(P.map(q=>q.pid));
-    l.push(el('h3',{},'On this island'),here.length?el('ol',{},...here.map(q=>el('li',{},el('span',{className:'who'},q.name),!mates.has(q.pid)&&act_('Invite to party',()=>send_({k:'invite',pid:q.pid})),pals.has(q.pid)?el('span',{className:'small'},'friend'):act_('Add friend',()=>send_({k:'friendly',pid:q.pid}))))):el('p',{},'Nobody else yet. Friends you add can join you here.'))}
+    l.push(el('h3',{},'On this island'),here.length?el('ol',{},...here.map(q=>el('li',{},el('span',{className:'who'},q.name),!mates.has(q.pid)&&act_('Invite to party',()=>send_({k:'invite',pid:q.pid})),pals.has(q.pid)?el('span',{className:'small'},'friend'):act_('Add friend',()=>send_({k:'friendly',pid:q.pid})),
+      ...(on_.more===q.pid?[act_('Block',()=>send_({k:'block',pid:q.pid})),act_('Report chat',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'chat'});drawPage()}),act_('Report name',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'name'});drawPage()})]:[act_('More',()=>{on_.more=q.pid;drawPage()})])))):el('p',{},'Nobody else yet. Friends you add can join you here.'))}
+  if(on_.blocked?.length)l.push(el('h3',{},'Blocked'),el('ol',{},...on_.blocked.map(q=>el('li',{},el('span',{className:'who'},q.name),act_('Unblock',()=>send_({k:'unblock',pid:q.pid}))))));
   l.push(el('h3',{},'Your name'),nameBox('Change'),el('p',{className:'small'},'You can change it once every 7 days.'));
   return l};
 
@@ -5718,7 +5771,7 @@ const PAGES={
   Friends(){
     const code=el('input',{id:'onFriend',maxLength:6,size:8,autocomplete:'off'});
     return [el('p',{},'Your friend code:'),el('p',{className:'code'},on_.you?.code||''),el('div',{className:'row'},el('label',{htmlFor:'onFriend'},'Add by code'),code,act_('Add',()=>send_({k:'friend',code:code.value}))),el('div',{className:'row'},el('label',{},'Challenge on '),pickCourse()),
-      on_.friends.length?el('ol',{},...on_.friends.map(f=>el('li',{},el('span',{className:'who'},f.name),el('span',{className:'small'},f.live?'racing':f.on?'online':'offline'),f.live&&act_('Watch',()=>send_({k:'watch',pid:f.pid})),act_('Challenge',()=>send_({k:'challenge',pid:f.pid,course:on_.course})),act_('Remove',()=>send_({k:'unfriend',pid:f.pid}))))):el('p',{},'No friends added yet.')]},
+      on_.friends.length?el('ol',{},...on_.friends.map(f=>el('li',{},el('span',{className:'who'},f.name),el('span',{className:'small'},f.live?'racing':f.world?'in the world':f.on?'online':'offline'),f.world&&f.mutual&&!(net&&net.mode!=='world')&&act_('Visit',()=>visitTo(f.pid)),f.live&&act_('Watch',()=>send_({k:'watch',pid:f.pid})),act_('Challenge',()=>send_({k:'challenge',pid:f.pid,course:on_.course})),act_('Remove',()=>send_({k:'unfriend',pid:f.pid})),act_('Block',()=>send_({k:'block',pid:f.pid}))))):el('p',{},'No friends added yet.'),el('p',{className:'small'},'When you have both added each other, you can visit each other in the world.')]},
   Watch(){const L=on_.live;return [L?.list.length?el('ol',{},...L.list.map(r=>el('li',{},el('span',{className:'who'},`${MODENAME[r.mode]} on ${courseName(r.course)}`),el('span',{className:'small'},`${r.names.join(', ')}. ${fmt(r.t)}`),act_('Watch',()=>send_({k:'watch',pid:r.pid}))))):el('p',{},'No public race is running right now.'),el('div',{className:'row'},act_('Refresh',()=>send_({k:'live'}))),el('p',{},`${L?.on??1} player${L?.on===1||!L?'':'s'} online.`)]},
 };
 function resultLine(q,res){
@@ -5735,7 +5788,7 @@ $('onTabs').append(...['World',...Object.keys(PAGES).filter(k=>k!=='World')].map
 $('toWorld').onclick=()=>{on_.wantIn=true;goHome()};$('toOnline').onclick=()=>{on_.tab='Play';show('online');drawPage()};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE){$('toOnline').hidden=$('toWorld').hidden=false;$('main').insertBefore($('toWorld'),$('play'));connect()}
 requestAnimationFrame(frame);
-window.game={get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">// SPDX-FileCopyrightText: 2022-2024 Jorrit Rouwe

@@ -1,8 +1,7 @@
 // The game online: serves the page, runs the shared world and the races.  node server.js   (settings: config.js)
 const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('zlib'),{WebSocketServer}=require('ws');
-const {page,COURSES,ISLANDS}=require('./sim'),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store');
+const {page,COURSES,ISLANDS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat');
 const MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
-const cleanWear=w=>{const o={};if(w&&typeof w==='object'&&!Array.isArray(w))for(const [k,v] of Object.entries(w).slice(0,32))if(/^[a-zA-Z]{1,12}$/.test(k)&&typeof v==='string'&&/^[\w-]{1,24}$/.test(v))o[k]=v;return o};
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
 function match(queue,now){
@@ -17,7 +16,8 @@ const log=(event,o={})=>console.log(JSON.stringify({at:new Date().toISOString(),
 function serve({port,data,html:source=page,...more}={}){
   const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null;
   if(data!==':memory:')fs.mkdirSync(data,{recursive:true});
-  const D=openStore(data===':memory:'?data:path.join(data,'ghost-route.db')),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0};
+  const file=data===':memory:'?data:path.join(data,'ghost-route.db');if(data!==':memory:')openStore.rescue(file,log);
+  const D=openStore(file),chat=new Chat(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0};
   const html=Buffer.from(source.replace(/<html/,'<html data-online')),packed={br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}),gzip:zlib.gzipSync(html)},tag='"'+require('crypto').createHash('sha256').update(html).digest('hex').slice(0,16)+'"';
   const web=http.createServer((q,s)=>{const url=q.url.split('?')[0];
     if(url==='/health'){s.statusCode=stopping?503:200;return s.end(stopping?'stopping':'ok')}
@@ -28,20 +28,29 @@ function serve({port,data,html:source=page,...more}={}){
 
   const hub={rooms,worlds,D,pb:D.pb,caps:D.caps,savePlace:(id,o)=>D.savePlaces([[id,o]]),savePlaces:D.savePlaces,depart:pl=>pl.world?.leave(pl),
     portal(pl,to){if(to==='race')pl.send({k:'portal'});else if(to.startsWith('region:'))travel(pl,to.slice(7),null)},
+    earn(pl,kind,key){                                // a feat on the way. Known ones are common (somebody standing where a secret is), so look before writing
+      const w=pl.won,known=kind==='stars'?(w.sky[key.split(':')[0]]||0)>>key.split(':')[1]&1:w[kind].includes(key);if(!known&&D.gain(pl.id,kind,key))refresh(pl)},
     saveRun(room,s){                                  // called the moment somebody finishes. Only times the server itself simulated ever get here
+      const r=D.all(()=>hub.record(room,s));refresh(s.pl);return r},      // the run, its medals and what it unlocks: all of it or none
+    record(room,s){
       const c=room.course,id=s.pl.id;if(room.mode==='hunt'){D.tally(id,c,s.caps,s.style,0);return {}}
       const w=D.addRun(id,c,s.t,s.r.helped,s.pl.wear,s.r.rec,s.r.springs);D.tally(id,c,s.caps,s.style,w.medals);
+      D.gain(id,'levels',String(c));for(const k of new Set(COURSES[c].types))D.more(id,'regions',k);if(w.old!==null&&w.best)D.more(id,'records','');if(w.old!==null&&w.old-s.t>=2)D.gain(id,'chal','beat');if(!s.r.bumps)D.gain(id,'chal','clean');
       if(w.best){const told=new Set([id]);if(w.record&&w.top&&!told.has(w.top.player)){told.add(w.top.player);tell(w.top.player,'record',id,c,s.t,w.top.t,w.run)}
         for(const f of D.linked(id))if(!told.has(f)){const b=D.pb(f,c);if(b!==null&&s.t<b&&(w.old===null||w.old>=b))tell(f,'passed',id,c,s.t,b,w.run)}}
       const v=room.rival;if(v&&!v.done&&s.t<v.t){v.done=true;D.close(v.note);tell(v.by,'answered',id,c,s.t,v.t,w.run)}
       return {best:w.best,old:w.old,record:w.record,medals:w.medals,run:w.run,beat:v?s.t<v.t:undefined}},
     settle(room,l){                                   // after the race: captures of those who never finished, and ratings
       for(const s of l)if(s.t===null)D.tally(s.pl.id,room.course,s.caps,s.style,0);
-      if(!room.solo&&l.length>1&&l[0].t!==null)D.win(l[0].pl.id);for(const s of l)status(s.pl);
+      if(!room.solo&&l.length>1&&l[0].t!==null){D.win(l[0].pl.id);refresh(l[0].pl)}for(const s of l)status(s.pl);
       if(room.solo||l.length<2)return;const was=l.map(s=>s.pl.rating);
       l.forEach((s,i)=>{let d=0;l.forEach((o,j)=>{if(i!==j&&!(s.t===null&&o.t===null))d+=(i<j?1:0)-1/(1+10**((was[j]-was[i])/400))});s.pl.rating=was[i]+24*d/(l.length-1);D.rate(s.pl.id,s.pl.rating)})}};
   function tell(to,kind,by,c,t,mine,run){D.note(to,kind,by,c,t,mine,run);const p=online.get(to);if(p){p.send({k:'news',kind,name:D.player(by).name,course:c,t,mine});inbox(p)}}
-  const inbox=pl=>pl.send({k:'inbox',list:D.notes(pl.id)}), friends=pl=>pl.send({k:'friends',list:D.friends(pl.id).map(f=>{const o=online.get(f.pid);return {...f,on:!!o,live:!!o?.room?.live,world:!!o?.world}})});
+  const inbox=pl=>pl.send({k:'inbox',list:D.notes(pl.id)}), friends=pl=>pl.send({k:'friends',list:D.friends(pl.id).map(f=>{const o=online.get(f.pid);return {...f,on:!!o,live:!!o?.room?.live,world:!!o?.world}})}), blocked=pl=>pl.send({k:'blocked',list:D.blocked(pl.id)});
+  // after anything was earned: tell the player, and let everybody see clothes they had chosen but could not show yet
+  const refresh=pl=>{pl.won=D.won(pl.id);pl.send({k:'won',won:pl.won});if(pl.look)dressUp(pl,pl.look)};
+  const dressUp=(pl,look)=>{const was=JSON.stringify(pl.wear);pl.look=look;pl.wear=owned(look,pl.won);D.dress(pl.id,look);if(was!==JSON.stringify(pl.wear))pl.world?.rename(pl)};
+  const store=pl=>{const s=pl.saving;pl.saving=null;if(s)try{D.keep(pl.id,s);dressUp(pl,s.fits[s.at].wear);pl.send({k:'kept',n:pl.savingN})}catch(e){console.error('Saving failed:',e)}};      // not acknowledged: the browser sends it again next time
   const out=pl=>{queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl);pl.room=null};
   const enter=(pl,room)=>{if(room.add(pl)){pl.room=room;return true}pl.send({k:'no',why:room.state==='lobby'?'That race is full.':'That race has already started. You can watch it instead.'});return false};
   const code=()=>{for(;;){const c=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');if(![...rooms].some(r=>r.code===c))return c}};
@@ -60,6 +69,9 @@ function serve({port,data,html:source=page,...more}={}){
   const whereNow=pid=>{const o=online.get(pid);return !o?'offline':o.room?.live?'in a race':o.room?'waiting for a race':o.world?ISLANDS[o.world.region].name:'in the menus'};
   const parties=new Parties(pid=>{const pl=online.get(pid);if(!pl)return;const p=parties.get(pid);
     const m=JSON.stringify({k:'party',lead:p?.lead,list:p?[...p.members].map(id=>{const o=online.get(id),r=o?.room;return {pid:id,name:o?.name??D.player(id).name,at:whereNow(id),code:id!==pid&&r?.code&&r.state==='lobby'?r.code:null}}):[]});if(m!==pl.party){pl.party=m;pl.send(m)}});
+  function befriend(pl,id){
+    if(D.apart(pl.id,id))return pl.send({k:'no',why:'One of you has blocked the other.'});const fresh=!D.linked(pl.id).includes(id),both=(D.befriend(pl.id,id),D.mutual(pl.id,id)),o=online.get(id);
+    pl.send({k:'ok',text:`${D.player(id).name} is on your friends list.${both?' You can visit each other.':' Once they add you too, you can visit each other.'}`});friends(pl);if(o&&(fresh||both)){o.send({k:'befriended',name:pl.name,both});friends(o)}}
   const said=(pl,why,text)=>pl.send(why?{k:'no',why}:{k:'ok',text});
 
   const ON={
@@ -69,18 +81,31 @@ function serve({port,data,html:source=page,...more}={}){
       const at=D.place(pl.id);travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
     here:pl=>pl.world?.ready(pl), away(pl){pl.world?.leave(pl);tellParty(pl.id);pl.send({k:'away'})},
     name(pl,m){const name=cleanName(m.name);if(name!==String(m.name).normalize('NFC').trim())return pl.send({k:'named',ok:false,why:'Use up to 16 letters, digits, spaces, dots, dashes or underscores.'});claim(pl,name,true)},
-    greet(pl,m){if(int(m.pid,1,1e12))pl.world?.greet(pl,m.pid)},
-    invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});
+    greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
+    invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});
       if(Date.now()-(pl.asked||0)<1000)return;pl.asked=Date.now();const why=parties.invite(pl.id,m.pid);if(!why)o.send({k:'invited',pid:pl.id,name:pl.name});said(pl,why,`Invitation sent to ${o.name}.`)},
     accept(pl,m){if(int(m.pid,1,1e12)){const why=parties.accept(pl.id,m.pid);if(why)pl.send({k:'no',why})}},
     quit:pl=>parties.leave(pl.id), kick(pl,m){if(int(m.pid,1,1e12))parties.kick(pl.id,m.pid)},
-    goto(pl,m){                                       // to a party member's side. Only party members: joining the party is what gives consent
-      if(!int(m.pid,1,1e12)||!parties.together(pl.id,m.pid)||pl.room?.live)return;const f=seatOf(m.pid);if(!f)return pl.send({k:'no',why:'They are not in the world right now.'});
+    goto(pl,m){                                       // to somebody's side. Being in one party, or being each other's friend, is what gives consent
+      const id=m.pid;if(!int(id,1,1e12)||pl.room?.live||!pl.named)return;if(!parties.together(pl.id,id)&&!D.mutual(pl.id,id)||D.apart(pl.id,id))return pl.send({k:'no',why:'You can visit party members, and friends who have added you too.'});const f=seatOf(id);if(!f)return pl.send({k:'no',why:'They are not in the world right now.'});
       if(f[0]===pl.world){const s=f[0].seat(pl);if(Date.now()-(pl.jumped||0)>2000){pl.jumped=Date.now();f[0].put(s,f[1].safe)}}else travel(pl,f[0].region,f[1].safe,f[0])},
-    friendly(pl,m){if(int(m.pid,1,1e12)&&m.pid!==pl.id&&pl.world?.seat({id:m.pid})){D.befriend(pl.id,m.pid);pl.send({k:'ok',text:`${D.player(m.pid).name} is on your friends list.`});friends(pl)}},
+    /* Talking and keeping the peace */
+    say(pl,m){
+      if(!pl.named)return pl.send({k:'no',why:'Choose a name first.'});const party=m.to==='party',p=parties.get(pl.id),room=pl.room?.seat(pl)&&pl.room;if(party&&!p)return pl.send({k:'no',why:'You are not in a party.'});
+      const to=party?[...p.members].map(id=>online.get(id)).filter(Boolean):room?.live?room.seats.filter(s=>!s.out).map(s=>s.pl):pl.world?pl.world.hears(pl):[];if(!to.length)return;
+      const r=chat.take(pl,m.text);if(r.hush){pl.muted=r.hush;D.hush(pl.id,r.hush);log('chat_paused',{player:pl.id})}if(r.why)return pl.send({k:'hushed',why:r.why});if(!r.text)return;
+      const o=JSON.stringify({k:'said',pid:pl.id,name:pl.name,text:r.text,to:party?'party':'near'});for(const q of to)if(q===pl||!D.apart(pl.id,q.id))q.send(o)},
+    block(pl,m){if(!int(m.pid,1,1e12)||m.pid===pl.id||!D.player(m.pid)||D.blocked(pl.id).length>=500)return;D.block(pl.id,m.pid);pl.send({k:'ok',text:`${D.player(m.pid).name} is blocked: no chat, invitations or visits between you.`});blocked(pl);friends(pl)},
+    unblock(pl,m){if(int(m.pid,1,1e12)){D.unblock(pl.id,m.pid);blocked(pl)}}, blocked,
+    report(pl,m){                                     // kept for the owner of the server: see moderate.js
+      if(!int(m.pid,1,1e12)||m.pid===pl.id||!['chat','name'].includes(m.why)||!D.player(m.pid))return;if(D.reported(pl.id,Date.now()-36e5)>=5)return pl.send({k:'no',why:'You have sent several reports already. Try again later.'});
+      D.report(pl.id,m.pid,m.why,chat.said(m.pid));log('report',{about:m.pid,why:m.why});pl.send({k:'ok',text:'Thank you. The report was sent.'})},
+    save(pl,m){                                       // outfits and settings. Several changes in quick succession are written once
+      const s=cleanSave(m);if(!s)return;pl.savingN=int(m.n,0,1e9)?m.n:0;pl.saving=s;pl.timer??=setTimeout(()=>{pl.timer=null;store(pl)},250)},
+    friendly(pl,m){if(int(m.pid,1,1e12)&&m.pid!==pl.id&&pl.world?.seat({id:m.pid}))befriend(pl,m.pid)},
     ping:(pl,m)=>pl.send({k:'pong',c:+m.c||0,s:performance.now()}),
     i:(pl,m)=>(pl.room?.live?pl.room:pl.world)?.input(pl,m),
-    me(pl,m){pl.wear=cleanWear(m.wear);D.dress(pl.id,pl.wear);const n=cleanName(m.name);if(n&&n!==pl.name)claim(pl,n);else status(pl);pl.world?.rename(pl);if(pl.room&&!pl.room.live)pl.room.lobby()},
+    me(pl,m){if(m.wear)dressUp(pl,cleanWear(m.wear));const n=cleanName(m.name);if(n&&n!==pl.name)claim(pl,n);else status(pl);if(pl.room&&!pl.room.live)pl.room.lobby()},
     queue(pl,m){if(!['race','hunt'].includes(m.mode))return;out(pl);if(stopping)return;pl.wait={pl,mode:m.mode,course:int(m.course,0,COURSES.length-1)?m.course:-1,since:Date.now()};queue.add(pl.wait);waiting()},
     leave(pl){out(pl);pl.send({k:'left'});tellParty(pl.id)},
     create(pl,m){if(!['race','hunt'].includes(m.mode)||!int(m.course,0,COURSES.length-1))return;out(pl);const r=open(pl,{mode:m.mode,course:m.course,code:code()});if(r&&enter(pl,r))tellParty(pl.id)},
@@ -102,12 +127,13 @@ function serve({port,data,html:source=page,...more}={}){
     board(pl,m){if(int(m.course,0,COURSES.length-1)&&['me','friends','global','week','caps','style'].includes(m.tab))pl.send({k:'board',course:m.course,tab:m.tab,help:m.help,list:D.board(m.course,m.tab,m.help,pl.id)})},
     marks(pl,m){if(!int(m.course,0,COURSES.length-1))return;const t=D.top(m.course);pl.send({k:'marks',course:m.course,me:D.pb(pl.id,m.course),top:t&&{t:t.t,name:D.player(t.player).name},friends:D.board(m.course,'friends',null,pl.id).filter(r=>r.pid!==pl.id).slice(0,3).map(r=>({name:r.name,t:r.v}))})},
     friends, inbox(pl){D.seen(pl.id);inbox(pl)},
-    friend(pl,m){const f=D.byCode(String(m.code||'').toUpperCase().slice(0,6));if(!f||f.id===pl.id)return pl.send({k:'no',why:f?'That is your own code.':'No player with that code.'});D.befriend(pl.id,f.id);friends(pl)},
+    friend(pl,m){const f=D.byCode(String(m.code||'').toUpperCase().slice(0,6));if(!f||f.id===pl.id)return pl.send({k:'no',why:f?'That is your own code.':'No player with that code.'});befriend(pl,f.id)},
     unfriend(pl,m){if(int(m.pid,1,1e12)){D.unfriend(pl.id,m.pid);friends(pl)}},
     challenge(pl,m){                                  // send my best run on a course to somebody
-      if(!int(m.course,0,COURSES.length-1)||!int(m.pid,1,1e12)||m.pid===pl.id||!D.player(m.pid))return;const r=D.myRun(pl.id,m.course);if(!r)return pl.send({k:'no',why:'Finish this course first, then send your time.'});
+      if(!int(m.course,0,COURSES.length-1)||!int(m.pid,1,1e12)||m.pid===pl.id||!D.player(m.pid)||D.apart(pl.id,m.pid))return;const r=D.myRun(pl.id,m.course);if(!r)return pl.send({k:'no',why:'Finish this course first, then send your time.'});
       if(D.sent(pl.id,Date.now()-36e5)>=20)return pl.send({k:'no',why:'That is a lot of challenges. Wait a while before sending more.'});tell(m.pid,'challenge',pl.id,m.course,r.t,D.pb(m.pid,m.course),r.id);pl.send({k:'ok',text:'Challenge sent.'})},
-    emote(pl,m){if(typeof m.id!=='string'||!/^\w{1,12}$/.test(m.id))return;const s=pl.room?.live&&pl.room.seat(pl);if(s)pl.room.all({k:'emote',id:s.id,e:m.id});else pl.world?.emote(pl,m.id)},
+    emote(pl,m){if(!mayEmote(m.id,pl.won)&&!(m.id==='sit'&&pl.world?.byFire(pl)))return;const s=pl.room?.live&&pl.room.seat(pl);if(!s)return pl.world?.emote(pl,m.id);
+      const p=s.r.p;if(p.ground&&p.y>ROOF-1)hub.earn(pl,'secrets','roof');pl.room.all({k:'emote',id:s.id,e:m.id})},
   };
   function claim(pl,name,told){                       // told: the player pressed a button and waits for a plain answer
     const why=D.claim(pl.id,name);if(!why){pl.name=name;pl.named=true;pl.world?.rename(pl);tellParty(pl.id)}
@@ -126,24 +152,28 @@ function serve({port,data,html:source=page,...more}={}){
       let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object'||typeof m.k!=='string')return;
       if(!pl){if(m.k!=='hello')return;const known=D.known(m.key);if(stopping)return ws.close(1012,'Restarting');
         if(online.size>=C.MAX_PLAYERS&&!known||online.size>=C.MAX_PLAYERS*1.1)return ws.close(4003,'Full');if(!known&&!mayStart(addressOf(req)))return ws.close(4004,'Too many new players from here');
-        const d=D.login(m.key),old=online.get(d.id);pl=old||{id:d.id,code:d.code,name:d.name,named:!!d.uname,wear:JSON.parse(d.wear||'{}'),rating:d.rating,room:null,world:null,wait:null};
+        const until=known&&D.known(m.key).banned;if(until>Date.now())return ws.close(4005,String(until));const d=D.login(m.key),old=online.get(d.id);pl=old||{id:d.id,code:d.code,name:d.name,named:!!d.uname,wear:null,look:cleanWear(JSON.parse(d.wear||'{}')),won:D.won(d.id),muted:d.muted,rating:d.rating,room:null,world:null,wait:null};
         if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;
         pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>2e5)return false;if(w.bufferedAmount>4e6){w.terminate();return false}w.send(typeof o==='string'?o:JSON.stringify(o));return true};
         for(const r of rooms){const s=r.live&&r.seats.find(s=>s.pl.id===pl.id&&!s.out);if(s){s.pl=pl;pl.room=r}}       // back in the race they dropped out of
-        online.set(pl.id,pl);pl.wear=cleanWear(m.wear);D.dress(pl.id,pl.wear);clearTimeout(late);const n=cleanName(m.name);if(n&&!pl.named&&!D.claim(pl.id,n)){pl.name=n;pl.named=true}       // the name this browser used before names were unique, if it is still free
-        pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});status(pl);inbox(pl);parties.here(pl.id,true);
+        online.set(pl.id,pl);dressUp(pl,m.wear?cleanWear(m.wear):pl.look);clearTimeout(late);const n=cleanName(m.name);if(n&&!pl.named&&!D.claim(pl.id,n)){pl.name=n;pl.named=true}       // the name this browser used before names were unique, if it is still free
+        pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});pl.send({k:'won',won:pl.won});pl.send({k:'saves',saves:D.kept(pl.id)});status(pl);inbox(pl);parties.here(pl.id,true);
         if(pl.room?.live&&pl.room.seat(pl))pl.send({k:'load',course:pl.room.course,mode:pl.room.mode,back:true});return}
       if(pl.ws!==ws||!Object.hasOwn(ON,m.k))return;try{ON[m.k](pl,m)}catch(e){console.error('Message',m.k,'failed:',e)}};
-    ws.on('close',()=>{clearTimeout(late);if(!pl||pl.ws!==ws)return;pl.on=false;online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true);pl.world?.leave(pl,true);parties.here(pl.id,false)});
+    ws.on('close',()=>{clearTimeout(late);if(!pl||pl.ws!==ws)return;pl.on=false;clearTimeout(pl.timer);pl.timer=null;store(pl);online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true);pl.world?.leave(pl,true);parties.here(pl.id,false)});
   });
   const loop=setInterval(()=>{const now=performance.now();for(const r of rooms)try{r.run(now)}catch(e){console.error('Race stopped:',e);r.all({k:'no',why:'The race stopped because of a server error.'});r.close()}
     for(const w of worlds)try{w.run(now)}catch(e){console.error('World stopped:',e);w.all({k:'lost'});w.close()}      // places are saved, and every browser asks to come back
     const took=performance.now()-now;load.avg+=(took-load.avg)*.01;load.max=Math.max(load.max*.9995,took)},8);
   const slow=setInterval(()=>{for(const g of match(queue,Date.now())){const r=open(g.players[0],{mode:g.mode,course:g.course,quick:true});if(!r)break;for(const pl of g.players){queue.delete(pl.wait);pl.wait=null;enter(pl,r)}r.load()}waiting();
     for(const r of rooms)if(r.state==='lobby'&&r.seats.every(s=>!s.pl.on))r.close();parties.tidy();for(const p of new Set(parties.of.values()))parties.changed(p)},1000);
-  const hourly=setInterval(()=>fresh.clear(),36e5);
+  /* moderate.js writes to the same database: notice it, and act on whoever is online */
+  let seen=D.touched();const watch=setInterval(()=>{try{const v=D.touched();if(v===seen)return;seen=v;
+    for(const pl of [...online.values()]){const s=D.standing(pl.id);pl.muted=s.muted;if(s.banned>Date.now()){pl.ws.close(4005,String(s.banned));continue}if(s.name!==pl.name){pl.name=s.name;pl.named=!!s.uname;pl.world?.rename(pl);status(pl)}}}catch(e){console.error('Checking for moderation failed:',e)}},2000);
+  const backup=()=>D.backup().then(f=>f&&log('backup',{file:path.basename(f)}),e=>console.error('The backup failed:',e.message));backup();
+  const hourly=setInterval(()=>{fresh.clear();backup()},36e5);
   const beat=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue}ws.alive=false;ws.ping()}},15e3);
-  function close(){for(const w of [...worlds])w.close();for(const t of [loop,slow,beat,hourly])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();D.db.close()}
+  function close(){for(const w of [...worlds])w.close();for(const pl of online.values()){clearTimeout(pl.timer);store(pl)}for(const t of [loop,slow,beat,hourly,watch])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();D.db.close()}
   /* Stopping on purpose: nothing new starts, places are saved, everybody is told, and races get a few seconds to finish */
   const stop=()=>shut??=(async()=>{stopping=true;log('stopping',{players:online.size,races:rooms.size});for(const w of queue)w.pl.wait=null;queue.clear();for(const w of worlds)w.save();
     const bye=JSON.stringify({k:'bye'});for(const pl of online.values())pl.send(bye);for(const end=Date.now()+C.DRAIN_SECONDS*1000;Date.now()<end&&[...rooms].some(r=>r.live&&r.seats.some(s=>!s.out&&!s.lost));)await new Promise(f=>setTimeout(f,100));
