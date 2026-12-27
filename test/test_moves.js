@@ -17,6 +17,9 @@ const r=await pg.evaluate(()=>{const G=game,o={},I={wx:0,wz:0,fx:0,fz:-1,fy:0};G
   o.ledge=ledge(999);o.late=ledge(18);o.tooLate=ledge(40);
   // nothing gets you onto the side roofs: fall, jump, dash and dive at them from above, at both sides, all along the city
   let out=0,stood=0,n=0;for(let d=5;d<G.finish;d+=23)for(const s of [-1,1])for(const y of [4,9,16,30]){put(s*11,y,-d);for(let i=0;i<150;i++){G.step({...I,wx:s,fx:s*.9,fz:-.4,fy:i%40===0?.4:-.2,jump:true,jumpP:i%9===0,dashP:i===5||i===70,slideP:i===40});n++;if(Math.abs(G.p.x)>12.6)out++;if(G.p.ground&&G.boxes.some(b=>b.kind==='house'&&Math.abs(b.y1-G.p.y)<.02&&G.p.z>b.z0-.4&&G.p.z<b.z1+.4)&&!G.boxes.some(b=>b.kind!=='house'&&Math.abs(b.y1-G.p.y)<.02))stood++}}
+  // a slide runs out, asks for a fresh press, and short ones in a row still work
+  { G.loadCity(19,'calm');G.save.runs.length=0;G.newRun();G.crowd.length=0;const J={wx:0,wz:-1,fx:0,fz:-1,fy:0},far=on=>{put(0,.02,20);for(let i=0;i<40;i++)G.step(J);const l=[];for(let i=0;i<300;i++){if(G.p.z<-8)G.p.z=G.p.oz=20;G.step({...J,slide:on(i)});l.push(G.p.slide?1:0)}return l},held=far(()=>true),taps=far(i=>i%100<50);
+    o.slide=[held.indexOf(0,5),held.slice(230).reduce((a,b)=>a+b,0),taps.slice(0,50).every(Boolean)&&taps.slice(101,150).every(Boolean)&&taps.slice(201,250).every(Boolean)]}
   o.edge=[out,stood,n];put(0,.02,20,{vz:16});for(let i=0;i<200;i++)G.step({...I,wz:1});o.back=+G.p.z.toFixed(1);{ // fabric throws you up on touch, without Space, standing or sliding; shop awnings let you up through them
     const J={wx:0,wz:0,fx:0,fz:-1,fy:0},put=(x,y,z)=>Object.assign(G.p,{x,y,z,ox:x,oy:y,oz:z,vx:0,vy:-3,vz:0,ground:false,down:0,coyote:0,dive:false}),hit=(x,y,z,I)=>{put(x,y,z);for(let i=0;i<90;i++){G.step({...J,...I});if(G.p.vy>9)return +G.p.vy.toFixed(0)}return 0};
     G.save.runs.length=0;for(const n of [4,7,2]){G.loadCity(n,"busy");if(G.awnings.some(a=>a.x0<-12.9&&a.x0>-13.1))break}G.crowd.length=0;const a=G.awnings.find(a=>(a.x0<-12.9&&a.x0>-13.1||a.x1>12.9&&a.x1<13.1)&&-a.z1<G.finish),x=a.x0>0?12.55:-12.55,z=(a.z0+a.z1)/2;G.step({...J,wz:-1});
@@ -27,4 +30,4 @@ await b.close();console.log(JSON.stringify(r),errs);assert(!errs.length);
 for(const q of [r.dash,r.dive])assert(q.slid>50&&q.vmin>=20&&q.x>12.5,'sliding along the wall without E');assert(r.jump[0]===0&&r.jump[1]>20,'an ordinary jump still wall-runs');
 assert(r.headOn[0]>40&&r.headOn[1]<-20);assert.deepEqual(r.leave,[true,false]);assert(r.hop[0]===-9&&r.hop[1]);
 assert(r.ledge[0]>=20&&r.ledge[0]<=40,'level for a moment');assert(r.late[1]>6.9&&r.tooLate[1]<5.2,'a late jump works, a very late one does not');
-assert.deepEqual(r.edge.slice(0,2),[0,0]);assert(r.back<36);assert.deepEqual(r.awning,[true,12,12,true,12],'awnings bounce');console.log('ok')})().catch(e=>{console.error(e.message);process.exit(1)});
+assert(r.slide[0]>110&&r.slide[0]<230&&!r.slide[1]&&r.slide[2],'a slide ends by itself after 1 to 2 s, tapping it does not: '+r.slide);assert.deepEqual(r.edge.slice(0,2),[0,0]);assert(r.back<36);assert.deepEqual(r.awning,[true,12,12,true,12],'awnings bounce');console.log('ok')})().catch(e=>{console.error(e.message);process.exit(1)});

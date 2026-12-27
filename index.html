@@ -159,7 +159,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>WASD + mouse</dt><dd>Run and steer (arrow keys also turn)</dd>
       <dt>Space</dt><dd>Jump, wall-jump. Hold it landing on a solid ghost to bounce</dd>
       <dt>Shift / left click</dt><dd>Air dash toward the crosshair, up or down too</dd>
-      <dt>E / right click</dt><dd>Slide on the ground or along a wall you are running on; in the air, dive toward the crosshair. Dash or dive into a wall and you slide along it by yourself</dd>
+      <dt>E / right click</dt><dd>Slide on the ground, for about a second before you grind to a halt, or along a wall you are running on; in the air, dive toward the crosshair. Dash or dive into a wall and you slide along it by yourself</dd>
       <dt>Q</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold Space to spring off), once for each time you catch the ghost</dd>
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
@@ -2686,6 +2686,7 @@ function hitPeople(){
 }
 
 /* ---------- Simulation, fixed 120 Hz ---------- */
+const SLIDE=.8, SOAKED=1.4;                           // seconds a slide runs freely, dry and wet; after that the ground grips harder and harder
 const DT=1/120, REC=6, HW=.4, TALL=1.7, LOW=.85, RUN=16, GRAV=28, VCAP=38, GHW=1, GTOP=1.6, WALLTIME=1.5, LEDGE=.18, E=1e-4;
 const save={best:null,runs:[]};                      // runs holds the best run of this city only
 let seed=1, level='busy';
@@ -2709,7 +2710,7 @@ function ghostAt(r,tk){
 function spawn(){
   const [x,y,d]=checkpoints[cp];
   return {x,y,z:-d,ox:x,oy:y,oz:-d,vx:0,vy:0,vz:0,h:TALL,yaw:0,ground:true,coyote:0,jbuf:0,dash:1,dashT:0,
-    wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,dive:false,ride:null,down:0};
+    wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,slideT:0,dive:false,ride:null,down:0};
 }
 function newRun(){
   runNo++;makeCrowd();resetMovers();bumps=0;clearBodies();
@@ -2804,7 +2805,9 @@ function step(inp){
   if(p.ground){p.dash=1;p.wrT=WALLTIME;p.lastWall=null;p.coyote=LEDGE;p.dive=false}
 
   // slide and dive
-  if(p.ground&&inp.slide){
+  const worn=p.slideT-(rain?SOAKED:SLIDE);
+  if(p.ground&&p.slide)p.slideT+=DT;else if(!inp.slide||!p.ground)p.slideT=max(0,p.slideT-DT*1.5);      // let go, or be in the air, to get it back
+  if(p.ground&&inp.slide&&(p.slide?worn<0||speed()>6:worn<-.3)){
     if(!p.slide&&p.slideCD<=0&&speed()>6){setSpeed(p.vx,p.vz,speed()+5);p.slideCD=.8}
     p.slide=true;p.h=LOW;
   }else if((p.slide||p.h<TALL)&&free(p.x,p.y,p.z,TALL)){p.slide=false;p.h=TALL}
@@ -2814,9 +2817,9 @@ function step(inp){
   }
   // running and air control
   if(p.dashT<=0){
-    const slick=rain&&p.slide;                       // wet ground: a slide keeps its speed far longer, and barely answers the stick
-    if(wish)steer(inp.wx,inp.wz,p.slide?4:RUN,slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3:p.ground?9:1);
-    else if(p.ground)steer(0,0,0,slick?1.6:p.slide?6:p.down>0?13:45,0);
+    const slick=rain&&p.slide&&worn<0,grip=p.slide?max(0,worn)*70:0;                       // wet ground: a slide keeps its speed far longer, and barely answers the stick
+    if(wish)steer(inp.wx,inp.wz,p.slide?4:RUN,slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
+    else if(p.ground)steer(0,0,0,slick?1.6:p.slide?6+grip:p.down>0?13:45,0);
   }
   // jumps
   const jumped=vy=>{p.vy=vy;p.jbuf=0;p.coyote=0;p.ground=false;p.dashT=0;p.wallrun=false};
@@ -2961,7 +2964,7 @@ function setCars(t,l,gates){                          // the server's cars at ti
   while(net.T<head)worldStep();return true;
 }
 /* A runner: everything step() keeps in globals, so that many can take turns */
-const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','dive','down'];
+const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down'];
 function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[]}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
   const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;moved=true;tick=t-1;
@@ -3917,71 +3920,111 @@ function hero(M,T,shadow,outline,w){const G=new THREE.Group(),by=new Map();G.tri
     if(m.transparent){const c=m.clone();c.onBeforeCompile=m.onBeforeCompile;c.colorWrite=false;c.depthWrite=true;const z=rigMesh(l,c,T,false);z.renderOrder=1;o.renderOrder=2;G.add(z)}   // depth first, so the see-through body never shows its own insides
     const h=rigMesh(l,outline,T,false);h.geometry=puffed(h.geometry);h.renderOrder=3;G.add(h)}
   scene.add(G);return G}
-// Oversized scarf: a chain of points in world space, drawn as a ribbon. It leaves fading copies of itself when moving fast
-/* ---------- Loose cloth, hung from the chest: strips (scarves, ribbons, flags) and sheets (capes) ---------- */
-const SN=13, TRAIL=.3, V3=()=>new THREE.Vector3(), tA=V3(), tB=V3(), tC=V3(), tD=V3(), tE=V3();
-const softMesh=(n,uv,ix,m,shadow)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
+/* ---------- Cloth: every loose garment is a grid of points, solved together with the others its wearer has on ----------
+   Points keep their distances (stretch, shear, bend), catch the air, and are kept apart from the body, from themselves and from other garments.
+   The body is a set of capsules measured from the clothes really worn. Contact and pull go both ways: the arms, chest and head give a little (see giveWay).
+   All positions are relative to the wearer, so running fast or being put back at a checkpoint never stretches anything */
+const TRAIL=.3, GAP=.03, V3=()=>new THREE.Vector3();
+const softMesh=(n,uv,ix,m,shadow)=>{const g=new THREE.BufferGeometry();for(const k of ['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);
   const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=shadow;scene.add(o);return o};
-const hang=(o,at,v)=>{qrot(t3,o.Q,4,...at);return v.set(o.P[3]+t3[0],o.P[4]+t3[1],o.P[5]+t3[2])};
-// seg: length of a link, w0/w1: half width at the root and what the end adds, at: where it hangs in chest space, spiral: coils while dashing, flag: stands on edge
-function strip(m,trail,shadow,{seg=.16,w0=.13,w1=.15,at=[0,.36,.24],spiral=0,flag=false}={}){
-  const ix=[],uv=[];for(let i=0;i<7;i++){uv.push(0,i/2,1,i/2);if(i&&(i<6||flag)){const a=i*2;ix.push(a-2,a-1,a,a-1,a+1,a)}}uv.push(.5,2.5);if(!flag)ix.push(10,14,12,14,11,13);   // the last strip splits into a forked tail
-  const mesh=softMesh(15,uv,ix,m,shadow),pts=[...Array(SN)].map(V3),old=[...Array(SN)].map(V3);let t=0,next=0,coil=0;
-  const trails=[...Array(trail?6:0)].map(()=>{const o=softMesh(15,uv,ix,new THREE.MeshBasicMaterial({userData:{own:true},color:trail,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}),false);o.visible=false;return {o,life:0}});
-  return {tris:ix.length/3,meshes:[mesh,...trails.map(q=>q.o)],hide(){mesh.visible=false;for(const q of trails){q.life=0;q.o.visible=false}},
-    move(o,yaw,speed,vy,dash,dt){
-      mesh.visible=true;if(!dt)return;
-      dt=min(dt,1/30);t+=dt;coil+=((dash?1:0)-coil)*min(1,dt*(dash?14:3));hang(o,at,tA);
-      const bx=sin(yaw),bz=cos(yaw),floor=o.y+.05,limp=flag?-1:-5;
-      if(tA.distanceTo(pts[0])>2)pts.forEach((q,i)=>old[i].copy(q.copy(tA).add(tB.set(bx*i*seg,0,bz*i*seg))));
-      pts[0].copy(tA);tC.set(tA.x-bx*.25,tA.y-.35,tA.z-bz*.25);
-      for(let i=1;i<SN;i++){
-        const q=pts[i],lift=sin(t*8-i*.45)*(4+speed*.9)*(flag?.3:1)+limp+speed*(flag?.05:.25),side=sin(t*(flag?11:5.3)-i*(flag?.8:.35))*(5+speed*.7);
-        tB.copy(q).sub(old[i]).multiplyScalar(.9);old[i].copy(q);
-        q.add(tB);q.x+=(bx*13+bz*side)*dt*dt*4;q.y+=lift*dt*dt*4;q.z+=(bz*13-bx*side)*dt*dt*4;
-        tB.copy(q).sub(tC);if(!flag&&tB.length()<.55)q.copy(tC).add(tB.setLength(.55));        // stay off the body
-        if(q.y<floor)q.y=floor;
-        q.sub(pts[i-1]).setLength(seg).add(pts[i-1]);
-      }
-      const a=mesh.geometry.attributes.position;
-      for(let j=0;j<7;j++){const i=j*2,w=w0+w1*smooth(0,.6,i/SN);                                 // widen each point sideways, square to the cloth
-        tB.copy(pts[min(i+1,SN-1)]).sub(pts[max(i-1,0)]).normalize();flag?tC.set(0,1,0):tC.set(bz*.65,.75,-bx*.65);tC.addScaledVector(tB,-tC.dot(tB)).normalize();
-        tD.copy(pts[i]);if(spiral)tC.applyAxisAngle(tB,(i*.8-t*16)*coil),tD.addScaledVector(tC,spiral*coil*i/SN);
-        a.setXYZ(j*2,tD.x-tC.x*w,tD.y-tC.y*w,tD.z-tC.z*w);a.setXYZ(j*2+1,tD.x+tC.x*w,tD.y+tC.y*w,tD.z+tC.z*w);
-      }
-      a.setXYZ(14,pts[10].x,pts[10].y,pts[10].z);
-      a.needsUpdate=true;mesh.geometry.computeVertexNormals();
-      if(trails.length&&(next-=dt)<=0&&speed>7){next=.055;const q=trails.reduce((m,x)=>x.life<m.life?x:m);q.life=TRAIL;q.o.geometry.attributes.position.copy(a).needsUpdate=true}
-      for(const q of trails){q.life-=dt;q.o.visible=q.life>0;q.o.material.opacity=max(0,q.life/TRAIL)*.17}
-    }};
+// X x Y points; half(k): half width at k = 0 root .. 1 end; pin(u): where the root row sits in chest space, u = -1 .. 1; away: starts out backwards instead of down; over: worn outside the others
+function cloth(m,shadow,{X,Y,len,half,pin,away=false,g=12,air=5,breeze=.8,fan=0,over=false,trail=null,spiral=0,fork=false}){
+  const N=X*Y,drop=len/(Y-1),uv=[],ix=[],flat=[],ca=[],cb=[],cl=[],cs=[],max=new Float32Array(N);
+  for(let r=0;r<Y;r++)for(let c=0;c<X;c++){uv.push(c/(X-1),r/(Y-1)*(away?3:1));flat.push([(c/(X-1)*2-1)*half(r/(Y-1)),r*drop]);if(r&&c){const a=r*X+c;ix.push(a-X-1,a-X,a-1,a-X,a,a-1)}}
+  const far=(i,j)=>hypot(flat[i][0]-flat[j][0],flat[i][1]-flat[j][1]),tie=(i,j,soft)=>{ca.push(i);cb.push(j);cl.push(far(i,j));cs.push(soft)};
+  for(let r=0;r<Y;r++)for(let c=0;c<X;c++){const i=r*X+c;if(r){tie(i-X,i,0);max[i]=max[i-X]+far(i-X,i);if(c){tie(i-X-1,i,4e-6);tie(i-X,i-1,4e-6)}}if(r&&c)tie(i-1,i,0);if(r>1)tie(i-2*X,i,8e-5);if(r&&c>1)tie(i-2,i,8e-5)}
+  const mesh=softMesh(N,uv,ix,m,shadow),trails=[...Array(trail?6:0)].map(()=>{const o=softMesh(N,uv,ix,new THREE.MeshBasicMaterial({userData:{own:true},color:trail,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}),false);o.visible=false;return {o,life:0}});
+  return {X,Y,N,drop,pin,away,g,air,breeze,fan,over,spiral,fork,flat,max,half,ca:new Uint16Array(ca),cb:new Uint16Array(cb),cl:new Float32Array(cl),cs:new Float32Array(cs),p:new Float32Array(N*3),q:new Float32Array(N*3),n:new Float32Array(N*3),from:new Float32Array(X*3),to:new Float32Array(X*3),
+    thick:min(.09,.8*min(drop,...[...Array(Y)].map((_,r)=>2*half(r/(Y-1))/(X-1)).filter(d=>d>.05))),fresh:true,coil:0,next:0,trails,tris:ix.length/3,meshes:[mesh,...trails.map(q=>q.o)],hide(){mesh.visible=false;for(const q of trails){q.life=0;q.o.visible=false}}};
 }
-// a cape: 5 points across, 7 down, the top row pinned along the shoulders. len: length, w0/w1: half width at the shoulders and the hem
-function sheet(m,shadow,{len=.95,w0=.24,w1=.44,wrap=.1}={}){
-  const X=5,Y=7,ix=[],uv=[],pts=[...Array(X*Y)].map(V3),old=pts.map(V3),drop=len/(Y-1);let t=0,open=0;
-  for(let r=0;r<Y;r++)for(let c=0;c<X;c++){uv.push(c/(X-1),r/(Y-1));if(r&&c){const a=r*X+c;ix.push(a-X-1,a-X,a-1,a-X,a,a-1)}}
-  const mesh=softMesh(X*Y,uv,ix,m,shadow);
-  return {tris:ix.length/3,meshes:[mesh],hide(){mesh.visible=false},
-    move(o,yaw,speed,vy,dash,dt){
-      mesh.visible=true;if(!dt)return;
-      dt=min(dt,1/30);t+=dt;open+=((vy<-2||dash?1:0)-open)*min(1,dt*5);                             // spreads out when falling, gliding or dashing
-      const bx=sin(yaw),bz=cos(yaw),floor=o.y+.04,P=o.P;let far=false;
-      for(let c=0;c<X;c++){const u=c/(X-1)*2-1,q=pts[c];hang(o,[u*w0,.36-.05*u*u,.17-wrap*u*u],tA);if(!c)far=tA.distanceTo(q)>2;q.copy(tA)}
-      if(far)for(let i=X;i<pts.length;i++){pts[i].copy(pts[i-X]);pts[i].y-=drop;old[i].copy(pts[i])}
-      qrot(t3,o.Q,0,0,1,0);tC.set(P[0]-t3[0]*.4,P[1]-t3[1]*.4,P[2]-t3[2]*.4);tD.set(P[3]+t3[0]*.35,P[4]+t3[1]*.35,P[5]+t3[2]*.35).sub(tC);const L2=tD.lengthSq();   // the body, as one capsule from knees to neck
-      for(let r=1;r<Y;r++){
-        for(let c=0;c<X;c++){const i=r*X+c,q=pts[i],u=c/(X-1)*2-1,w=.5+r/Y;
-          tB.copy(q).sub(old[i]).multiplyScalar(.9);old[i].copy(q);q.add(tB);
-          const back=(1+speed*1.7)*w+sin(t*7-r*.9+c*.7)*(1+speed*.45),up=-15+speed*.28+max(0,-vy)*1.9*w,out=u*open*22;
-          q.x+=(bx*back+bz*out)*dt*dt*2;q.y+=up*dt*dt*2;q.z+=(bz*back-bx*out)*dt*dt*2;
-          const k=clamp(tB.copy(q).sub(tC).dot(tD)/L2,0,1);tE.copy(tC).addScaledVector(tD,k);tB.copy(q).sub(tE);const d=tB.length();if(d<.27)q.copy(tE).add(tB.multiplyScalar(.27/(d||1)));
-          if(q.y<floor)q.y=floor;q.sub(pts[i-X]).setLength(drop).add(pts[i-X])}
-        const gap=2*(w0+(w1-w0)*r/(Y-1))*(1+open*.35)/(X-1);                                       // neighbours in a row pull each other to the right spacing
-        for(let n=0;n<2;n++)for(let c=1;c<X;c++){const a=pts[r*X+c-1],b=pts[r*X+c];tB.copy(b).sub(a);const d=tB.length()||1e-3,k=(d-gap)/d*.5;a.addScaledVector(tB,k);b.addScaledVector(tB,-k)}
-      }
-      const a=mesh.geometry.attributes.position;pts.forEach((q,i)=>a.setXYZ(i,q.x,q.y,q.z));a.needsUpdate=true;mesh.geometry.computeVertexNormals();
-    }};
+function bodyOf(w){                                   // capsules in rest pose, as thick as the clothes on each part; give: how easily cloth moves that part (legs carry the weight and do not)
+  const R=HERO.rest,parts=Object.entries(heroParts(w)).filter(([k])=>!['pack','dial','eye','scarf'].includes(k)).flatMap(([,l])=>l),out=[];
+  const part=(j,a,b,give)=>{const d=b.map((v,i)=>v-a[i]),L=d[0]**2+d[1]**2+d[2]**2,near=[[],[]];
+    for(const {g,b:b1,b2} of parts)if(b1===j||b2===j){const P=g.attributes.position;for(let i=0;i<P.count;i++){const v=[P.getX(i)-a[0],P.getY(i)-a[1],P.getZ(i)-a[2]],t=(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])/L;if(t>-.4&&t<1.4)near[t<.5?0:1].push(hypot(v[0]-d[0]*t,v[1]-d[1]*t,v[2]-d[2]*t))}}
+    const [r0,r1]=near.map(l=>clamp(l.sort((x,y)=>x-y)[l.length*.7|0]??.1,.05,.5));out.push({j,a:a.map((v,i)=>v-R[j][i]),b:b.map((v,i)=>v-R[j][i]),r0,r1,give,now:new Float32Array(6),was:new Float32Array(6),inc:[0,0,0],off:[0,0,0]})};
+  part(1,[0,.64,0],[0,1.04,0],.02);part(2,[0,1.4,0],[0,1.5,.04],.05);Object.assign(out[1],{r0:.34,r1:.31});
+  for(const [a,s] of [[3,-1],[5,1]]){part(a,R[a],R[a+1],.12);part(a+1,R[a+1],[s*.72,1.03,0],.2)}
+  for(const l of [7,10]){part(l,R[l],R[l+1],0);part(l+1,R[l+1],R[l+2],0)}
+  if(['pack','flight','woodpack'].includes(w.back)){part(1,[-.1,.8,.22],[.1,.8,.22],.02);Object.assign(out.at(-1),{r0:.19,r1:.19})}
+  return out;
 }
-const flows=(o,yaw,speed,vy,dash,dt)=>{for(const f of o.flows)f.move(o,yaw,speed,vy,dash,dt)}, hideFlows=o=>{for(const f of o.flows)f.hide()};
+function seat(f,body){                               // the root row lies on the clothes, not inside them
+  f.root=[...Array(f.X)].map((_,c)=>{const v=f.pin(c/(f.X-1)*2-1);for(const b of body)if(b.j===1){const d=b.b.map((q,e)=>q-b.a[e]),w=v.map((q,e)=>q-b.a[e]),t=clamp((w[0]*d[0]+w[1]*d[1]+w[2]*d[2])/(d[0]**2+d[1]**2+d[2]**2),0,1),r=b.r0+(b.r1-b.r0)*t+GAP,y=w[1]-d[1]*t,need=r*r-y*y,x=w[0]-d[0]*t,z=w[2]-d[2]*t;if(need>0&&hypot(x,z)<Math.sqrt(need))v[2]+=Math.sqrt(max(0,need-x*x))-z}return v});
+}
+function drape(f,o,yaw){                              // lay a garment out straight: the first time, or when its root has jumped
+  const bx=sin(yaw),bz=cos(yaw);for(let i=0;i<f.X*3;i++)f.p[i]=f.q[i]=f.from[i]=f.to[i];
+  for(let i=f.X;i<f.N;i++)for(let e=0;e<3;e++)f.p[i*3+e]=f.q[i*3+e]=f.p[(i-f.X)*3+e]+f.drop*(f.away?[bx*.95,-.3,bz*.95][e]:[bx*.25,-.97,bz*.25][e]);
+  f.fresh=false;
+}
+function weave(f){                                    // normals from the grid; they also say which side faces away from the body
+  const {X,Y,p,n}=f;for(let r=0;r<Y;r++)for(let c=0;c<X;c++){const i=(r*X+c)*3,l=(c?r*X+c-1:r*X+c)*3,R=(c<X-1?r*X+c+1:r*X+c)*3,u=(r?i-X*3:i),d=(r<Y-1?i+X*3:i),ax=p[R]-p[l],ay=p[R+1]-p[l+1],az=p[R+2]-p[l+2],bx=p[d]-p[u],by=p[d+1]-p[u+1],bz=p[d+2]-p[u+2],x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,k=1/(Math.sqrt(x*x+y*y+z*z)||1);n[i]=x*k;n[i+1]=y*k;n[i+2]=z*k}
+}
+function apart(A,B,T){                                // points of two garments, or of one with itself, keep a distance. Neighbours on the cloth may be as close as the cloth lets them
+  const {p}=A,q=B.p,T2=T*T,same=A===B;
+  for(let i=A.X;i<A.N;i++){const a=i*3,x=p[a],y=p[a+1],z=p[a+2];for(let j=same?i+1:B.X;j<B.N;j++){const b=j*3,dx=q[b]-x,dy=q[b+1]-y,dz=q[b+2]-z,d2=dx*dx+dy*dy+dz*dz;if(d2>=T2||d2<1e-10)continue;
+    let t=T;if(same)t=min(T,.8*hypot(A.flat[i][0]-A.flat[j][0],A.flat[i][1]-A.flat[j][1]));const d=Math.sqrt(d2);if(d>=t)continue;const k=(t-d)/d*.5;
+    p[a]-=dx*k;p[a+1]-=dy*k;p[a+2]-=dz*k;q[b]+=dx*k;q[b+1]+=dy*k;q[b+2]+=dz*k}}
+}
+function layer(O,I){                                  // the outer garment stays on the outer side of the inner one, and both give way
+  const {p}=O,q=I.p,n=I.n,reach2=max(.1,I.drop)**2*1.4;
+  for(let i=O.X;i<O.N;i++){const a=i*3;let best=reach2,b=-1;for(let j=0;j<I.N*3;j+=3){const dx=p[a]-q[j],dy=p[a+1]-q[j+1],dz=p[a+2]-q[j+2],d=dx*dx+dy*dy+dz*dz;if(d<best){best=d;b=j}}
+    if(b<0)continue;const s=-((p[a]-q[b])*n[b]+(p[a+1]-q[b+1])*n[b+1]+(p[a+2]-q[b+2])*n[b+2]);if(s>=GAP)continue;const w=b<I.X*3?0:.5,k=min(GAP-s,.05);
+    for(let e=0;e<3;e++){p[a+e]-=n[b+e]*k*(1-w);q[b+e]+=n[b+e]*k*w}}
+}
+function flows(o,yaw,speed,vy,dash,dt){
+  const F=o.flows;if(!F.length)return;for(const f of F)f.meshes[0].visible=true;if(!dt)return;
+  const S=o.soft??={t:0,open:0,v:[0,0,0],tug:[0,0,0]},near=hypot(o.x-cam.position.x,o.y-cam.position.y,o.z-cam.position.z),steps=near<30?6:3,fine=near<18,{P,Q}=o,at=(j,v,to,k)=>{qrot(t3,Q,j*4,v[0],v[1],v[2]);to[k]=P[j*3]+t3[0]-o.x;to[k+1]=P[j*3+1]+t3[1]-o.y;to[k+2]=P[j*3+2]+t3[2]-o.z};
+  dt=min(dt,1/30);S.t+=dt;S.open+=((vy<-2||dash?1:0)-S.open)*min(1,dt*5);
+  const h=dt/steps,h2=h*h,sy=sin(yaw),cy=cos(yaw),v=[-sy*speed,vy,-cy*speed],kick=v.map((q,e)=>clamp((S.v[e]-q)/dt*.3,-45,45)),floor=abs(vy)>.5?-1.4:.045,damp=Math.exp(-h*1.2);S.v=v;
+  for(const c of o.body){c.was.set(c.now);at(c.j,c.a,c.now,0);at(c.j,c.b,c.now,3);if(!S.ready)c.was.set(c.now);c.inc.fill(0)}S.ready=true;
+  for(const f of F){f.from.set(f.to);for(let c=0;c<f.X;c++)at(1,f.root[c],f.to,c*3);if(f.fresh||hypot(f.to[0]-f.p[0],f.to[1]-f.p[1],f.to[2]-f.p[2])>.7)drape(f,o,yaw)}
+  const tug=[0,0,0];
+  for(let s=1;s<=steps;s++){const k=s/steps;
+    for(const f of F){const {p,q,n,X,Y,N}=f;
+      for(let i=0;i<X*3;i++)p[i]=f.from[i]+(f.to[i]-f.from[i])*k;
+      for(let r=1;r<Y;r++){const wave=sin(S.t*(f.away?7.5:6)-r*(f.away?.75:.6)),puff_=calm?0:f.breeze*(1+.5*sin(S.t*1.3))+speed*.03;
+        for(let c=0;c<X;c++){const i=(r*X+c)*3,u=c/(X-1)*2-1,side=wave*(f.breeze*(calm?.2:1.3)+speed*.13)+u*S.open*f.fan;
+          let x=(p[i]-q[i])*damp,y=(p[i+1]-q[i+1])*damp,z=(p[i+2]-q[i+2])*damp;
+          const wx=-v[0]*.6+sy*puff_+cy*side-x/h,wy=-vy*.6-y/h+wave*speed*.05,wz=-v[2]*.6+cy*puff_-sy*side-z/h,face=(wx*n[i]+wy*n[i+1]+wz*n[i+2])*f.air;   // the air: pushes square to the cloth, drags a little along it
+          x+=(wx*1.6+n[i]*face+kick[0])*h2;y+=(wy*1.6+n[i+1]*face+kick[1]-f.g)*h2;z+=(wz*1.6+n[i+2]*face+kick[2])*h2;
+          const l=Math.sqrt(x*x+y*y+z*z),m=l>.06?.06/l:1;q[i]=p[i];q[i+1]=p[i+1];q[i+2]=p[i+2];p[i]+=x*m;p[i+1]+=y*m;p[i+2]+=z*m}}
+      const {ca,cb,cl,cs,max}=f;
+      for(let again=fine?2:1;again--;)for(let e=0;e<ca.length;e++){const i=ca[e],a=i*3,b=cb[e]*3,dx=p[b]-p[a],dy=p[b+1]-p[a+1],dz=p[b+2]-p[a+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1e-6,held=i<X,g=(d-cl[e])/d/((held?1:2)+cs[e]/h2);
+        if(held){tug[0]+=dx*g;tug[1]+=dy*g;tug[2]+=dz*g}else{p[a]+=dx*g;p[a+1]+=dy*g;p[a+2]+=dz*g}p[b]-=dx*g;p[b+1]-=dy*g;p[b+2]-=dz*g}
+      for(let i=X;i<N;i++){const a=i*3,b=i%X*3,dx=p[a]-p[b],dy=p[a+1]-p[b+1],dz=p[a+2]-p[b+2],d=Math.sqrt(dx*dx+dy*dy+dz*dz),g=max[i]*1.02;if(d>g){const m=g/d;p[a]=p[b]+dx*m;p[a+1]=p[b+1]+dy*m;p[a+2]=p[b+2]+dz*m}}   // never longer than it is
+      if(fine)apart(f,f,f.thick)}
+    if(fine)for(const O of F)if(O.over)for(const I of F)if(I!==O)I.fan?layer(O,I):apart(O,I,.07);
+    for(const c of o.body){const A=c.was,B=c.now,g=[0,0,0,0,0,0];for(let e=0;e<6;e++)g[e]=A[e]+(B[e]-A[e])*k+c.inc[e%3];const dx=g[3]-g[0],dy=g[4]-g[1],dz=g[5]-g[2],L=dx*dx+dy*dy+dz*dz||1,w=c.give,big=max(c.r0,c.r1)+GAP;
+      for(const {p,q,X,N} of F)for(let i=X*3;i<N*3;i+=3){const x=p[i]-g[0],y=p[i+1]-g[1],z=p[i+2]-g[2];let t=(x*dx+y*dy+z*dz)/L;t=t<0?0:t>1?1:t;
+        const nx=x-dx*t,ny=y-dy*t,nz=z-dz*t,d2=nx*nx+ny*ny+nz*nz;if(d2>big*big)continue;const r=c.r0+(c.r1-c.r0)*t+GAP*.6,d=Math.sqrt(d2)||1e-6;if(d>=r)continue;
+        const m=(r-d)/d/(1+w);p[i]+=nx*m;p[i+1]+=ny*m;p[i+2]+=nz*m;c.inc[0]-=nx*m*w;c.inc[1]-=ny*m*w;c.inc[2]-=nz*m*w;
+        for(let e=0;e<3;e++)q[i+e]+=(p[i+e]-q[i+e])*.12}}                              // cloth drags on what it lies on
+    for(const {p,q,X,N} of F)for(let i=X*3;i<N*3;i+=3)if(p[i+1]<floor){p[i+1]=floor;q[i]+=(p[i]-q[i])*.3;q[i+2]+=(p[i+2]-q[i+2])*.3}
+  }
+  const fade=Math.exp(-dt*9),keep=(l,add,most)=>{for(let e=0;e<3;e++)l[e]=l[e]*fade+add[e];const d=hypot(...l);if(d>most)for(let e=0;e<3;e++)l[e]*=most/d};
+  for(const c of o.body)keep(c.off,c.inc,.07);keep(S.tug,tug,3);S.yaw=yaw;
+  for(const f of F){weave(f);show_(f,o,speed,dash,dt,S.t)}
+}
+function show_(f,o,speed,dash,dt,t){                  // points to picture, with the ribbon's coil and the fading copies behind a fast scarf
+  const {p,n,X,Y,N}=f,g=f.meshes[0].geometry,a=g.attributes.position,D=a.array;f.coil+=((dash?1:0)-f.coil)*min(1,dt*(dash?14:3));
+  for(let i=0;i<N*3;i+=3){D[i]=p[i]+o.x;D[i+1]=p[i+1]+o.y;D[i+2]=p[i+2]+o.z}
+  if(f.spiral&&f.coil>.02)for(let r=1;r<Y;r++){const m=(r*X+(X>>1))*3,u=r*X*3-X*3+(X>>1)*3,ax=tA.set(p[m]-p[u],p[m+1]-p[u+1],p[m+2]-p[u+2]).normalize(),turn=(r*1.4-t*16)*f.coil;
+    tC.set(n[m],n[m+1],n[m+2]).applyAxisAngle(ax,turn).multiplyScalar(f.spiral*f.coil*r/Y);for(let c=0;c<X;c++){const i=(r*X+c)*3;tB.set(p[i]-p[m],p[i+1]-p[m+1],p[i+2]-p[m+2]).applyAxisAngle(ax,turn);D[i]=o.x+p[m]+tB.x+tC.x;D[i+1]=o.y+p[m+1]+tB.y+tC.y;D[i+2]=o.z+p[m+2]+tB.z+tC.z}}
+  if(f.fork){const e=(N-1-(X>>1))*3;for(let k=0;k<3;k++)D[e+k]=D[e-X*3+k]}                // a notch in the end
+  g.attributes.normal.array.set(n);g.attributes.normal.needsUpdate=a.needsUpdate=true;
+  if(f.trails.length&&(f.next-=dt)<=0&&speed>7){f.next=.055;const q=f.trails.reduce((m,x)=>x.life<m.life?x:m);q.life=TRAIL;q.o.geometry.attributes.position.copy(a).needsUpdate=true}
+  for(const q of f.trails){q.life-=dt;q.o.visible=q.life>0;q.o.material.opacity=max(0,q.life/TRAIL)*.17}
+}
+/* The other half of the contact: what the cloth did to the body last frame. A heavy cape pulls the chest back, a flapping one nudges the arms and head */
+function giveWay(o){                                  // before the pose is solved: chest and head
+  const S=o.soft;if(!S||!o.flows.length)return;const [T,H]=o.body,sy=sin(S.yaw),cy=cos(S.yaw),lean=(j,x,z,k,most)=>{const back=clamp((x*sy+z*cy)*k,-most,most),side=clamp((x*cy-z*sy)*k,-most,most);for(let i=0;i<4;i++)u4[i]=o.tq[j*4+i];qmul(o.tq,j*4,qmul4(rx(back),rz(-side)),0,u4,0)};
+  lean(1,S.tug[0]*.045+T.off[0]*1.5,S.tug[2]*.045+T.off[2]*1.5,1,.13);lean(2,H.off[0],H.off[2],2.5,.2);
+}
+function armsGive(o){                                 // after it: the hands are moved by what brushed the arms
+  if(!o.soft||!o.flows.length)return;for(const [a,i] of [[3,2],[5,4]]){const A=o.body[i].off,B=o.body[i+1].off,x=A[0]+B[0],y=A[1]+B[1],z=A[2]+B[2];if(hypot(x,y,z)<.003)continue;
+    const h=HERO.hand[a+1];qrot(t3,o.Q,(a+1)*4,h[0],h[1],h[2]);reach(o,a,a+1,-1,o.P[a*3+3]+t3[0]+x,o.P[a*3+4]+t3[1]+y,o.P[a*3+5]+t3[2]+z)}
+}
+const tA=V3(), tB=V3(), tC=V3(), hideFlows=o=>{for(const f of o.flows)f.hide()};
 
 // s: x,y,z,yaw,pose,speed,vy,roll,wall normal, look target
 function animate(o,s,dt){
@@ -4010,7 +4053,7 @@ function animate(o,s,dt){
   }
   o.tilt=(o.tilt??0)+((air?0:a)-(o.tilt??0))*k;o.roll=(o.roll??0)+((s.roll||0)-(o.roll??0))*k;o.lift+=(lift-o.lift)*k;
   o.step=(o.step||0);if(pose===0&&abs(s.y-(o.lastY??s.y))>.05&&abs(s.y-o.lastY)<.65)o.step+=o.lastY-s.y;o.lastY=s.y;o.step*=Math.exp(-dt*16);   // curbs are climbed, not teleported
-  solve(o,s.x,s.y+o.step,s.z,s.yaw,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
+  giveWay(o);solve(o,s.x,s.y+o.step,s.z,s.yaw,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
   if(pose===0)plantFeet(o,s.y+o.step);if(pose===7)s.emote[2].hands?.(o,s.et);
   if(pose===2){                                      // slide IK: one leg stretched ahead, one folded under, a palm brushing the ground
     const f=[-sin(s.yaw),-cos(s.yaw)],r=[cos(s.yaw),-sin(s.yaw)],to=(a,b,c,F,R,h)=>reach(o,a,b,c,s.x+f[0]*F+r[0]*R,s.y+o.step+h,s.z+f[1]*F+r[1]*R,0,.2,0);
@@ -4025,6 +4068,7 @@ function animate(o,s,dt){
     reach(o,A,A+1,-1,n.nx?wx+n.nx*.08:P[A*3]+fx*(.2+sw),P[A*3+1]+.12,n.nz?wz+n.nz*.08:P[A*3+2]+fz*(.2+sw),0,-.2,0);
   }
   if(s.look&&pose!==2&&pose!==3&&pose!==7&&o.flip>=1)look(o,...s.look,.6);
+  if(pose!==2&&pose!==6)armsGive(o);                  // braced hands stay where they are
 }
 function clocks(o){place(o.rig,o.P,o.Q,13);qmul(u4,0,rx(-.5),0,ry(-tick*DT*1.6),0);qmul(o.Q,52,o.Q,PAR[13]*4,u4,0)}
 
@@ -4239,7 +4283,8 @@ const HEAD={
   glowhood:['Glowing hood','chal:air'],
 };
 const NECK={none:['Nothing',''],scarf:['Long flowing scarf',''],short:['Short scarf','levels:1'],ribbon:['Long flowing ribbon','records:1'],blanket:['Wrapped blanket','levels:4'],poncho:['Neck poncho','region:alley:1'],ghostscarf:['Ghost scarf','chal:plat']};
-const STRIPS={scarf:{},short:{seg:.075,w0:.12,w1:.1},ribbon:{seg:.21,w0:.05,w1:.035,spiral:.42},ghostscarf:{seg:.18}};
+const STRIPS={scarf:{},short:{len:.9,w0:.12,w1:.1},ribbon:{len:2.5,w0:.05,w1:.035,spiral:.42},ghostscarf:{len:2.16}};
+const strip=({len=1.92,w0=.13,w1=.15,spiral=0})=>({X:w0<.1?3:5,Y:w0<.1?16:15,len,half:k=>w0+w1*smooth(0,.6,k),pin:u=>[u*w0,.36,.24],away:true,g:5.5,breeze:1.3,over:true,fork:w0>.1,spiral});
 const feather=(s,i)=>shift_(tip(leafG(.62-i*.09,.1),0,.25*s,-s*(.75+i*.42)),s*.1,1.12-i*.05,.2+i*.012);
 
 const BACKS={
@@ -4251,6 +4296,7 @@ const BACKS={
   woodpack:['Wooden backpack','region:market:2',()=>({parts:[...[0,1,2].map(i=>[bx(.42,.11,.2,0,.7+i*.125,.25),i%2?'#a8764a':'#8d5f3a']),...both(s=>[[bx(.05,.42,.23,s*.15,.82,.25),'#6b4529']]),[tip(cone(.085,.085,.5,0,-.25,0),0,0,1.57).translate(0,1.1,.24),'A'],...both(s=>[[tip(cone(.092,.092,.05,0,-.025,0),0,0,1.57).translate(s*.14,1.1,.24),'B']])],kids:[{at:[.2,.98,.3],sway:1.3,parts:[[shift_(tip(leafG(.22,.07),.3,0,-.5),.2,.98,.3),'#91b99a']]}]})],
 };
 const CAPE={cape:{len:.98,w1:.5},shortcape:{len:.56,w1:.36},cloak:{len:.42,w0:.3,w1:.46,wrap:.24},starcape:{len:.92,w1:.46,kind:'stars'},ghostcape:{len:.95,w1:.46}};
+const cape=({len,w0=.24,w1,wrap=.1})=>({X:9,Y:max(6,Math.round(len/.095)+1),len,half:k=>w0+(w1-w0)*k,pin:u=>[u*w0,.36-.05*u*u,.17-wrap*u*u],fan:9});
 const glassG=(x,y,z,r)=>tip(cone(r,r,.02,0,-.01,0,12),1.57).translate(x,y,z);
 const FACE={
   none:['Nothing',''],
@@ -4264,6 +4310,22 @@ const FACE={
   starry:['Circling stars','stars:10',()=>({kids:[0,1,2,3].map(i=>({at:[0,1.36,-.34],act:(o,s)=>{const a=s.t*1.9+i*1.571;o.position.set(cos(a)*.25,1.36+sin(a*2)*.05-HERO.rest[2][1],-.34+sin(a)*.09);o.rotation.set(0,a*.5,a)},parts:[[shift_(starG(.05),0,1.36,-.34),i%2?'A':'*#ffd36b']]}))})],
 };
 const plain=(...l)=>Object.fromEntries(l.map(([k,...v])=>[k,v]));
+/* Emotes: poses worked out in code on top of the motion capture. Any movement ends them; the runner stands still, the clock does not.
+   go(o,t) sets joints and returns [body pitch, height]; hands(o,t) then reaches with the arms */
+const bend=(o,j,q,k=1)=>qmix(o.tq,j*4,q,0,k), legsTo=(o,a,b,c=0)=>{for(const j of [7,10])bend(o,j,rx(a));for(const j of [8,11])bend(o,j,rx(b));for(const j of [9,12])bend(o,j,rx(c))}, arms=(o,l,r,l2=l,r2=r)=>{bend(o,3,l);bend(o,4,l2);bend(o,5,r);bend(o,6,r2)};
+const spotOn=(o,j,x,y,z)=>{qrot(t3,o.Q,j*4,x,y,z);return [o.P[j*3]+t3[0],o.P[j*3+1]+t3[1],o.P[j*3+2]+t3[2]]};
+const EMOTES={
+  wave:['Wave','',{go(o,t){arms(o,rz(1.25),rz(.5),rz(1.4),rz(1.3+sin(t*9)*.45));bend(o,2,rz(sin(t*4.5)*.12))}}],
+  look:['Look around','',{go(o,t){const a=sin(t*1.1)*1.0;arms(o,rz(1.3),rz(-.2));bend(o,2,ry(a));bend(o,1,ry(a*.35))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.2,.42,-.36))}}],
+  sit:['Sit down','levels:1',{go(o,t){legsTo(o,1.5,1.25+sin(t*2)*.08,.1);arms(o,rz(1.15),rz(-1.15),rz(1.3),rz(-1.3));bend(o,1,rx(-.12));bend(o,2,rx(.1+sin(t*.8)*.06));return [0,-.4]}}],
+  stretch:['Stretch','levels:2',{go(o,t){const k=smooth(0,.8,t),a=sin(t*1.4)*.3*k;arms(o,rz(-1.35),rz(1.35),rz(-1.6),rz(1.6));for(const j of [1,2])bend(o,j,rz(a));bend(o,2,rx(.3));return [0,.03*k]}}],
+  celebrate:['Celebrate','records:1',{go(o,t){const h=abs(sin(t*6));arms(o,rz(-.9-h*.4),rz(.9+h*.4),rz(-1.4),rz(1.4));legsTo(o,.9*(1-h)*.6,-.9*(1-h)*.6);bend(o,2,rx(.25));return [0,h*.32-.03]}}],
+  dance:['Dance','levels:3',{go(o,t){sample(o,'dance',t/6.4%1)}}],
+  map:['Look at a map','areas:1',{go(o,t){arms(o,rz(1.1),rz(-1.1));bend(o,2,qmul4(rx(-.45),ry(sin(t*1.2)*.3)))},hands(o){reach(o,3,4,-1,...spotOn(o,1,-.24,.12,-.42));reach(o,5,6,-1,...spotOn(o,1,.24,.12,-.42))},prop:'map'}],
+  telescope:['Look through a telescope','stars:5',{go(o,t){const a=sin(t*.7)*.55;for(const j of [1,2])bend(o,j,qmul4(ry(a),rx(j>1?.22:0)));arms(o,rz(1.2),rz(-1.1))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.13,.2,-.5));reach(o,3,4,-1,...spotOn(o,2,.06,.18,-.72))},prop:'scope'}],
+  lie:['Lie on your back','levels:4',{go(o,t){legsTo(o,.15,.15);bend(o,10,rx(.75+sin(t*1.5)*.06));bend(o,11,rx(-.75));arms(o,rz(-.9),rz(.9),rz(-2.4),rz(2.4));bend(o,2,rx(-.25));return [1.5,-.5]}}],
+  sleep:['Fall asleep','secrets:1',{go(o,t){const b=sin(t*1.5)*.05;legsTo(o,1.5,1.35);arms(o,rz(1.35),rz(-1.35));bend(o,1,rx(-.3+b));bend(o,2,rx(-.75+b*1.5));return [0,-.4]},z:true}],
+};
 const SLOTS={                                        // slot: [menu tab, heading, items, what a new runner wears]
   head:['Headwear','Headwear',HEAD,'hood'],
   neck:['Neck / Back','Neck',NECK,'scarf'], back:['Neck / Back','Back',BACKS,'pack'],
@@ -4278,6 +4340,7 @@ const SLOTS={                                        // slot: [menu tab, heading
   pal:['Companions','Companion',null,'none'],
   dash:['Movement effects','Dash trail',null,'plain'],jump:['Movement effects','Jumping',null,'plain'],land:['Movement effects','Landing',null,'plain'],wall:['Movement effects','Wall running',null,'plain'],check:['Movement effects','Checkpoints',null,'plain'],
   ghost:['Movement effects','Ghost',plain(['ice','Ice blue',''],['moon','Pale moon','levels:3'],['mint','Mint','stars:10'],['violet','Violet','chal:air'],['hollow','Hollow','chal:beat'],['rose','Sunset rose','golds:3']),'ice'],
+  finish:['Emotes','At the finish line',Object.fromEntries(Object.entries(EMOTES).map(([id,e])=>[id,[e[0],id==='celebrate'?'':e[1]]])),'celebrate'],
   main:['Colours','Main colour',PALETTE,'cream'],accent:['Colours','Accent colour',PALETTE,'plum'],
   sig:['Colours','Signature colour',{coral:['Coral red','#E85B3F'],gold:['Golden orange','#F5A64C']},'coral'],
   sigOn:['Colours','Wear the signature colour on',plain(['auto','Pick for me',''],['neck','Neck',''],['back','Back',''],['head','Headwear',''],['face','Face',''],['belt','Belt','']),'auto'],
@@ -4336,7 +4399,7 @@ function count(need,won=wardrobe.won){const [k,a,b]=need.split(':'),bits=n=>{let
   return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds'].includes(k)?[won[k],+a]:[won[k].length,+a]}
 function have(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
 function howTo(need){const [k,a,b]=need.split(':'),[n,of]=count(need);return (k==='region'?HOW.region(a,+b):k==='chal'?HOW.chal(a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
-const allOpen=()=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id))).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1])).map(e=>e[0])];
+const allOpen=()=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id))).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1])).map(e=>e[0])];
 const keepWardrobe=()=>{try{localStorage.setItem('ghost-route-wardrobe',JSON.stringify(wardrobe))}catch{}};
 let feat={}, fresh=[];                               // this run's feats, and what they have unlocked since the last finish
 function earn(change){                               // change(won) edits the record; whatever that unlocks is announced
@@ -4375,22 +4438,6 @@ let skyStars=[]; const starMesh=new THREE.InstancedMesh(starG(.42,.16),new THREE
 const starM=new THREE.Matrix4(), starE=new THREE.Euler();
 function drawStars(now){const got=wardrobe.won.sky[cityKey()]||0,T=calm?0:now/1000;for(let i=0;i<16;i++){const s=skyStars[i];if(!s||got>>i&1)starM.makeScale(0,0,0);else starM.makeRotationFromEuler(starE.set(0,T*1.7+i,0)).setPosition(s[0],s[1]+sin(T*2+i)*.12,s[2]);starMesh.setMatrixAt(i,starM)}starMesh.instanceMatrix.needsUpdate=true}
 
-/* Emotes: poses worked out in code on top of the motion capture. Any movement ends them; the runner stands still, the clock does not.
-   go(o,t) sets joints and returns [body pitch, height]; hands(o,t) then reaches with the arms */
-const bend=(o,j,q,k=1)=>qmix(o.tq,j*4,q,0,k), legsTo=(o,a,b,c=0)=>{for(const j of [7,10])bend(o,j,rx(a));for(const j of [8,11])bend(o,j,rx(b));for(const j of [9,12])bend(o,j,rx(c))}, arms=(o,l,r,l2=l,r2=r)=>{bend(o,3,l);bend(o,4,l2);bend(o,5,r);bend(o,6,r2)};
-const spotOn=(o,j,x,y,z)=>{qrot(t3,o.Q,j*4,x,y,z);return [o.P[j*3]+t3[0],o.P[j*3+1]+t3[1],o.P[j*3+2]+t3[2]]};
-const EMOTES={
-  wave:['Wave','',{go(o,t){arms(o,rz(1.25),rz(.5),rz(1.4),rz(1.3+sin(t*9)*.45));bend(o,2,rz(sin(t*4.5)*.12))}}],
-  look:['Look around','',{go(o,t){const a=sin(t*1.1)*1.0;arms(o,rz(1.3),rz(-.2));bend(o,2,ry(a));bend(o,1,ry(a*.35))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.2,.42,-.36))}}],
-  sit:['Sit down','levels:1',{go(o,t){legsTo(o,1.5,1.25+sin(t*2)*.08,.1);arms(o,rz(1.15),rz(-1.15),rz(1.3),rz(-1.3));bend(o,1,rx(-.12));bend(o,2,rx(.1+sin(t*.8)*.06));return [0,-.4]}}],
-  stretch:['Stretch','levels:2',{go(o,t){const k=smooth(0,.8,t),a=sin(t*1.4)*.3*k;arms(o,rz(-1.35),rz(1.35),rz(-1.6),rz(1.6));for(const j of [1,2])bend(o,j,rz(a));bend(o,2,rx(.3));return [0,.03*k]}}],
-  celebrate:['Celebrate','records:1',{go(o,t){const h=abs(sin(t*6));arms(o,rz(-.9-h*.4),rz(.9+h*.4),rz(-1.4),rz(1.4));legsTo(o,.9*(1-h)*.6,-.9*(1-h)*.6);bend(o,2,rx(.25));return [0,h*.32-.03]}}],
-  dance:['Dance','levels:3',{go(o,t){sample(o,'dance',t/6.4%1)}}],
-  map:['Look at a map','areas:1',{go(o,t){arms(o,rz(1.1),rz(-1.1));bend(o,2,qmul4(rx(-.45),ry(sin(t*1.2)*.3)))},hands(o){reach(o,3,4,-1,...spotOn(o,1,-.24,.12,-.42));reach(o,5,6,-1,...spotOn(o,1,.24,.12,-.42))},prop:'map'}],
-  telescope:['Look through a telescope','stars:5',{go(o,t){const a=sin(t*.7)*.55;for(const j of [1,2])bend(o,j,qmul4(ry(a),rx(j>1?.22:0)));arms(o,rz(1.2),rz(-1.1))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.13,.2,-.5));reach(o,3,4,-1,...spotOn(o,2,.06,.18,-.72))},prop:'scope'}],
-  lie:['Lie on your back','levels:4',{go(o,t){legsTo(o,.15,.15);bend(o,10,rx(.75+sin(t*1.5)*.06));bend(o,11,rx(-.75));arms(o,rz(-.9),rz(.9),rz(-2.4),rz(2.4));bend(o,2,rx(-.25));return [1.5,-.5]}}],
-  sleep:['Fall asleep','secrets:1',{go(o,t){const b=sin(t*1.5)*.05;legsTo(o,1.5,1.35);arms(o,rz(1.35),rz(-1.35));bend(o,1,rx(-.3+b));bend(o,2,rx(-.75+b*1.5));return [0,-.4]},z:true}],
-};
 const qmul4=(a,b)=>{const q=[0,0,0,1];qmul(q,0,a,0,b,0);return q};
 const PROPS_={map:{bone:1,n:()=>({parts:[[shift_(tip(bx(.5,.36,.012,0,0,0),-.75),0,.92,-.46),'#f2d6b9'],[shift_(tip(bx(.4,.03,.02,0,.06,0),-.75),0,.92,-.455),'#e85b3f'],[shift_(tip(bx(.03,.2,.02,.1,0,0),-.75),0,.92,-.455),'#91b99a']]})},
   scope:{bone:2,n:()=>({parts:[[tip(cone(.035,.045,.24,0,0,0),-1.57).translate(.125,1.35,-.3),'#8a6242'],[tip(cone(.05,.055,.24,0,0,0),-1.57).translate(.125,1.35,-.52),'A'],[tip(cone(.065,.07,.2,0,0,0),-1.57).translate(.125,1.35,-.74),'#f5a64c']]})}};
@@ -4431,9 +4478,10 @@ function dress(o,w){                                 // build everything one fig
   // loose cloth
   const cl=(kind,c,see)=>{const m=mine?cloths('#fff',see?'#49b6ff':blend(c,'#5a2030',.4),{map:art(kind,c),emissive:c,emissiveIntensity:c===SLOTS.sig[2][w.sig][1]?.22:.06,...(see&&{transparent:true,opacity:.6,depthWrite:false,emissiveIntensity:.5})}):cloths(GHOSTS[w.ghost][0],GHOSTS[w.ghost][1],{transparent:true,opacity:.6,depthWrite:false});m.userData.own=true;return m};
   const trail=mine?(sig==='neck'?colourOf(w,'neck'):'#ffb98a'):GHOSTS[w.ghost][3];
-  if(STRIPS[w.neck]){const g=w.neck==='ghostscarf';o.flows.push(strip(cl('scarf',g?'#8fd4ff':colourOf(w,'neck'),g),g?'#5fd0ff':trail,mine,STRIPS[w.neck]))}
-  if(CAPE[w.back]){const g=w.back==='ghostcape';o.flows.push(sheet(cl(CAPE[w.back].kind||'plain',g?'#8fd4ff':colourOf(w,'back'),g),mine,CAPE[w.back]))}
-  if(w.back==='flag')o.flows.push(strip(cl('plain',colourOf(w,'back')),null,mine,{seg:.062,w0:.19,w1:0,at:[.12,1.03,.2],flag:true}));
+  if(STRIPS[w.neck]){const g=w.neck==='ghostscarf';o.flows.push(cloth(cl('scarf',g?'#8fd4ff':colourOf(w,'neck'),g),mine,{...strip(STRIPS[w.neck]),trail:g?'#5fd0ff':trail}))}
+  if(CAPE[w.back]){const g=w.back==='ghostcape';o.flows.push(cloth(cl(CAPE[w.back].kind||'plain',g?'#8fd4ff':colourOf(w,'back'),g),mine,cape(CAPE[w.back])))}
+  if(w.back==='flag')o.flows.push(cloth(cl('plain',colourOf(w,'back')),mine,{X:5,Y:9,len:.74,half:()=>.19,pin:u=>[.12,1.03-u*.19,.2],away:true,g:2,breeze:3}));
+  o.body=o.flows.length?bodyOf(w):[];o.soft=null;for(const f of o.flows)seat(f,o.body);
   // rigid pieces, one group per bone
   o.kit=new THREE.Group();o.bones=[];scene.add(o.kit);
   const pin=(bone,n,m)=>{const g=build(n,m,o,HERO.rest[bone]);const b=new THREE.Group();b.add(g);o.kit.add(b);o.bones.push([b,bone]);return b};
@@ -4667,7 +4715,7 @@ function wear(patch){                                // put pieces on, or only s
   const shut=Object.entries(patch).find(([s,id])=>!have(needOf(s,id)));
   if(shut)stage.trying=patch;else{stage.trying=null;Object.assign(fit().wear,patch);keepWardrobe()}
   stage.ghost='ghost' in patch;stage.t=0;const [slot]=Object.keys(patch),shows={dash:'dash',jump:'jump',land:'jump',wall:'run',check:'stand'}[slot];
-  if(Object.keys(patch).length===1&&shows)stage.act=shows;else if(stage.act.startsWith('emote:'))stage.act='stand';
+  if(patch.finish)stage.act='emote:'+patch.finish;else if(Object.keys(patch).length===1&&shows)stage.act=shows;else if(stage.act.startsWith('emote:'))stage.act='stand';
   redress();if(slot==='check')burst('check',1,p.x,p.y,p.z,0,0);
   const note=shut?Object.entries(patch).filter(([s,id])=>!have(needOf(s,id))).map(([s,id])=>`${SLOTS[s][2][id][0]}: ${howTo(needOf(s,id))}.`).join(' '):'';
   $('lock').textContent=note&&'Preview only. '+note;fill();
@@ -4680,7 +4728,8 @@ function fill(){                                     // the panel for the open t
   document.querySelectorAll('#fits button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===wardrobe.at);b.textContent=wardrobe.fits[i].name});if(document.activeElement!==$('fitName'))$('fitName').value=fit().name;
   const group=(name,buttons,note)=>{const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='items';d.setAttribute('role','group');d.setAttribute('aria-label',name);d.append(...buttons);box.append(h,d);if(note){const q=document.createElement('p');q.className='note';q.textContent=note;box.append(q)}};
   const name=TABS[stage.tab];
-  if(name==='Emotes')group('Emotes',Object.entries(EMOTES).map(([id,e],i)=>button(`${(i+1)%10} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the number shown. Moving ends the emote, but the clock keeps running.');
+  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).map(([id,e],i)=>button(`${(i+1)%10} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the number shown. Moving ends the emote, but the clock keeps running.'),
+    group(SLOTS.finish[1],Object.entries(SLOTS.finish[2]).map(([id,e])=>button(e[0],w.finish===id,!have(e[1])&&e[1],()=>wear({finish:id}))),'What you do after crossing the line. Each outfit has its own, and online everyone sees it.')}
   else if(name==='Sets')for(const [title,patch] of Object.values(SETS)){const got=Object.entries(patch).filter(([s,id])=>have(needOf(s,id))).length;
     group(title,[button(`Whole set (${got} of 4)`,Object.entries(patch).every(([s,id])=>w[s]===id),got<4&&needOf(...Object.entries(patch).find(([s,id])=>!have(needOf(s,id)))),()=>wear(patch)),...Object.entries(patch).map(([s,id])=>button(SLOTS[s][2][id][0],w[s]===id,!have(needOf(s,id))&&needOf(s,id),()=>wear({[s]:id})))])}
   else for(const [slot,[tab,title,items]] of Object.entries(SLOTS))if(tab===name)group(title,Object.entries(items).map(([id,it])=>{const n=needOf(slot,id),b=button(it[0],w[slot]===id,!have(n)&&n,()=>wear({[slot]:id}));if(items===PALETTE||slot==='sig'){const c=document.createElement('i');c.style.background=it[1];b.prepend(c)}return b}),
@@ -5043,7 +5092,7 @@ function draw(dt,now=performance.now()){
   if(posing&&!net&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
   if(me.rag&&p.down<=0){me.rag.remove();me.rag=null}
   if(emote&&(!racing&&!posing||!p.ground||p.down>0||hypot(p.vx,p.vz)>1.5))emote=null;
-  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES.celebrate:null:emote&&!dressing?EMOTES[emote]:null);
+  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);
   if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:stage.t,look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z]};animate(me,s,mv)}
   else if(me.rag){me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
   else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:fin?party.t:emoteT,pose:doing?7:posing&&!fin?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
@@ -5185,7 +5234,7 @@ function netFrame(dt){                                // called before drawing: 
   acc=K.frame(readOnline,dt)*DT;on_.at=K.others();
   for(const [id,a] of on_.at){const d=on_.done.get(id);if(!a.fin||!d){on_.vel.set(id,[a.vx,a.vz]);continue}        // finishers run on a little and cheer. Only drawn: for the server they stand at the line
     const v=net.mode==='hunt'?[0,0]:on_.vel.get(id)||[0,0];if(!d.at){d.at=performance.now();if(id!==on_.race.id&&on_.vel.has(id))confetti(a.x*.5,a.y,a.z-3,60)}
-    const t=(performance.now()-d.at)/1000,far=1-Math.exp(-2.2*t),h=groundAt(a.x+v[0]/2.2*far,a.z+v[1]/2.2*far,a.y+.6);Object.assign(a,{x:a.x+v[0]/2.2*far,z:a.z+v[1]/2.2*far,vx:v[0]*(1-far),vz:v[1]*(1-far),vy:0});a.y=max(h,a.y-14*t*t);a.pose=a.y>h+.05?1:0;if(!a.pose&&hypot(a.vx,a.vz)<2)Object.assign(a,{emote:EMOTES.celebrate,et:t})}
+    const t=(performance.now()-d.at)/1000,far=1-Math.exp(-2.2*t),h=groundAt(a.x+v[0]/2.2*far,a.z+v[1]/2.2*far,a.y+.6);Object.assign(a,{x:a.x+v[0]/2.2*far,z:a.z+v[1]/2.2*far,vx:v[0]*(1-far),vz:v[1]*(1-far),vy:0});a.y=max(h,a.y-14*t*t);a.pose=a.y>h+.05?1:0;if(!a.pose&&hypot(a.vx,a.vz)<2)Object.assign(a,{emote:EMOTES[d.e??=lookFrom(on_.names.get(id)?.wear).finish],et:t})}
   if(K.me&&!on_.watch){if(K.me.finished&&!on_.partied&&!on_.held){on_.partied=true;p=K.me.p;if(net.mode==='hunt')p={...p,vx:0,vz:0};celebrate(fmt(net.T*DT),'')}
     else if(party&&!K.me.finished){on_.partied=false;noParty()}}                   // the server saw it differently
   if(on_.watch){let a=on_.at.get(on_.watch);if(!a||on_.done.has(on_.watch)&&!on_.held&&performance.now()-(on_.left??=performance.now())>2500){on_.left=undefined;NEXT(1);a=on_.at.get(on_.watch)}

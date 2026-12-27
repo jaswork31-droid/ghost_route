@@ -3,7 +3,7 @@ const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('z
 const {page,COURSES}=require('./sim'),{Room}=require('./room'),openStore=require('./store');
 const MODES=['race','ghost','hunt'], MAXROOMS=+process.env.MAX_ROOMS||60, int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const cleanName=v=>typeof v==='string'?v.normalize('NFC').replace(/[^\p{L}\p{N} _.\-]/gu,'').replace(/\s+/g,' ').trim().slice(0,16):'';
-const cleanWear=w=>{const o={};if(w&&typeof w==='object'&&!Array.isArray(w))for(const [k,v] of Object.entries(w).slice(0,24))if(/^[a-zA-Z]{1,12}$/.test(k)&&typeof v==='string'&&/^[\w-]{1,24}$/.test(v))o[k]=v;return o};
+const cleanWear=w=>{const o={};if(w&&typeof w==='object'&&!Array.isArray(w))for(const [k,v] of Object.entries(w).slice(0,32))if(/^[a-zA-Z]{1,12}$/.test(k)&&typeof v==='string'&&/^[\w-]{1,24}$/.test(v))o[k]=v;return o};
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
 function match(queue,now){

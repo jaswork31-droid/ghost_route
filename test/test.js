@@ -126,8 +126,8 @@ o.tops=['car','van','bus'].map(k=>{const g=G.HI[k][0];g.computeBoundingBox();ret
   assert(v.street&&!v.roof&&v.wet===1,'the mirror follows the street, then the canal');
   assert(v.blur>.5&&Math.abs(v.carried+1)<.01&&v.cut===0&&calm.blur===0,'blur ignores the runner, jumps in view and people who asked for less motion');
   assert(v.mirror<.01,'windows reflect the right spot');
-  const model=await pg.evaluate(()=>({tris:game.tris,tex:Object.values(game.TEX).map(t=>t.image.width+'x'+t.image.height)}));console.log(JSON.stringify(model));
-  assert(model.tris>=270&&model.tris<=330&&model.tex.every(t=>t==='64x64'),'runner stays near 300 triangles with 64x64 textures');
+  const model=await pg.evaluate(()=>({tris:game.tris-game.me.flows.reduce((n,f)=>n+f.tris,0),cloth:game.me.flows.reduce((n,f)=>n+f.tris,0),tex:Object.values(game.TEX).map(t=>t.image.width+'x'+t.image.height)}));console.log(JSON.stringify(model));
+  assert(model.tris>=270&&model.tris<=330&&model.cloth<=240&&model.tex.every(t=>t==='64x64'),'runner stays near 300 triangles, not counting loose cloth, with 64x64 textures');
   console.log(JSON.stringify(ph));
   console.log(JSON.stringify(r)); console.log('page errors',errs);
   await b.close();

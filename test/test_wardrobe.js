@@ -24,6 +24,9 @@ const menu=async()=>{const pg=await open(),item=t=>pg.click(`#items button:has-t
   await tab('Colours');assert.equal(await pg.evaluate(()=>game.me.wear.head),'hood','moving on ends the preview');await item('Dark plum');assert.equal((await wear())[1].main,'plum');
   await tab('Clothing');await item('Closed tunic');await pg.click('#fits button:nth-child(2)');assert.equal((await wear())[1].body,'coat','outfits are separate');
   await pg.fill('#fitName','<img src=x onerror=alert(1)>');assert.equal(await pg.locator('#fits img').count(),0);await pg.fill('#fitName','Night');assert.equal(await pg.textContent('#fits button:nth-child(2)'),'Night');
+  // the emote for the finish line: part of the outfit, locked ones only shown
+  await tab('Emotes');const [mine,shut]=await pg.evaluate(()=>{const l=Object.entries(game.SLOTS.finish[2]);return [l.find(([id,e])=>id!=='celebrate'&&!e[1]),l.find(([,e])=>e[1])]}),fin=t=>pg.click(`[aria-label="At the finish line"] button:has-text("${t}")`);
+  await fin(shut[1][0]);assert.match(await pg.textContent('#lock'),/Preview only/);assert.equal((await wear())[1].finish,'celebrate');await fin(mine[1][0]);assert.equal((await wear())[1].finish,mine[0]);assert.equal(await pg.evaluate(()=>game.stage.act),'emote:'+mine[0],'shown at once');
   await tab('Sets');await item('Whole set');assert.deepEqual(await pg.evaluate(()=>['head','back','face','pal'].map(k=>game.me.wear[k])),['wizard','starcape','moon','star']);
   await pg.click('#acts button:text-is("Dash")');assert.equal(await pg.getAttribute('#acts button:text-is("Dash")','aria-pressed'),'true');await pg.keyboard.press('Escape');assert(await pg.isVisible('#main')&&!await pg.isVisible('#acts'));assert.equal(await pg.evaluate(()=>game.me.wear.head),'hood');
   await go(pg);assert.deepEqual(await pg.evaluate(()=>[game.wardrobe.at,game.fits[1].name,game.fits[0].wear.main,game.fits[0].wear.body]),[1,'Night','plum','tunic'],'kept on this device');
