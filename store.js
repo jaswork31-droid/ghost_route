@@ -11,6 +11,7 @@ module.exports=function open(file){
     CREATE TABLE IF NOT EXISTS friends(a INTEGER,b INTEGER,PRIMARY KEY(a,b));
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,player INTEGER,kind TEXT,by INTEGER,course INTEGER,t REAL,mine REAL,run INTEGER,at INTEGER,seen INTEGER DEFAULT 0,done INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS notes_by ON notes(player,id);`);
+  if(!db.prepare('PRAGMA table_info(players)').all().some(c=>c.name==='wins'))db.exec('ALTER TABLE players ADD COLUMN wins INTEGER DEFAULT 0');     // databases made before wins were counted
   const made=new Map(),q=sql=>{let s=made.get(sql);if(!s)made.set(sql,s=db.prepare(sql));return s}, hash=k=>crypto.createHash('sha256').update(k).digest('hex');
   const D={db,MEDALS,goals,
     login(key){if(typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)){const p=q('SELECT * FROM players WHERE key=?').get(hash(key));if(p)return {...p,secret:key}}
@@ -18,6 +19,8 @@ module.exports=function open(file){
         const id=Number(q('INSERT INTO players(code,key,name,wear) VALUES(?,?,?,?)').run(code,hash(secret),'Runner '+code.slice(0,3),'{}').lastInsertRowid);return {...q('SELECT * FROM players WHERE id=?').get(id),secret}}},
     rename:(id,name,wear)=>q('UPDATE players SET name=?,wear=? WHERE id=?').run(name,JSON.stringify(wear),id),
     rate:(id,v)=>q('UPDATE players SET rating=? WHERE id=?').run(v,id),
+    win:id=>q('UPDATE players SET wins=wins+1 WHERE id=?').run(id), wins:id=>q('SELECT wins FROM players WHERE id=?').get(id).wins,
+    caps:id=>q('SELECT COALESCE(SUM(caps),0) n FROM tally WHERE player=?').get(id).n,
     byCode:c=>q('SELECT id,name,code FROM players WHERE code=?').get(c), player:id=>q('SELECT id,name,code FROM players WHERE id=?').get(id),
     pb:(id,c)=>q('SELECT MIN(t) t FROM runs WHERE player=? AND course=?').get(id,c).t,
     top:c=>q('SELECT id,player,t FROM runs WHERE course=? ORDER BY t,id LIMIT 1').get(c),

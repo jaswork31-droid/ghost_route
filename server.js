@@ -22,7 +22,7 @@ function serve({port=+process.env.PORT||8080,data=process.env.DATA_DIR||path.joi
     const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache',etag:tag,vary:'accept-encoding','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};if(how)h['content-encoding']=how;
     if(q.headers['if-none-match']===tag){s.writeHead(304,h);return s.end()}s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:how?packed[how]:html)});
 
-  const hub={rooms,D,pb:D.pb,
+  const hub={rooms,D,pb:D.pb,caps:D.caps,
     saveRun(room,s){                                  // called the moment somebody finishes. Only times the server itself simulated ever get here
       const c=room.course,id=s.pl.id;if(room.mode==='hunt'){D.tally(id,c,s.caps,s.style,0);return {}}
       const w=D.addRun(id,c,s.t,s.r.helped,s.pl.wear,s.r.rec,s.r.springs);D.tally(id,c,s.caps,s.style,w.medals);
@@ -32,6 +32,7 @@ function serve({port=+process.env.PORT||8080,data=process.env.DATA_DIR||path.joi
       return {best:w.best,old:w.old,record:w.record,medals:w.medals,run:w.run,beat:v?s.t<v.t:undefined}},
     settle(room,l){                                   // after the race: captures of those who never finished, and ratings
       for(const s of l)if(s.t===null)D.tally(s.pl.id,room.course,s.caps,s.style,0);
+      if(!room.solo&&l.length>1&&l[0].t!==null)D.win(l[0].pl.id);for(const s of l)status(s.pl);
       if(room.solo||l.length<2)return;const was=l.map(s=>s.pl.rating);
       l.forEach((s,i)=>{let d=0;l.forEach((o,j)=>{if(i!==j&&!(s.t===null&&o.t===null))d+=(i<j?1:0)-1/(1+10**((was[j]-was[i])/400))});s.pl.rating=was[i]+24*d/(l.length-1);D.rate(s.pl.id,s.pl.rating)})}};
   function tell(to,kind,by,c,t,mine,run){D.note(to,kind,by,c,t,mine,run);const p=online.get(to);if(p){p.send({k:'news',kind,name:D.player(by).name,course:c,t,mine});inbox(p)}}
@@ -40,7 +41,7 @@ function serve({port=+process.env.PORT||8080,data=process.env.DATA_DIR||path.joi
   const enter=(pl,room)=>{if(room.add(pl)){pl.room=room;return true}pl.send({k:'no',why:room.state==='lobby'?'That race is full.':'That race has already started. You can watch it instead.'});return false};
   const code=()=>{for(;;){const c=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');if(![...rooms].some(r=>r.code===c))return c}};
   const open=(pl,o)=>{if(rooms.size>=MAXROOMS){pl.send({k:'no',why:'The server is full. Try again in a minute.'});return null}const r=new Room(hub,o);rooms.add(r);return r};
-  const status=pl=>pl.send({k:'you',id:pl.id,code:pl.code,name:pl.name,rating:Math.round(pl.rating),medals:D.medals(pl.id)});
+  const status=pl=>pl.send({k:'you',id:pl.id,code:pl.code,name:pl.name,rating:Math.round(pl.rating),medals:D.medals(pl.id),wins:D.wins(pl.id)});
 
   const ON={
     ping:(pl,m)=>pl.send({k:'pong',c:+m.c||0,s:performance.now()}),
@@ -50,20 +51,22 @@ function serve({port=+process.env.PORT||8080,data=process.env.DATA_DIR||path.joi
     leave(pl){out(pl);pl.send({k:'left'})},
     create(pl,m){if(!['race','hunt'].includes(m.mode)||!int(m.course,0,COURSES.length-1))return;out(pl);const r=open(pl,{mode:m.mode,course:m.course,code:code()});if(r)enter(pl,r)},
     join(pl,m){const c=String(m.code||'').toUpperCase().slice(0,4),r=[...rooms].find(r=>r.code&&r.code===c);if(!r)return pl.send({k:'no',why:'No race with that code.'});if(pl.room===r)return;out(pl);enter(pl,r)},
-    course(pl,m){const r=pl.room;if(r&&r.host===pl.id&&r.state==='lobby'&&!r.quick&&!r.solo&&int(m.course,0,COURSES.length-1)&&['race','hunt'].includes(m.mode)){r.course=m.course;r.mode=m.mode;r.lobby()}},
+    course(pl,m){const r=pl.room;if(r&&r.host===pl.id&&r.state==='lobby'&&!r.quick&&!r.solo&&int(m.course,0,COURSES.length-1)&&['race','hunt'].includes(m.mode)){r.course=m.course;r.mode=m.mode;if(typeof m.two==='boolean')r.two=m.two;r.lobby()}},
     start(pl){const r=pl.room;if(r&&r.host===pl.id&&(!r.quick))r.load()},
     ready:pl=>pl.room?.ready(pl),
-    ghostrace(pl,m){                                  // race a recording: anybody's run, a challenge, or the house ghost of a route
-      let r,course=m.course,note=null;
+    ghostrace(pl,m){                                  // race up to three recordings: anybody's runs, a challenge, or the house ghost of a route
+      let l=[],course=m.course,note=null;
       if(m.note!==undefined){note=int(m.note,1,1e12)&&D.noteOf(m.note,pl.id);if(!note)return}
-      if(m.run!==undefined||note){r=int(m.run??note.run,1,1e12)&&D.run(m.run??note.run);if(!r?.rec)return pl.send({k:'no',why:'That recording is no longer kept.'});course=r.course}
+      if(m.runs!==undefined||note){const ids=note?[note.run]:m.runs;if(!Array.isArray(ids)||!ids.length||ids.length>3||new Set(ids).size<ids.length||!ids.every(i=>int(i,1,1e12)))return;
+        l=ids.map(D.run);if(l.some(r=>!r?.rec))return pl.send({k:'no',why:'That recording is no longer kept.'});course=l[0].course;if(l.some(r=>r.course!==course))return}
       else if(!int(course,0,COURSES.length-1))return;
-      const route=['street','high','cut'].find(k=>k===m.route)||'street',h=r?{name:r.name,wear:JSON.parse(r.wear||'{}'),t:r.t,r:JSON.parse(r.rec)}:{name:'House ghost',t:COURSES[course].times[route],r:COURSES[course].bots[route]};
-      out(pl);const q=open(pl,{mode:'ghost',course,solo:true,phantoms:[h],rival:note&&note.kind==='challenge'&&!note.done?{note:note.id,by:note.by,t:note.t}:null});if(q&&enter(pl,q))q.load()},
+      const route=['street','high','cut'].find(k=>k===m.route)||'street',h=l.length?l.map(r=>({name:r.name,wear:JSON.parse(r.wear||'{}'),t:r.t,r:JSON.parse(r.rec)})):[{name:'House ghost',t:COURSES[course].times[route],r:COURSES[course].bots[route]}];
+      out(pl);const q=open(pl,{mode:'ghost',course,solo:true,phantoms:h,rival:note&&note.kind==='challenge'&&!note.done?{note:note.id,by:note.by,t:note.t}:null});if(q&&enter(pl,q))q.load()},
     watch(pl,m){const r=[...rooms].find(r=>r.live&&(m.code?r.code===String(m.code).toUpperCase():!r.solo&&!r.code&&r.seats.some(s=>s.pl.id===m.pid)||m.pid&&D.friends(pl.id).some(f=>f.pid===m.pid)&&r.seats.some(s=>s.pl.id===m.pid)));
       if(!r||r.viewers.size>=50)return pl.send({k:'no',why:'That race is over or cannot be watched.'});out(pl);pl.room=r;r.viewers.add(pl);pl.send({k:'load',course:r.course,mode:r.mode,watch:true})},
     live:pl=>pl.send({k:'live',on:online.size,list:[...rooms].filter(r=>r.live&&!r.code&&!r.solo).slice(0,30).map(r=>({course:r.course,mode:r.mode,t:Math.max(0,r.T/120),pid:r.seats.find(s=>!s.out)?.pl.id,names:r.seats.filter(s=>!s.out).map(s=>s.pl.name)}))}),
     board(pl,m){if(int(m.course,0,COURSES.length-1)&&['me','friends','global','week','caps','style'].includes(m.tab))pl.send({k:'board',course:m.course,tab:m.tab,help:m.help,list:D.board(m.course,m.tab,m.help,pl.id)})},
+    marks(pl,m){if(!int(m.course,0,COURSES.length-1))return;const t=D.top(m.course);pl.send({k:'marks',course:m.course,me:D.pb(pl.id,m.course),top:t&&{t:t.t,name:D.player(t.player).name},friends:D.board(m.course,'friends',null,pl.id).filter(r=>r.pid!==pl.id).slice(0,3).map(r=>({name:r.name,t:r.v}))})},
     friends, inbox(pl){D.seen(pl.id);inbox(pl)},
     friend(pl,m){const f=D.byCode(String(m.code||'').toUpperCase().slice(0,6));if(!f||f.id===pl.id)return pl.send({k:'no',why:f?'That is your own code.':'No player with that code.'});D.befriend(pl.id,f.id);friends(pl)},
     unfriend(pl,m){if(int(m.pid,1,1e12)){D.unfriend(pl.id,m.pid);friends(pl)}},
@@ -85,7 +88,7 @@ function serve({port=+process.env.PORT||8080,data=process.env.DATA_DIR||path.joi
         pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>2e5)return;if(w.bufferedAmount>4e6)return w.terminate();w.send(typeof o==='string'?o:JSON.stringify(o))};
         for(const r of rooms){const s=r.live&&r.seats.find(s=>s.pl.id===pl.id&&!s.out);if(s){s.pl=pl;pl.room=r}}       // back in the race they dropped out of
         online.set(pl.id,pl);pl.name=cleanName(m.name)||pl.name;pl.wear=cleanWear(m.wear);D.rename(pl.id,pl.name,pl.wear);clearTimeout(late);
-        pl.send({k:'welcome',key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});status(pl);inbox(pl);
+        pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});status(pl);inbox(pl);
         if(pl.room?.live&&pl.room.seat(pl))pl.send({k:'load',course:pl.room.course,mode:pl.room.mode,back:true});return}
       if(pl.ws!==ws||!Object.hasOwn(ON,m.k))return;try{ON[m.k](pl,m)}catch(e){console.error('Message',m.k,'failed:',e)}});
     ws.on('close',()=>{clearTimeout(late);if(!pl||pl.ws!==ws)return;pl.on=false;online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true)});

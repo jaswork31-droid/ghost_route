@@ -3,7 +3,7 @@ const assert=require('assert'),WebSocket=require('ws'),{serve,match,cleanName,cl
 const nap=ms=>new Promise(f=>setTimeout(f,ms)), near=(a,b,e,m)=>assert(Math.abs(a-b)<=e,`${m}: ${a} against ${b}`);
 const player=(id,rating=1000)=>({id,name:'P'+id,wear:{},rating,on:true,got:[],send(m){this.got.push(typeof m==='string'?JSON.parse(m):m)}});
 function room(n,o={}){                                // a race in progress, stepped by hand
-  const saved=[],hub={rooms:new Set(),pb:()=>null,saveRun:(r,s)=>(saved.push(s.t),{}),settle(){}},R=new Room(hub,{mode:'race',course:0,...o}),P=[...Array(n)].map((_,i)=>player(i+1));for(const q of P)R.add(q);
+  const saved=[],hub={rooms:new Set(),pb:()=>null,saveRun:(r,s)=>(saved.push(s.t),{}),settle(){},caps:id=>id===1?10:9},R=new Room(hub,{mode:'race',course:0,...o}),P=[...Array(n)].map((_,i)=>player(i+1));for(const q of P)R.add(q);
   R.load();for(const q of P)R.ready(q);R.T=0;R.saved=saved;R.P=P;R.go=(k,keys=()=>[0,0,0])=>{for(let i=0;i<k&&R.live;i++){for(const s of R.seats)s.q.set(R.T+1,keys(s,R.T+1)||[0,0,0]);R.T++;R.tick()}};
   R.put=(i,v)=>Object.assign(R.seats[i].r.p,{ground:false,vy:0,vx:0,vz:0,...v});return R}
 const heard=(R,k)=>R.P[0].got.filter(m=>m.k===k);
@@ -22,6 +22,13 @@ function rules(){
   assert.equal(meet(24,[0,20,-40.6]),1,'hit where they were seen, though they are 6 m on by now');assert.equal(meet(24,[0,20,-44]),0,'nobody was seen there');assert.equal(heard(R,'bottle').at(-1).by,A.id);
   meet(24,[0,20,-40.6]);A.bottle=null;A.apart.add(B.id);R.clashes();assert(!A.bottle,'just caught: protected for a moment');B.shield=0;A.apart.add(B.id);R.clashes();assert(A.bottle);const n=seen();B.shield=0;A.apart.add(B.id);R.clashes();assert.equal(seen(),n,'a bottle holds one ghost');
   assert.equal(R.seats[1].out,false);B.bottle=null;A.bottle=null;R.put(0,{x:0,y:20,z:-40,vz:-10});R.put(1,{x:0,y:20,z:-40.6,vz:20});B.apart.add(A.id);A.apart.add(B.id);A.past.fill([0,20,-40,0,-10,1.7]);B.past.fill([0,20,-40.6,0,20,1.7]);R.clashes();assert(!A.bottle&&B.bottle,'the faster one makes the catch');
+  // the bump: both are pushed apart, once, however long they touch; somebody just caught is left alone
+  A.bottle=B.bottle=null;B.shield=0;R.put(0,{x:0,y:20,z:-40,vz:-16});R.put(1,{x:0,y:20,z:-40.6,vz:-8});A.past.fill([0,20,-40,0,-16,1.7]);B.past.fill([0,20,-40.6,0,-8,1.7]);A.apart.add(B.id);const hits=()=>heard(R,'bump').length,h0=hits();R.clashes();
+  assert.deepEqual([A.r.p.vz,B.r.p.vz],[-11,-13],'the one behind slows, the caught one is not held back');R.clashes();assert.equal(hits(),h0+1);A.apart.add(B.id);R.clashes();assert.equal(hits(),h0+1,'protected');B.shield=0;R.clashes();assert.equal(hits(),h0+2,'a full bottle still bumps');
+  // the second bottle: only where the host allows it, only for whoever has earned it, thrown in the order they were caught
+  for(const [two,want] of [[false,[1,1]],[true,[2,1]]]){const Q=room(2,{code:'ABCD'});Q.two=two;Q.state='lobby';Q.load();for(const q of Q.P)Q.ready(q);assert.deepEqual(Q.seats.map(s=>s.slots),want)}
+  R=room(2,{code:'ABCD'});R.go(400);R.S.crowd.length=0;{const [X,Y]=R.seats;X.slots=2;const grab=()=>{Y.shield=0;X.apart.add(2);R.put(0,{x:0,y:20,z:-40,vz:-16});R.put(1,{x:0,y:20,z:-40.6});Y.past.fill([0,20,-40.6,0,0,1.7]);R.clashes()};grab();const first=X.bottle;grab();const next=X.spare;assert(first&&next&&next!==first&&X.bottle===first);grab();assert.equal(X.caps,2,'and no third');
+    R.P[0].got.length=0;R.sync(R.P[0],X);assert.equal(R.P[0].got[0].bottles.length,2);R.release(X,0);assert(X.bottle===next&&!X.spare);R.release(X,0);assert(!X.bottle);assert.equal(R.S.net.rel.length,2);grab();grab();X.bottle.until=R.T;R.go(1);assert(X.bottle&&!X.spare,'the older one fades first')}
   // the ghost repeats the move, is solid for six seconds, springs you, and is used up
   R=room(1);R.go(10);R.S.crowd.length=0;const s=R.seats[0],S=R.S,up=[];for(let i=0;i<90;i++){const t=i-10;up.push(0,t<0||t>16?0:11*t/20-14*(t/20)**2,-i*.8,0,t<0||t>16?0:1)}
   const [kind,at]=S.trick(up,30);assert.equal(kind,'jump');assert.equal(at,10);s.bottle={of:9,name:'X',kind,r:up,from:at-4,until:1e9};R.put(0,{x:0,y:0,z:-20,ground:true});
@@ -43,6 +50,9 @@ function rules(){
 
 async function live(){
   const srv=await serve({port:0,data:':memory:'}),host='localhost:'+srv.port,u=`ws://${host}/ws`,made=[],make=o=>{const b=bot(u,o);made.push(b);return b};
+  { // a database from before wins were counted is brought up to date and keeps its players
+    const {DatabaseSync}=require('node:sqlite'),f=require('path').join(require('fs').mkdtempSync(require('path').join(require('os').tmpdir(),'gr-')),'old.db'),o=new DatabaseSync(f);o.exec("CREATE TABLE players(id INTEGER PRIMARY KEY,code TEXT UNIQUE,key TEXT UNIQUE,name TEXT,wear TEXT,rating REAL DEFAULT 1000);INSERT INTO players(code,key,name) VALUES('AAAAAA','k','Old')");o.close();
+    const D=require('../store')(f);D.win(1);assert.equal(D.wins(1),1);assert.equal(D.player(1).name,'Old');D.db.close();const E=require('../store')(f);assert.equal(E.wins(1),1);E.db.close()}
   // the page, and who may connect
   const page=await fetch('http://'+host+'/');assert.match(await page.text(),/<html data-online/);assert.equal((await fetch('http://'+host+'/',{headers:{'if-none-match':page.headers.get('etag')}})).status,304);assert.equal((await fetch('http://'+host+'/server.js')).status,404);
   await new Promise(ok=>{const w=new WebSocket(u,{origin:'https://elsewhere.example'});w.on('error',ok);w.on('open',()=>assert.fail('another site got in'))});
@@ -68,6 +78,9 @@ async function live(){
   await ask(far,{k:'challenge',pid:id(near_),course:1},'ok');const note=(await near_.got('inbox',m=>m.list.some(q=>q.kind==='challenge'))).list.find(q=>q.kind==='challenge');assert.equal(note.name,'Far');
   const [t]=[note.t];near_.log=near_.log.filter(m=>!['race','results'].includes(m.k));near_.send({k:'ghostrace',note:note.id});const r=await near_.got('race');assert.equal(r.phantoms.length,1);assert(r.phantoms[0].r.length>2000,'the recording of their run');
   const room_=[...srv.rooms].find(q=>q.solo);room_.seats[0].r.p.z=6-COURSES[1].geo.FINISH;const end=await near_.got('results');assert.equal(end.list[0].beat,true);const news=await far.got('news',m=>m.kind==='answered');near(news.mine,t,1e-9,'their time');assert.equal(D.notes(id(near_)).find(q=>q.id===note.id).done,1);
+  // the winner's win is counted, the records are there for the course picker, and several recordings race at once
+  const boss=L.find(b=>b.log.find(m=>m.k==='you').name===l[0].name);assert.equal(D.wins(id(boss)),1);const mk=await ask(mid,{k:'marks',course:1},'marks');assert.equal(mk.friends[0].name,'Near');assert(mk.me>0&&mk.top.t<=mk.me);assert.equal((await ask(mid,{k:'marks',course:2},'marks')).me,null);
+  l=(await ask(mid,{k:'board',course:1,tab:'global',help:null},'board')).list;const runs=l.filter(q=>q.race).slice(0,3).map(q=>q.run);mid.log=mid.log.filter(m=>m.k!=='race');for(const bad of [[],[1,1],[1,2,3,4],['1'],[1e6]])mid.send({k:'ghostrace',runs:bad});mid.send({k:'ghostrace',runs});const many=await mid.got('race');assert.equal(many.phantoms.length,3);assert.equal(new Set(many.phantoms.map(h=>h.id)).size,3);mid.send({k:'leave'});
   const w=D.addRun(id(mid),1,.1,true,{},[1,2,3],3);assert.equal(w.medals,31,'every medal');assert.equal(w.record,true);
   for(const b of made)b.close();srv.close();
 }

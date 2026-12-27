@@ -1,17 +1,18 @@
 // One race. The server's word is final: it runs everybody's physics from their key presses, decides every clash, ghost and finish.
 const {openSim,COURSES}=require('./sim');
-const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=130, SNAP=6, GOAL=3, {hypot}=Math;
+const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=130, SNAP=6, GOAL=3, BUMP=5, SPARE=10, {hypot}=Math;
 const STYLE={jump:1,slidejump:3,walljump:3,dash:2,dive:2,bounce:5};
 const cm=v=>Math.round(v*100);
 class Room{
-  constructor(hub,o){Object.assign(this,{hub,mode:o.mode,course:o.course,code:o.code||null,quick:!!o.quick,solo:!!o.solo,rival:o.rival||null,phantomsFrom:o.phantoms||[],seats:[],viewers:new Set(),state:'lobby',T:0,born:Date.now(),host:null})}
+  constructor(hub,o){Object.assign(this,{hub,mode:o.mode,course:o.course,code:o.code||null,quick:!!o.quick,two:false,solo:!!o.solo,rival:o.rival||null,phantomsFrom:o.phantoms||[],seats:[],viewers:new Set(),state:'lobby',T:0,born:Date.now(),host:null})}
   get live(){return this.state==='race'}
   add(pl){                                            // a seat belongs to a player, not to a connection: they may drop and come back
     if(this.state!=='lobby'||this.seats.length>=8)return false;
     const id=[1,2,3,4,5,6,7,8].find(i=>!this.seats.some(s=>s.id===i));this.seats.push({id,pl,ready:false});this.host??=pl.id;this.lobby();return true}
   seat(pl){return this.seats.find(s=>s.pl.id===pl.id)}
   all(m){const s=typeof m==='string'?m:JSON.stringify(m);for(const q of this.seats)q.pl.send(s);for(const v of this.viewers)v.send(s)}
-  lobby(){if(this.state==='lobby')this.all({k:'room',mode:this.mode,course:this.course,code:this.code,quick:this.quick,solo:this.solo,host:this.host,players:this.seats.map(s=>({id:s.id,pid:s.pl.id,name:s.pl.name,rating:Math.round(s.pl.rating)}))})}
+  lobby(){if(this.state==='lobby')this.all({k:'room',mode:this.mode,course:this.course,code:this.code,quick:this.quick,solo:this.solo,two:this.two,host:this.host,players:this.seats.map(s=>({id:s.id,pid:s.pl.id,name:s.pl.name,rating:Math.round(s.pl.rating),spare:this.earned(s)}))})}
+  earned(s){return !!this.code&&this.hub.caps(s.pl.id)>=SPARE}               // the second bottle is earned by catching ghosts, and only used where the host allows it
   leave(pl,gone){                                     // gone: the line dropped. During a race the seat is held for 20 s
     this.viewers.delete(pl);const s=this.seat(pl);if(!s)return;
     if(this.live&&gone&&!s.r.finished){s.lost=Date.now();return}
@@ -25,7 +26,7 @@ class Room{
     const c=COURSES[this.course];this.S=openSim(this.course,{fx:n=>this.style(n)});this.S.openWorld({seed:c.seed,mode:this.mode});this.state='race';this.T=-420;this.start=performance.now()+3500;this.nextId=1;this.first=0;this.finishers=[];
     this.S.net.auth=true;this.S.net.onHit=(n,vx,vz)=>this.all({k:'hit',h:[n.id,n.k.t,n.k.x,n.k.z,vx,vz]});
     this.phantoms=this.mode==='hunt'?this.hunted(c):this.phantomsFrom.map((h,i)=>({id:101+i,...h}));
-    this.seats.forEach((s,i)=>Object.assign(s,{r:this.S.newRunner((i-(this.seats.length-1)/2)*LANE),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:20,past:[],bottle:null,shield:0,caps:0,frags:0,style:0,chain:0,trickAt:-999,trickIs:'',lost:s.pl.on?0:Date.now(),out:false,t:null,apart:new Set()}));
+    this.seats.forEach((s,i)=>Object.assign(s,{r:this.S.newRunner((i-(this.seats.length-1)/2)*LANE),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:20,past:[],bottle:null,spare:null,slots:this.two&&this.earned(s)?2:1,shield:0,caps:0,frags:0,style:0,chain:0,trickAt:-999,trickIs:'',lost:s.pl.on?0:Date.now(),out:false,t:null,apart:new Set()}));
     for(const s of this.seats)this.sync(s.pl,s);for(const v of this.viewers)this.sync(v,null);
   }
   hunted(c){                                          // loops cut from the house runs: two in every section, the shortcut ones rare
@@ -35,7 +36,7 @@ class Room{
     const n=this.S.net,on=this.T>0;
     pl.send({k:'race',mode:this.mode,course:this.course,seed:n.seed,start:this.start,t:Math.max(0,this.T),me:s&&this.S.wire(s.r),id:s?s.id:0,goal:GOAL,code:this.code,
       players:this.seats.filter(q=>!q.out).map(q=>({id:q.id,pid:q.pl.id,name:q.pl.name,wear:q.pl.wear,pb:this.hub.pb(q.pl.id,this.course)})),phantoms:this.phantoms,
-      rel:n.rel.map(g=>this.ghostOf(g)),hits:this.S.crowd.filter(q=>q.k&&this.T-q.k.t<900).map(q=>[q.id,q.k.t,q.k.x,q.k.z,0,0]),cars:on?this.S.carState():null,gates:this.S.gateState(),done:this.finishers.map(q=>[q.id,q.t]),bottle:s?.bottle?{kind:s.bottle.kind,name:s.bottle.name,until:s.bottle.until}:null});
+      rel:n.rel.map(g=>this.ghostOf(g)),hits:this.S.crowd.filter(q=>q.k&&this.T-q.k.t<900).map(q=>[q.id,q.k.t,q.k.x,q.k.z,0,0]),cars:on?this.S.carState():null,gates:this.S.gateState(),done:this.finishers.map(q=>[q.id,q.t]),bottles:s?[s.bottle,s.spare].filter(Boolean).map(b=>({kind:b.kind,name:b.name,until:b.until})):[]});
     if(s)s.lost=0}
   ghostOf(g){return {id:g.id,by:g.by,of:g.of,name:g.name,kind:g.kind,t0:g.t0,r:g.r}}
   input(pl,m){
@@ -50,7 +51,7 @@ class Room{
     const {S,T}=this;S.worldStep();
     for(const s of this.seats){if(s.out)continue;if(s.lost&&Date.now()-s.lost>2e4){this.leave(s.pl);if(!this.live)return;continue}
       const q=s.r;if(!q.finished){let i=s.q.get(T);if(i){s.q.delete(T);s.last=i}else i=[s.last[0]&S.HELD,s.last[1],s.last[2]];if(s.lost)i=[0,s.last[1],0];if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}
-        this.cur=s;S.runStep(q,i);this.cur=null;if(s.bottle&&T>s.bottle.until){s.bottle=null;this.all({k:'empty',by:s.id})}if(i[0]&S.KEYBITS.ghostP&&s.bottle&&q.p.down<=0)this.release(s,i[1]/65536*Math.PI*2)}
+        this.cur=s;S.runStep(q,i);this.cur=null;if(s.bottle&&T>s.bottle.until){s.bottle=s.spare;s.spare=null;this.all({k:'empty',by:s.id})}if(i[0]&S.KEYBITS.ghostP&&s.bottle&&q.p.down<=0)this.release(s,i[1]/65536*Math.PI*2)}
       const p=q.p;s.past[T%128]=[p.x,p.y,p.z,p.vx,p.vz,p.h];
       if(q.finished&&s.t===null)this.finish(s);
       if(this.mode==='hunt'&&s.t===null&&s.frags>=GOAL&&p.ground&&Math.abs(p.y-6.6)<.05&&Math.abs(p.x)<3.4&&Math.abs(p.z-(6-S.finish))<3.4){q.finished=true;this.finish(s)}}
@@ -61,23 +62,26 @@ class Room{
   /* Ghost capture. You must run into them: the hit goes to whoever closes in faster. Where the other one was is judged by what the attacker saw at that moment (lag compensation) */
   clashes(){
     const {T,S}=this;
-    for(const a of this.seats){const p=a.r.p;if(a.out||a.t!==null||p.down>0||a.bottle)continue;
-      for(const b of [...this.seats,...this.phantoms]){if(a===b)continue;let x,y,z,vx,vz,h=1.7;const ph=!b.pl;
+    for(const a of this.seats){const p=a.r.p;if(a.out||a.t!==null||p.down>0)continue;const full=a.bottle&&(a.slots<2||a.spare);
+      for(const b of [...this.seats,...this.phantoms]){const ph=!b.pl;if(a===b||ph&&full)continue;let x,y,z,vx,vz,h=1.7;
         if(ph){const g=S.phantomAt(b,T),w=S.phantomAt(b,T-6);if(!g||!w)continue;({x,y,z}=g);vx=(x-w.x)*20;vz=(z-w.z)*20}
         else{if(b.out||b.t!==null||T<b.shield)continue;const g=b.past[(T-a.lag)%128];if(!g)continue;[x,y,z,vx,vz,h]=g}
         const dx=x-p.x,dz=z-p.z,d=hypot(dx,dz),touch=d<1.05&&y<p.y+p.h+.15&&y+h+.15>p.y;
         if(!touch){if(d>1.6||Math.abs(y-p.y)>2.2)a.apart.add(b.id);continue}
         if(!a.apart.has(b.id))continue;
         const mine=(p.vx*dx+p.vz*dz)/(d||1),theirs=-(vx*dx+vz*dz)/(d||1);if(!ph&&(mine<=theirs||mine+theirs<1))continue;
-        this.capture(a,b);break}}}
+        if(!ph)this.bump(a,b);if(!full)this.capture(a,b);break}}}
+  bump(a,b){                                          // a small push apart along the line between them: you feel it, but nobody loses the race to it
+    const p=a.r.p,q=b.r.p,dx=q.x-p.x,dz=q.z-p.z,d=hypot(dx,dz),x=d>.01?dx/d:0,z=d>.01?dz/d:-1;p.vx-=x*BUMP;p.vz-=z*BUMP;q.vx+=x*BUMP;q.vz+=z*BUMP;
+    a.apart.delete(b.id);b.apart.delete(a.id);this.all({k:'bump',a:a.id,b:b.id})}
   capture(a,b){
     const {S,T}=this,ph=!b.pl;let r=ph?b.r:b.r.rec,at=ph?(b.loop?Math.floor((T+b.off)%((b.r.length/5-1)*6)/6):Math.min(r.length/5-1,Math.floor(T/6))):Math.max(0,r.length/5-1-Math.round(a.lag/6));
-    const [kind,i]=S.trick(r,at);a.bottle={of:b.id,name:ph?b.name:b.pl.name,kind,r,from:Math.max(0,i-4),until:T+KEEP};a.apart.delete(b.id);a.caps++;
+    const [kind,i]=S.trick(r,at);const got={of:b.id,name:ph?b.name:b.pl.name,kind,r,from:Math.max(0,i-4),until:T+KEEP};if(a.bottle)a.spare=got;else a.bottle=got;a.apart.delete(b.id);a.caps++;
     if(ph&&b.loop){b.back=T+8*120;this.all({k:'back',id:b.id,back:b.back})}else if(!ph)b.shield=T+SHIELD;
     if(this.mode==='hunt'){if(ph)a.frags+=b.rare?2:1;else if(b.frags){b.frags--;a.frags++}}
-    this.all({k:'bottle',by:a.id,of:b.id,name:a.bottle.name,kind,until:a.bottle.until})}
+    this.all({k:'bottle',by:a.id,of:b.id,name:got.name,kind,until:got.until})}
   release(s,yaw){                                     // the throw takes 30 ticks, so everybody hears of the ghost before it turns solid
-    const {S,T}=this,b=s.bottle,g={id:this.nextId++,by:s.id,of:b.of,name:b.name,kind:b.kind,...S.throwClip(s.r.p,yaw,S.clipOf(b.r,b.from),T)};s.bottle=null;S.addGhost(g);this.all({k:'ghost',g:this.ghostOf(g)})}
+    const {S,T}=this,b=s.bottle,g={id:this.nextId++,by:s.id,of:b.of,name:b.name,kind:b.kind,...S.throwClip(s.r.p,yaw,S.clipOf(b.r,b.from),T)};s.bottle=s.spare;s.spare=null;S.addGhost(g);this.all({k:'ghost',g:this.ghostOf(g)})}
   style(name){const s=this.cur,v=STYLE[name];if(!s||!v)return;const T=this.T;if(name===s.trickIs&&T-s.trickAt<200)s.chain=1;else s.chain=T-s.trickAt<200?Math.min(10,s.chain+1):1;s.trickAt=T;s.trickIs=name;s.style+=v*s.chain}   // different moves in quick succession multiply
   finish(s){
     s.t=+(this.T/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;
@@ -93,4 +97,4 @@ class Room{
     this.all({k:'results',mode:this.mode,course:this.course,quick:this.quick,solo:this.solo,list:l.map((s,i)=>({id:s.id,pid:s.pl.id,name:s.pl.name,place:i+1,t:s.t,caps:s.caps,style:s.style,frags:s.frags,helped:s.r.helped,...s.won}))});
     this.seats=this.seats.filter(s=>!s.out&&!s.lost);if(!this.seats.length)return this.close();if(!this.seat({id:this.host}))this.host=this.seats[0].pl.id;this.S=null;this.lobby()}
 }
-module.exports={Room,GOAL};
+module.exports={Room,GOAL,SPARE};

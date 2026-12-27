@@ -81,6 +81,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #online ol{list-style:none;margin:0;padding:0;border-top:2px solid #10302f26}#online li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:6px 0;border-bottom:1px solid #10302f26;min-height:44px}
 #online li b{min-width:1.6em}#online li .who{flex:1 1 140px;font-weight:600;overflow-wrap:anywhere}#online li .num{font-variant-numeric:tabular-nums;font-weight:600}#online li .small{font-size:14px}
 #online li.mine{background:#e2452b1f}#onNote{font-weight:600;min-height:1.5em;color:#9a2712}#online .code{font:400 34px "Lilita One",Rubik,sans-serif;letter-spacing:.08em;user-select:text}
+#online .tick{display:flex;align-items:center;gap:8px;min-height:44px}#online .tick input{width:22px;height:22px;min-height:0;margin:0}
 #racers{position:absolute;top:104px;left:20px;margin:0;padding:8px 12px;list-style:none;background:#10302fc9;color:var(--cream);border-radius:10px;font-weight:600;font-size:15px;min-width:190px}
 #racers li{display:flex;gap:10px}#racers li span:nth-child(2){flex:1;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#racers li.me{color:#ffd08a}#racers:empty,#flask[hidden]{display:none}
 #flask{position:absolute;right:5%;bottom:76px;width:230px;background:var(--ink);color:var(--cream);padding:10px 14px;border-radius:10px;font-weight:600}
@@ -4140,6 +4141,7 @@ const HEAD={
     kids:[{at:[0,1.82,0],turn:[.12,0,0],parts:[[cone(.205,.11,.26,0,1.8,0,10),'A']],sway:.6,kids:[{at:[0,2.05,0],turn:[.25,0,0],parts:[[cone(.115,.01,.3,0,2.03,0,10),'A']],sway:1}]}]})],
   floppywiz:['Floppy wizard hat','secrets:1',()=>({parts:[[lathe([[.3,1.57],[.5,1.53],[.7,1.4],[.68,1.37],[.24,1.5]],9),'A'],[hat([.29,1.62],[.34,1.62],[.36,1.54],[.3,1.53]),'B'],[cone(.33,.24,.24,0,1.54,0,10),'A']],
     kids:[{at:[0,1.76,0],turn:[.5,0,.12],parts:[[cone(.245,.15,.26,0,1.74,0,10),'A']],sway:.8,kids:[{at:[0,1.98,0],turn:[1.1,0,.2],parts:[[cone(.155,.06,.3,0,1.95,0,10),'A']],sway:1.6,kids:[{at:[0,2.23,0],turn:[.6,0,0],parts:[[cone(.065,.01,.2,0,2.21,0,8),'A'],[shift_(starG(.07),0,2.44,0),'*#ffd36b']],sway:2}]}]}]})],
+  winner:['Champion\'s crown','wins:5',()=>({parts:[[lathe([[.43,1.78],[.45,1.56],[.41,1.55],[.39,1.76]],12),'#f5b942'],...[...Array(6)].flatMap((_,i)=>{const a=i*1.047,x=sin(a)*.415,z=cos(a)*.415;return [[cone(.09,.012,.2,x,1.74,z,5),'#f5b942'],[egg(.035,.035,.035,x,1.96,z,6),'*#ff7a5a']]})]})],
   mushroom:['Mushroom cap','region:market:3',()=>({at:[0,1.5,0],sway:.18,parts:[[lathe([[.01,2.02],[.24,1.98],[.45,1.84],[.6,1.62],[.58,1.5],[.5,1.49]],12),'A'],[lathe([[.55,1.5],[.3,1.53],[.2,1.44]],12),'#f4e3c8'],...[[0,.1,.15],[1.1,.52,.1],[2.3,.34,.13],[3.4,.5,.12],[4.5,.36,.09],[5.5,.5,.13]].map(([a,q,k])=>[egg(k,k*.45,k,0,0,0,8).applyMatrix4(new THREE.Matrix4().makeRotationX(q*1.75)).applyMatrix4(new THREE.Matrix4().makeRotationY(a)).translate(sin(a)*q,2-q*q*.86,cos(a)*q),'#fff3df'])]})],
   pilot:['Pilot helmet','records:2',()=>({parts:[[hat([.01,1.77],[.17,1.74],[.3,1.6],[.36,1.42],[.355,1.38]),'A'],[tip(torus(.345,.035,0,0,0),Math.PI/2).translate(0,1.47,0),'B'],[bx(.05,.24,.5,0,1.63,0),'B']],kids:both(s=>({at:[s*.33,1.42,.04],hang:1,sway:.7,turn:[0,0,s*.06],parts:[[bx(.05,.32,.26,s*.34,1.28,.04),'A'],[bx(.055,.05,.27,s*.34,1.12,.04),'B']]}))})],
   fox:['Fox hood','areas:1',()=>({kids:both(s=>ear(s*.2,1.58,tip(pyr(.15,.34),0,0,-s*.22),tip(pyr(.08,.2,-.055),0,0,-s*.22),{sway:.35,twitch:s}))})],
@@ -4197,7 +4199,7 @@ const SLOTS={                                        // slot: [menu tab, heading
   belt:['Clothing','Belt',plain(['none','No belt',''],['buckle','Buckled belt','levels:1'],['sash','Sash','levels:3'],['pouches','Belt with pouches','region:works:1']),'none'],
   pal:['Companions','Companion',null,'none'],
   dash:['Movement effects','Dash trail',null,'plain'],jump:['Movement effects','Jumping',null,'plain'],land:['Movement effects','Landing',null,'plain'],wall:['Movement effects','Wall running',null,'plain'],check:['Movement effects','Checkpoints',null,'plain'],
-  ghost:['Movement effects','Ghost',plain(['ice','Ice blue',''],['moon','Pale moon','levels:3'],['mint','Mint','stars:10'],['violet','Violet','chal:air'],['hollow','Hollow','chal:beat']),'ice'],
+  ghost:['Movement effects','Ghost',plain(['ice','Ice blue',''],['moon','Pale moon','levels:3'],['mint','Mint','stars:10'],['violet','Violet','chal:air'],['hollow','Hollow','chal:beat'],['rose','Sunset rose','golds:3']),'ice'],
   main:['Colours','Main colour',PALETTE,'cream'],accent:['Colours','Accent colour',PALETTE,'plum'],
   sig:['Colours','Signature colour',{coral:['Coral red','#E85B3F'],gold:['Golden orange','#F5A64C']},'coral'],
   sigOn:['Colours','Wear the signature colour on',plain(['auto','Pick for me',''],['neck','Neck',''],['back','Back',''],['head','Headwear',''],['face','Face',''],['belt','Belt','']),'auto'],
@@ -4227,6 +4229,7 @@ const STYLES={
   squares:['Glowing squares','region:works:2',{c:[glowOf('#f5a64c',2.2),glowOf('#8ff0d0',1.6),glowOf('#a9c9e9',1.8)],k:[5],s:1.3,g:0}],
   clock:['Clock fragments','chal:beat',{c:[glowOf('#ffc65e',1.6),glowOf('#ffe7a0',1.4)],k:[6],s:2,g:3}],
   paper:['Paper scraps','region:alley:1',{c:['#fff3df','#f2d6b9'].map(h=>glowOf(h,.95)),k:[7],s:1.6,g:1.4}],
+  confetti:['Confetti','wins:1',{c:['#e85b3f','#f5a64c','#2fc794','#5aa6f8'].map(h=>glowOf(h,1.1)),k:[5],s:1.1,g:7}],
   wind:['Wind','records:2',{c:[[1.3,1.5,1.6],[.9,1.2,1.4]],k:[8],s:2.6,g:0}],
   after:['Blue afterimages','chal:plat',{c:[glowOf('#5aa6f8',2),glowOf('#bff3ff',2)],k:[0,1],s:2.1,g:-.5}],
 };
@@ -4239,20 +4242,20 @@ const DEFAULT=Object.fromEntries(Object.entries(SLOTS).map(([k,s])=>[k,s[3]]));
 /* Progress. Everything is a count or a list of names, so a new item only needs a line like 'stars:10' */
 const CHAL={plat:'Use your ghost, or a platform made from it, as a foothold three times in one run',air:'Cross the middle of a street section without touching the street',deck:'Bounce off your ghost onto the ice-blue deck above an intersection',beat:'Beat your best run by 2 seconds or more',clean:'Finish without bumping into anyone'};
 const AREAS={deck:'the ice-blue deck',back:'the end of the street behind the start',gate:'the passage your ghost opens'}, SECRETS={awn:'three awnings in a row',boom:'a pile-up seen from close by',roof:'an emote on a rooftop'};
-const HOW={levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
+const HOW={levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,wins:n=>n>1?`Win ${n} online races`:'Win an online race',golds:n=>`Earn a gold medal on ${n} online courses`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
   region:(k,n)=>`Finish ${n>1?n+' cities':'a city'} with a ${CHUNKS[k].name.toLowerCase()} section`,chal:k=>CHAL[k]};
 const wardrobe=(()=>{                                // read back with care: anything unknown falls back to the default
   let old={};try{old=JSON.parse(localStorage.getItem('ghost-route-wardrobe'))||{}}catch{}
   const won=old.won||{},num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,names=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[];
   const sky={};for(const [k,v] of Object.entries(won.sky||{}))if(num(v))sky[k]=num(v);
   const regions={};for(const k in CHUNKS)regions[k]=num(won.regions?.[k]);
-  const W={at:clamp(num(old.at),0,2),won:{levels:names(won.levels),records:num(won.records),sky,areas:names(won.areas,AREAS),secrets:names(won.secrets,SECRETS),chal:names(won.chal,CHAL),regions},fits:[]};
+  const W={at:clamp(num(old.at),0,2),won:{levels:names(won.levels),records:num(won.records),wins:num(won.wins),golds:num(won.golds),sky,areas:names(won.areas,AREAS),secrets:names(won.secrets,SECRETS),chal:names(won.chal,CHAL),regions},fits:[]};
   for(let i=0;i<3;i++){const f=old.fits?.[i],wear={...DEFAULT};for(const k in SLOTS){const v=f?.wear?.[k];if(typeof v==='string'&&Object.hasOwn(SLOTS[k][2],v)&&have(needOf(k,v),W.won))wear[k]=v}W.fits.push({name:typeof f?.name==='string'&&f.name.trim()?f.name.slice(0,20):'Outfit '+(i+1),wear})}
   return W;
 })();
 function needOf(slot,id){const it=SLOTS[slot][2][id];return slot==='main'||slot==='accent'?it[2]:slot==='sig'?'':it[1]}
 function count(need,won=wardrobe.won){const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
-  return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:k==='records'?[won.records,+a]:[won[k].length,+a]}
+  return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds'].includes(k)?[won[k],+a]:[won[k].length,+a]}
 function have(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
 function howTo(need){const [k,a,b]=need.split(':'),[n,of]=count(need);return (k==='region'?HOW.region(a,+b):k==='chal'?HOW.chal(a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
 const allOpen=()=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id))).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1])).map(e=>e[0])];
@@ -4283,9 +4286,10 @@ function track(on){                                  // called at the end of eve
   skyStars.forEach((s,i)=>{if(!(got>>i&1)&&abs(s[2]-p.z)<1.7&&hypot(s[0]-p.x,s[1]-p.y-.9,s[2]-p.z)<1.7){fx('star');puff(...s,26,STYLES.stars[2],5,3,.7);earn(w=>w.sky[cityKey()]=(w.sky[cityKey()]||0)|1<<i)}});
 }
 function finished_(t,old,best){                      // called when a run reaches the arch
-  const w=()=>wardrobe.won;fresh=fresh.slice();
   earn(w=>{const k=cityKey();if(!w.levels.includes(k))w.levels.push(k);if(old!==null&&best)w.records++;for(const k of new Set(chunks.map(C=>C.type)))if(k in w.regions)w.regions[k]++;
     if(old!==null&&old-t>=2&&!w.chal.includes('beat'))w.chal.push('beat');if(!bumps&&!w.chal.includes('clean'))w.chal.push('clean')});
+  return unlocked()}
+function unlocked(){
   const l=[...new Set(fresh)];fresh=[];return l.length?` New in the wardrobe: ${l.slice(0,3).join(', ')}${l.length>3?` and ${l.length-3} more`:''}.`:'';
 }
 /* Floating stars hang on lines the generator has proven, so every one can be reached: one on the high line and one on the shortcut of each section */
@@ -4320,7 +4324,7 @@ const colourOf=(w,slot)=>slot===sigSlot(w)?SLOTS.sig[2][w.sig][1]:PALETTE[slot==
 const paints=new Map(), tintM=(role,kind='plain')=>{const id=role+kind;if(!paints.has(id)){const h=role.replace(/^[*~]/,'');paints.set(id,role[0]==='*'?mat(h,{emissive:h,emissiveIntensity:.9,flatShading:true}):role[0]==='~'?flat({color:h,emissive:h,emissiveIntensity:.5,transparent:true,opacity:.7}):flat({map:art(kind,h),side:THREE.DoubleSide}))}return paints.get(id)};
 const heroT=boneTex(1), ghostT=boneTex(1);
 const me=figure(HERO), shade=figure(HERO); let meMesh=null, shadeOff=null, shadeOn=null; for(const o of [me,shade]){o.flows=[];o.kit=null;o.nodes=[]}
-const GHOSTS={ice:['#5aa6f8','#2f86ea','#a9ecff','#5fd0ff'],moon:['#b9c4dc','#7f8fb8','#f2f5ff','#dfe6ff'],mint:['#2fc794','#0b9a68','#8dffcf','#6dffc0'],violet:['#7d55f0','#4f1fe0','#b79bff','#a37dff'],hollow:['#5aa6f8','#1a4f96','#e6fbff','#5fd0ff']};
+const GHOSTS={ice:['#5aa6f8','#2f86ea','#a9ecff','#5fd0ff'],moon:['#b9c4dc','#7f8fb8','#f2f5ff','#dfe6ff'],mint:['#2fc794','#0b9a68','#8dffcf','#6dffc0'],violet:['#7d55f0','#4f1fe0','#b79bff','#a37dff'],hollow:['#5aa6f8','#1a4f96','#e6fbff','#5fd0ff'],rose:['#f58aa0','#e0405f','#ffd9c8','#ffa08a']};
 const faint=flat({color:'#5aa6f8',emissive:'#2f7fe0',emissiveIntensity:.5,transparent:true,opacity:.5,depthWrite:false},'#9fdcff','#2a70c8'), solidFaint=flat({color:'#5aa6f8',emissive:'#2f7fe0',emissiveIntensity:.5,transparent:true,opacity:.5},'#9fdcff','#2a70c8'), firm=flat({color:'#5aa6f8',emissive:'#2f86ea',emissiveIntensity:.75},'#c8f0ff','#2a90ff'),
   eyes=mat('#fff',{emissive:'#e6fbff',emissiveIntensity:2.6}), glowLine=new THREE.MeshBasicMaterial({color:'#fff',side:THREE.BackSide}), spirit=m=>Object.fromEntries(['hood','cream','trim','dark','boot','pack','dial','scarf','belt','leaf'].map(k=>[k,m]).concat([['eye',eyes]]));
 const plate=new THREE.BoxGeometry(GHW*2,.12,GHW*2), plateM=mat('#e9fcff',{transparent:true,opacity:.85,emissive:'#7fe6ff',emissiveIntensity:.7}), step2=new THREE.Mesh(plate,plateM);step2.castShadow=true;scene.add(step2);
@@ -4357,10 +4361,10 @@ function dress(o,w){                                 // build everything one fig
   const pin=(bone,n,m)=>{const g=build(n,m,o,HERO.rest[bone]);const b=new THREE.Group();b.add(g);o.kit.add(b);o.bones.push([b,bone]);return b};
   for(const [slot,bone] of [['head',2],['face',2],['back',1]]){const f=SLOTS[slot][2][w[slot]][2];if(f)pin(bone,f(),slotMat(slot))}
   o.props={};if(mine)for(const k in PROPS_){const b=pin(PROPS_[k].bone,PROPS_[k].n(),slotMat('face'));b.visible=false;o.props[k]=b}
-  if(o===me){if(pal.g)scrap(pal.g);pal.nodes=[];pal.kitTris=0;pal.g=null;const f=PALS[w.pal][2];if(f){pal.n=f();pal.g=new THREE.Group();pal.body=build(pal.n,slotMat('face'),pal);pal.g.scale.setScalar(1.3);pal.g.add(pal.body);pal.g.traverse(q=>q.castShadow=q.isMesh);scene.add(pal.g);pal.x=null}}
+  if(mine){const pal=o.pal;if(pal.g)scrap(pal.g);pal.nodes=[];pal.kitTris=0;pal.g=null;const f=PALS[w.pal][2];if(f){pal.n=f();pal.g=new THREE.Group();pal.body=build(pal.n,slotMat('face'),pal);pal.g.scale.setScalar(1.3);pal.g.add(pal.body);pal.g.traverse(q=>q.castShadow=q.isMesh);scene.add(pal.g);pal.x=null}}
   o.wear=w;
 }
-const pal={nodes:[],g:null,x:null,vx:0,vy:0,vz:0};
+const newPal=()=>({nodes:[],g:null,x:null,vx:0,vy:0,vz:0}), pal=me.pal=newPal();
 function swing(l,s,dt){                              // springs in hats, ears and tails: they lag behind speed and falls, and wobble a little at rest
   const push=clamp(s.speed*.028-s.vy*.022,-.7,.9);
   for(const e of l){const {n,g}=e,k=n.sway||0,way=n.hang?-1:1,still=calm?0:1;
@@ -4375,7 +4379,7 @@ function wearOn(o,speed,vy,air,dash,yaw,dt){          // after the pose: move cl
   for(const [b,j] of o.bones){b.position.set(o.P[j*3],o.P[j*3+1],o.P[j*3+2]);b.quaternion.set(o.Q[j*4],o.Q[j*4+1],o.Q[j*4+2],o.Q[j*4+3])}
 }
 function ghostWear(solid){if(shade.solidKit===solid&&shade.kit.done)return;shade.solidKit=solid;shade.kit.done=true;shade.kit.traverse(q=>{if(q.isMesh&&(q.material===firm||q.material===solidFaint)){q.material=solid?firm:solidFaint;q.castShadow=solid}})}
-function followPal(x,y,z,yaw,speed,vy,dt){
+function followPal(pal,x,y,z,yaw,speed,vy,dt){
   if(!pal.g)return;const t=performance.now()/1000,low=pal.n.low,rx_=cos(yaw),rz_=-sin(yaw),bx_=sin(yaw),bz_=cos(yaw);
   const X=x+rx_*.85+bx_*.3,Z=z+rz_*.85+bz_*.3,Y=low?y+.2:y+1.55+(calm?0:sin(t*1.8)*.08);
   if(pal.x===null||hypot(X-pal.x,Y-pal.y,Z-pal.z)>9)Object.assign(pal,{x:X,y:Y,z:Z,vx:0,vy:0,vz:0});
@@ -4531,8 +4535,8 @@ const SOUND={                                        // k = strength, r = small 
 };
 const FX={check:[24,[2.2,1.4,.4],4,4,.7],bump:[14,[.9,.85,.75],3,3,.4],jump:[14,DUST,3.5,1.5,.5],slidejump:[26,DUST,5,2.5,.6],walljump:[20,SPARK,4,3,.45],bounce:[40,ICE,7,3,.7],dash:[26,ICE,1.8,1.5,.5],dive:[16,ICE,2,3,.4]};
 const PICKED={dash:'dash',dive:'dash',jump:'jump',slidejump:'jump',walljump:'wall',land:'land',check:'check'};
-function burst(name,k,x,y,z,vx,vz){                  // the particles of one event
-  const st=STYLES[me.wear[PICKED[name]]]?.[2];
+function burst(name,k,x,y,z,vx,vz,w=me.wear){                  // the particles of one event
+  const st=STYLES[w[PICKED[name]]]?.[2];
   if(name==='land')puff(x,y,z,8+k*(st?20:34)|0,st||DUST,3+k*5,1+k*2.5,st?.8:.4+k*.4,vx*.3,vz*.3);
   else if(FX[name]){const [n,c,o,u,m]=FX[name];puff(x,y+(name==='dash'||name==='bump'||name==='check'?.9:0),z,st?n*.7|0:n,st||c,o,u,st?.85:m,vx,vz)}
 }
@@ -4623,9 +4627,8 @@ function perform(dt){
   if(s.act.startsWith('emote:')){o.pose=7;o.emote=EMOTES[s.act.slice(6)]}
   return o;
 }
-let mist=0;
-function trailing(name,x,y,z,vx,vz,dt,n=2){          // a steady stream of the chosen effect, the same amount at any frame rate
-  const st=STYLES[me.wear[name]][2];if(!st)return false;if((mist-=dt)<0){mist=.018;puff(x,y,z,n,st,1.1,.8,.75,vx,vz)}return true;
+function trailing(name,x,y,z,vx,vz,dt,o=me){          // a steady stream of the chosen effect, the same amount at any frame rate
+  const st=STYLES[o.wear[name]][2];if(!st)return false;if((o.mist=(o.mist||0)-dt)<0){o.mist=.018;puff(x,y,z,2,st,1.1,.8,.75,vx,vz)}return true;
 }
 function doEmote(i){
   const [id,e]=Object.entries(EMOTES)[i];if(!have(e[1])){toast('Locked: '+howTo(e[1]));return}
@@ -4930,7 +4933,7 @@ function draw(dt,now=performance.now()){
   else if(me.rag){me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
   else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:emoteT,pose:doing?7:posing?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
   clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=p.yaw+(show?stage.yaw:0);
-  wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);followPal(x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
+  wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
   for(const q in me.props)me.props[q].visible=doing?.[2].prop===q;
   const alone=!(dressing&&stage.ghost);meMesh.visible=me.kit.visible=alone;for(const f of me.flows)f.meshes[0].visible=alone;if(pal.g)pal.g.visible=alone;
   if(dressing){podium.position.set(x,y-.02,z);podium.rotation.y=facing}
@@ -4983,7 +4986,7 @@ function draw(dt,now=performance.now()){
 /* ---------- Online play: the page's side ----------
    The server decides; makeLink() (above, shared with the server) predicts and smooths. This part is menus, the race display, and drawing the others */
 const ONLINE=document.documentElement.hasAttribute('data-online'), MODENAME={race:'Live race',hunt:'Ghost hunt',ghost:'Ghost race'}, MEDAL=['Bronze','Silver','Gold','Platinum','Secret'];
-const on_={ws:null,link:null,you:null,courses:[],room:null,tab:'Play',names:new Map(),phantoms:[],bottles:new Map(),done:new Map(),inbox:[],friends:[],course:0,mode:'race',board:'global',help:'',watch:0,race:null,emotes:new Map(),effects:[],results:null,tries:0};
+const on_={ws:null,link:null,you:null,courses:[],room:null,tab:'Play',names:new Map(),phantoms:[],bottles:new Map(),spares:new Map(),picked:new Set(),news:'',done:new Map(),inbox:[],friends:[],course:0,mode:'race',board:'global',help:'',watch:0,race:null,emotes:new Map(),effects:[],results:null,tries:0};
 const el=(tag,o={},...kids)=>{const e=document.createElement(tag);for(const [k,v] of Object.entries(o))k in e&&k!=='list'?e[k]=v:e.setAttribute(k,v);e.append(...kids.filter(k=>k!==null&&k!==undefined&&k!==false));return e};     // text only ever goes in as text
 const send_=m=>{if(on_.ws?.readyState===1)on_.ws.send(JSON.stringify(m))}, say_=t=>{$('onNote').textContent=t||''};
 const myName=()=>{try{return localStorage.getItem('ghost-route-name')||''}catch{return ''}}, courseName=i=>on_.courses[i]?.name||'';
@@ -4997,8 +5000,9 @@ function connect(){
     if(net){on_.link.on=false;toast('Connection lost')}setTimeout(connect,min(1e4,500*2**on_.tries++));say_('Not connected. Trying again.');drawPage()};
 }
 const HEAR={
-  welcome(m){try{localStorage.setItem('ghost-route-online',m.key)}catch{}on_.courses=m.courses;on_.link=makeLink(send_);for(let i=0;i<6;i++)setTimeout(on_.link.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(on_.link.ping,1000);say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=false},
-  you(m){on_.you=m;try{localStorage.setItem('ghost-route-name',m.name)}catch{}drawPage()},
+  welcome(m){if(on_.v&&on_.v!==m.v)return location.reload();on_.v=m.v;                          // the site was updated while this page was open
+    try{localStorage.setItem('ghost-route-online',m.key)}catch{}on_.courses=m.courses;on_.link=makeLink(send_);for(let i=0;i<6;i++)setTimeout(on_.link.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(on_.link.ping,1000);say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=false},
+  you(m){on_.you=m;const golds=m.medals.filter(q=>q.medals&4).length,won=wardrobe.won;if(m.wins>won.wins||golds>won.golds)earn(w=>{w.wins=max(w.wins,m.wins);w.golds=max(w.golds,golds)});try{localStorage.setItem('ghost-route-name',m.name)}catch{}drawPage()},
   pong:m=>on_.link.pong(m),
   no(m){say_(m.why);if(!$('load').hidden||!net)toast(m.why);drawPage()}, ok:m=>say_(m.text),
   queue(m){on_.wait=m;on_.room=null;drawPage()}, left(){on_.room=on_.wait=null;drawPage()},
@@ -5007,20 +5011,23 @@ const HEAR={
   race:m=>beginRace(m),
   s:m=>{if(on_.link.on)on_.link.snap(m)},
   hit:m=>{if(on_.link.on)on_.link.hit(m.h)},
-  ghost(m){if(!net)return;addGhost(m.g);on_.bottles.delete(m.g.by);const a=whereIs(m.g.by);if(a)on_.effects.push({is:'throw',t0:m.g.t0-BURST,from:[a.x,a.y+1.1,a.z],to:m.g.r});if(m.g.by===on_.race.id)fx('summon')},
+  ghost(m){if(!net)return;addGhost(m.g);uncork(m.g.by);const a=whereIs(m.g.by);if(a)on_.effects.push({is:'throw',t0:m.g.t0-BURST,from:[a.x,a.y+1.1,a.z],to:m.g.r});if(m.g.by===on_.race.id)fx('summon')},
   bottle(m){                                          // somebody caught a ghost: a bottle closes round the afterimage and draws it in
-    if(!net)return;on_.bottles.set(m.by,m);const a=whereIs(m.of);if(a)on_.effects.push({is:'catch',at:performance.now(),x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.pose,of:m.of,by:m.by});
+    if(!net)return;(on_.bottles.has(m.by)?on_.spares:on_.bottles).set(m.by,m);const a=whereIs(m.of);if(a)on_.effects.push({is:'catch',at:performance.now(),x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.pose,of:m.of,by:m.by});
     if(m.by===on_.race.id){fx('bottle');toast(`${KINDS[m.kind][0]} ghost caught: ${m.name}`)}else if(m.of===on_.race.id)toast(`${nameOf(m.by)} bottled your ghost`)},
-  empty(m){if(m.by===on_.race?.id&&on_.bottles.has(m.by))toast('The bottled ghost faded');on_.bottles.delete(m.by)},
+  empty(m){if(m.by===on_.race?.id&&on_.bottles.has(m.by))toast('The bottled ghost faded');uncork(m.by)},
+  bump(m){if(!net)return;const a=whereIs(m.a),b=whereIs(m.b);if(a&&b)puff((a.x+b.x)/2,max(a.y,b.y)+.9,(a.z+b.z)/2,22,SPARK,5,2.5,.4);if([m.a,m.b].includes(on_.race.id)){sound('bump',.7);shake=max(shake,.35)}},
   back(m){const h=on_.phantoms.find(h=>h.id===m.id);if(h)h.back=m.back},
   out(m){on_.names.delete(m.id);dropActor(m.id)},
   emote(m){if(m.id!==on_.race?.id&&Object.hasOwn(EMOTES,m.e))on_.emotes.set(m.id,{e:EMOTES[m.e],t:performance.now()})},
   fin(m){if(!net)return;on_.done.set(m.id,m);if(m.id===on_.race.id){toast(`${ordinal(m.place)} place, ${fmt(m.t)}`);on_.freeAt=performance.now()+2500}else toast(`${nameOf(m.id)} finished`)},
-  results(m){say_('');on_.results=m;on_.room=null;leaveRace();on_.tab='Play';show('online');$('menu').hidden=false;drawPage()},
-  board(m){on_.list=m;drawPage()}, live(m){on_.live=m;drawPage()}, friends(m){on_.friends=m.list;drawPage()},
+  results(m){say_('');on_.results=m;on_.asked=null;const q=m.list.find(q=>q.pid===on_.you?.id);
+    if(net&&on_.link.me&&q&&q.t!==null&&m.mode!=='hunt'){bumps=on_.link.me.bumps;on_.news=finished_(q.t,q.old,q.best)}else on_.news=unlocked();on_.room=null;leaveRace();on_.tab='Play';show('online');$('menu').hidden=false;drawPage()},
+  board(m){on_.list=m;drawPage()}, marks(m){on_.marks=m;drawPage()}, live(m){on_.live=m;drawPage()}, friends(m){on_.friends=m.list;on_.asked=null;drawPage()},
   inbox(m){on_.inbox=m.list;const n=m.list.filter(q=>!q.seen).length;$('toOnline').textContent='Multiplayer'+(n?` (${n} new)`:'');if(!$('online').hidden&&on_.tab==='Challenges')drawPage()},
   news(m){toast(m.kind==='challenge'?`${m.name} challenges you on ${courseName(m.course)}`:m.kind==='answered'?`${m.name} beat your challenge!`:`YOUR RECORD WAS BEATEN! ${m.name} ran ${fmt(m.t)} on ${courseName(m.course)}`,3500)},
 };
+const uncork=id=>{const s=on_.spares.get(id);on_.spares.delete(id);if(s)on_.bottles.set(id,s);else on_.bottles.delete(id)};
 const ordinal=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th'), nameOf=id=>on_.names.get(id)?.name||'Someone';
 function enterCourse(m){                              // build the course the server asked for, check that it is the same to the last box, then say we are ready
   const c=on_.courses[m.course];on_.wait=null;on_.results=null;if(net)leaveRace();playing=false;on_.after=null;
@@ -5034,8 +5041,8 @@ function enterCourse(m){                              // build the course the se
 }
 function beginRace(m){
   if(loading||!on_.link||cityKey().split(':')[1]!=on_.courses[m.course].seed)return;     // not built yet: the server sends this again when we say we are ready
-  clearBodies();emote=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
-  on_.link.begin(m);if(m.bottle)on_.bottles.set(m.id,{by:m.id,...m.bottle});on_.watch=m.id?0:(m.players[0]?.id||0);on_.freeAt=0;yaw=pitch=0;on_.said=null;
+  clearBodies();emote=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.spares.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
+  on_.link.begin(m);m.bottles.forEach((b,i)=>(i?on_.spares:on_.bottles).set(m.id,{by:m.id,...b}));on_.watch=m.id?0:(m.players[0]?.id||0);on_.freeAt=0;yaw=pitch=0;on_.said=null;
   openCloset(false);audio();$('menu').hidden=true;playing=true;last=performance.now();document.activeElement?.blur();grabMouse();
   dots[1].hidden=true;
 }
@@ -5065,15 +5072,20 @@ function whereIs(id){
 
 /* Drawing the others: each has a skeleton, clothes and cloth of their own, built the first time they are seen */
 const crew=new Map(), tagV=new THREE.Vector3();
-function actor(id,wear,ghost){let o=crew.get(id);if(o)return o;o=Object.assign(figure(HERO),{flows:[],nodes:[],kit:null,T:boneTex(1),live:!ghost});dress(o,lookFrom(wear));crew.set(id,o);return o}
-function dropActor(id){const o=crew.get(id);if(!o)return;for(const f of o.flows)for(const m of f.meshes)scrap(m);scrap(o.kit);scrap(o.mesh);o.T.dispose();o.tag?.remove();crew.delete(id)}
-function hideActor(o){o.mesh.visible=o.kit.visible=false;hideFlows(o);if(o.tag)o.tag.hidden=true}
+function actor(id,wear,ghost){let o=crew.get(id);if(o)return o;o=Object.assign(figure(HERO),{flows:[],nodes:[],kit:null,T:boneTex(1),live:!ghost,pal:newPal()});dress(o,lookFrom(wear));crew.set(id,o);return o}
+function dropActor(id){const o=crew.get(id);if(!o)return;for(const f of o.flows)for(const m of f.meshes)scrap(m);scrap(o.kit);scrap(o.mesh);if(o.pal.g)scrap(o.pal.g);o.T.dispose();o.tag?.remove();crew.delete(id)}
+function hideActor(o){o.mesh.visible=o.kit.visible=false;if(o.pal.g)o.pal.g.visible=false;hideFlows(o);if(o.tag)o.tag.hidden=true}
 function shrink(o,k,x,y,z){const D=o.T.image.data;for(let j=0;j<NB;j++)for(let e=0;e<3;e++){const w=(j*3+e)*4,c=e?e===1?y:z:x;for(let i=0;i<3;i++)D[w+i]*=k;D[w+3]=D[w+3]*k+c*(1-k)}}
 function drawActor(o,a,mv,size=1){
   if(abs(a.z-cam.position.z)>130){hideActor(o);return false}
   o.mesh.visible=true;const speed=hypot(a.vx||0,a.vz||0);animate(o,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.emote?7:a.pose===4?0:a.pose===6?2:a.pose,speed,vy:a.vy||0,emote:a.emote,et:a.et},mv);clocks(o);upload(o,o.T,0);
-  if(size<1){shrink(o,size,a.x,a.y+.8,a.z);hideFlows(o);o.kit.visible=false}else{wearOn(o,speed,a.vy||0,a.pose===1,a.pose===3,a.yaw,mv);for(const q in o.props)o.props[q].visible=a.emote?.[2].prop===q}
+  if(size<1){shrink(o,size,a.x,a.y+.8,a.z);hideFlows(o);o.kit.visible=false}else{wearOn(o,speed,a.vy||0,a.pose===1,a.pose===3,a.yaw,mv);for(const q in o.props)o.props[q].visible=a.emote?.[2].prop===q;if(o.pal.g){o.pal.g.visible=true;followPal(o.pal,a.x,a.y,a.z,a.yaw,speed,a.vy||0,mv)}}
   return true}
+function moves(o,a,mv){                               // the chosen effects of another player, worked out from how they move
+  const was=o.was,cp=o.cp,sp=hypot(a.vx,a.vz),vx=-a.vx*.15,vz=-a.vz*.15,air=a.pose===1,dash=a.pose===3||air&&sp>21.5,wall=a.pose===4||a.pose===6;Object.assign(o,{was:a.pose,cp:a.cp});if(was===undefined||!mv||abs(a.z-cam.position.z)>60)return;
+  const hit=(n,k=1)=>burst(n,k,a.x,a.y,a.z,vx,vz,o.wear);
+  if(air&&was!==1&&a.vy>3)hit(was===4||was===6?'walljump':'jump');if(was===1&&(a.pose===0||a.pose===2))hit('land',.5);if(a.cp>cp)hit('check');if(dash&&!o.dash)hit('dash');o.dash=dash;
+  if(dash)trailing('dash',a.x,a.y+.9,a.z,-vx,-vz,mv,o);else if(wall)trailing('wall',a.x,a.y+.2,a.z,a.vx*.3,a.vz*.3,mv,o)}
 function tag(o,text,x,y,z,ghost){                     // a name over the head
   if(!o.tag){o.tag=el('b',{className:ghost?'ghost':''});$('tags').append(o.tag)}o.tag.textContent=text;tagV.set(x,y+2.3,z).project(cam);const far=hypot(x-cam.position.x,z-cam.position.z);o.tag.hidden=tagV.z>1||abs(tagV.x)>1.05||far>70;
   if(!o.tag.hidden)o.tag.style.transform=`translate(${(tagV.x*.5+.5)*innerWidth}px,${(.5-tagV.y*.5)*innerHeight}px) translate(-50%,-100%)`}
@@ -5082,9 +5094,9 @@ const huntPad=new THREE.Group();huntPad.add(new THREE.Mesh(rbox(6,.25,6,0,-.125,
 function drawOnline(mv){
   const K=on_.link,back=DT-acc,now=performance.now();cam.updateMatrixWorld();for(const q of glassPool)q.visible=false;for(const q of plates_)q.visible=false;let gl_=0,pl_=0;
   for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),e=on_.emotes.get(id);
-    if(e&&now-e.t<5000&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv))tag(o,who.name,a.x,a.y,a.z)}
+    if(e&&now-e.t<5000&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);moves(o,a,mv)}}
   for(const h of on_.phantoms){const o=actor(h.id,h.wear,true),a=phantomAt(h,net.T);if(!a){hideActor(o);continue}const b=phantomAt(h,max(0,net.T-3)),tp=!b||hypot(a.x-b.x,a.z-b.z)>3;Object.assign(a,tp?{vx:0,vy:0,vz:0}:{vx:(a.x-b.x)*40,vy:(a.y-b.y)*40,vz:(a.z-b.z)*40});
-    a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,h.name,a.x,a.y,a.z,true)}
+    a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,net.mode==='ghost'?`${h.name} ${fmt(h.t)}`:h.name,a.x,a.y,a.z,true)}
   for(const g of net.rel){const id='g'+g.id,left=g.t0+HOLDS+FADES-net.T;if(net.T<g.t0)continue;if(left<=0){dropActor(id);continue}
     const o=actor(id,on_.names.get(g.of)?.wear,true),a={...g,x:g.x-g.vx*back,y:g.y-g.vy*back,z:g.z-g.vz*back},size=min(1,(net.T-g.t0+1)/18,left/FADES);if(!o.born){o.born=true;puff(a.x,a.y+.9,a.z,60,ICE,5,4,.7)}
     drawActor(o,a,mv,size);if(g.solid&&pl_<6){const q=plates_[pl_++];q.visible=true;q.position.set(a.x,a.y+GTOP-.06,a.z)}tag(o,`${KINDS[g.kind][0]} ghost`,a.x,a.y,a.z,true)}
@@ -5102,7 +5114,7 @@ function hudOnline(now){
   const mine=on_.done.get(R.id),all=[...on_.names.values()].filter(q=>q.pid).map(q=>{const a=q.id===R.id&&K.me?{z:K.me.p.z,frags:on_.at?.get(q.id)?.frags}:on_.at?.get(q.id);return {...q,z:a?.z??0,frags:a?.frags||0,t:on_.done.get(q.id)?.t}}).sort((a,b)=>(a.t??1e9)-(b.t??1e9)||(net.mode==='hunt'?b.frags-a.frags:0)||a.z-b.z);
   $('time').textContent=fmt(mine?mine.t:max(0,net.T)*DT);const at_=all.findIndex(q=>q.id===R.id),b=on_.bottles.get(on_.watch||R.id);
   $('sub').textContent=on_.watch?`Watching ${nameOf(on_.watch)}`:net.mode==='hunt'?`${min(R.goal,all[at_]?.frags||0)} of ${R.goal} fragments`:`${ordinal(at_+1)} of ${all.length}`;
-  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':': Q to throw'}`;$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
+  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':': Q to throw'}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
   $('speed').textContent=on_.watch?'Left and right: next player':`${hypot(p.vx,p.vz).toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`;
   $('hint').textContent=net.mode==='hunt'?((all[at_]?.frags||0)>=R.goal?'You have the fragments. Get a ghost to the light beam at the end and bounce up onto the platform.':'Run into ghosts to bottle them. Each gives a fragment, rare ones two. Your bottle holds one ghost, so throw it (Q) before you catch the next.'):hints.findLast(h=>-p.z>=h[0])?.[1].replace(/Your ghost can open its gate: step/,'A thrown ghost can open its gate: aim it');
   dots[0].style.left=pct(p.z);if(now-(on_.drawn||0)<200)return;on_.drawn=now;
@@ -5113,28 +5125,34 @@ function hudOnline(now){
 /* Menu pages */
 const act_=(text,f,cls='item')=>el('button',{className:cls,type:'button',onclick:f},text), pickCourse=(f)=>{const s=el('select',{'aria-label':'Course'},...on_.courses.map((c,i)=>el('option',{value:i},`${c.name} (${c.level==='rush'?'rush hour':c.level}${c.rain?', rain':''})`)));s.value=on_.course;s.onchange=()=>{on_.course=+s.value;f?.();drawPage()};return s};
 const askBoard=()=>send_({k:'board',course:on_.course,tab:on_.board,help:on_.help===''?null:+on_.help}), medalsOf=i=>on_.you?.medals.find(m=>m.course===i)?.medals||0;
+const marksOf=c=>{                                    // your best, your friends' and the record, wherever a course is chosen
+  if(on_.asked!==c){on_.asked=c;send_({k:'marks',course:c})}const m=on_.marks;if(m?.course!==c)return el('p',{className:'small'},'Loading records');
+  return el('p',{className:'small'},[`Your best: ${m.me===null?'none yet':fmt(m.me)}`,...m.friends.map(f=>`${f.name}: ${fmt(f.t)}`),m.top?`Record: ${fmt(m.top.t)} by ${m.top.name}`:'No record yet'].join('. ')+'.')};
+const pickRun=id=>{const on=on_.picked.has(id),b=act_(on?'Added':'Add',()=>{if(on)on_.picked.delete(id);else if(on_.picked.size<3)on_.picked.add(id);else return say_('Three ghosts at most.');say_('');drawPage()});b.setAttribute('aria-pressed',on);return b};
 const PAGES={
   Play(){
     const R=on_.room,out=()=>{send_({k:'leave'});leaveRace();on_.room=on_.wait=null;drawPage()};
     if(net)return [el('p',{},`${MODENAME[net.mode]} on ${courseName(on_.race.course)}. The race goes on while this menu is open.`),el('div',{className:'row'},act_(on_.watch?'Back to watching':'Back to the race',backToRace,'go'),act_('Leave',out))];
     if(on_.wait)return [el('h3',{},`Looking for a ${MODENAME[on_.wait.mode].toLowerCase()}`),el('p',{role:'status'},`${on_.wait.since} s. ${on_.wait.n===1?'You are the only one waiting right now':on_.wait.n+' players waiting'}. A race starts with 2 to 8 players.`),el('div',{className:'row'},act_('Stop looking',out))];
     const res=on_.results,l=[];
-    if(res){const me_=res.list.find(q=>q.pid===on_.you?.id);l.push(el('h3',{},`${MODENAME[res.mode]}: ${courseName(res.course)}`),me_&&el('p',{},resultLine(me_,res)),el('ol',{},...res.list.map(q=>el('li',{className:q.pid===on_.you?.id?'mine':''},el('b',{},String(q.place)),el('span',{className:'who'},q.name),el('span',{className:'num'},q.t===null?'did not finish':fmt(q.t)),el('span',{className:'small'},`${q.caps} caught, style ${q.style}${q.helped?', used ghosts':''}`)))),
+    if(res){const me_=res.list.find(q=>q.pid===on_.you?.id);l.push(el('h3',{},`${MODENAME[res.mode]}: ${courseName(res.course)}`),me_&&el('p',{},resultLine(me_,res)+on_.news),el('ol',{},...res.list.map(q=>el('li',{className:q.pid===on_.you?.id?'mine':''},el('b',{},String(q.place)),el('span',{className:'who'},q.name),el('span',{className:'num'},q.t===null?'did not finish':fmt(q.t)),el('span',{className:'small'},`${q.caps} caught, style ${q.style}${q.helped?', used ghosts':''}`)))),
       res.solo?el('div',{className:'row'},act_('Race again',()=>send_({k:'start'}),'go'),act_('Leave',()=>{on_.results=null;out()})):res.quick&&el('div',{className:'row'},act_('Find next race',()=>{on_.results=null;send_({k:'queue',mode:res.mode,course:-1})},'go')))}
-    if(R&&!R.quick&&!R.solo){const host=R.host===on_.you?.id;const s=pickCourse(()=>send_({k:'course',course:on_.course,mode:R.mode})),md=el('select',{'aria-label':'Mode'},...['race','hunt'].map(k=>el('option',{value:k},MODENAME[k])));s.value=R.course;md.value=R.mode;md.onchange=()=>send_({k:'course',course:R.course,mode:md.value});
-      return [...l,el('h3',{},'Private race'),el('p',{},'Friends join with this code:'),el('p',{className:'code'},R.code),host?el('div',{className:'row'},md,s):el('p',{},`${MODENAME[R.mode]} on ${courseName(R.course)}`),el('ol',{},...R.players.map(q=>el('li',{className:q.pid===on_.you?.id?'mine':''},el('span',{className:'who'},q.name),q.pid===R.host&&el('span',{className:'small'},'host')))),
+    if(R&&!R.quick&&!R.solo){const host=R.host===on_.you?.id;const s=pickCourse(()=>send_({k:'course',course:on_.course,mode:R.mode})),md=el('select',{'aria-label':'Mode'},...['race','hunt'].map(k=>el('option',{value:k},MODENAME[k])));const two=el('input',{type:'checkbox',id:'onTwo',checked:R.two});two.onchange=()=>send_({k:'course',course:R.course,mode:R.mode,two:two.checked});s.value=R.course;md.value=R.mode;md.onchange=()=>send_({k:'course',course:R.course,mode:md.value});
+      return [...l,el('h3',{},'Private race'),el('p',{},'Friends join with this code:'),el('p',{className:'code'},R.code),host?el('div',{className:'row'},md,s):el('p',{},`${MODENAME[R.mode]} on ${courseName(R.course)}`),marksOf(R.course),
+        host?el('label',{className:'tick'},two,'Second bottle'):R.two&&el('p',{},'Second bottle is on.'),(host||R.two)&&el('p',{className:'small'},'Whoever has caught 10 ghosts online can carry two at once.'),el('ol',{},...R.players.map(q=>el('li',{className:q.pid===on_.you?.id?'mine':''},el('span',{className:'who'},q.name),R.two&&q.spare&&el('span',{className:'small'},'two bottles'),q.pid===R.host&&el('span',{className:'small'},'host')))),
         el('div',{className:'row'},host?act_('Start',()=>send_({k:'start'}),'go'):el('p',{},'The host starts the race.'),act_('Leave',out))]}
     if(res?.solo)return l;
     const name=el('input',{id:'onName',maxLength:16,autocomplete:'off',value:on_.you?.name||''}),code=el('input',{id:'onCode',maxLength:4,size:5,autocomplete:'off',placeholder:'ABCD'});name.onchange=()=>send_({k:'me',name:name.value,wear:fit().wear});
     return [...l,el('div',{className:'row'},el('label',{htmlFor:'onName'},'Your name'),name),
       el('h3',{},'Live race'),el('p',{},'2 to 8 players, first to the arch wins. Run into someone to bottle their ghost, then throw it with Q: it repeats their move and you can bounce off it.'),el('div',{className:'row'},act_('Find a race',()=>{on_.results=null;send_({k:'queue',mode:'race',course:-1})},'go')),
       el('h3',{},'Ghost hunt'),el('p',{},'Catch 3 ghost fragments, then be first onto the floating platform. Hitting a player steals one of theirs.'),el('div',{className:'row'},act_('Find a hunt',()=>{on_.results=null;send_({k:'queue',mode:'hunt',course:-1})},'go')),
-      el('h3',{},'With friends'),el('div',{className:'row'},pickCourse(),act_('Create private race',()=>{on_.results=null;send_({k:'create',mode:'race',course:on_.course})})),el('div',{className:'row'},el('label',{htmlFor:'onCode'},'Code'),code,act_('Join',()=>{on_.results=null;send_({k:'join',code:code.value})}))]},
+      el('h3',{},'With friends'),el('div',{className:'row'},pickCourse(),act_('Create private race',()=>{on_.results=null;send_({k:'create',mode:'race',course:on_.course})})),marksOf(on_.course),el('div',{className:'row'},el('label',{htmlFor:'onCode'},'Code'),code,act_('Join',()=>{on_.results=null;send_({k:'join',code:code.value})}))]},
   Records(){
     const c=on_.courses[on_.course],m=medalsOf(on_.course),L=on_.list?.course===on_.course&&on_.list.tab===on_.board?on_.list.list:null,time=!['caps','style'].includes(on_.board),help=el('select',{'aria-label':'Ghost use'},...[['','All runs'],['0','Without ghosts'],['1','With ghosts']].map(([v,t])=>el('option',{value:v},t)));help.value=on_.help;help.onchange=()=>{on_.help=help.value;askBoard()};
-    return [el('div',{className:'row'},pickCourse(askBoard),time&&help),el('div',{className:'items'},...[['me','Personal best'],['friends','Friends'],['global','Global'],['week','This week'],['caps','Captures'],['style','Style']].map(([k,t])=>{const b=act_(t,()=>{on_.board=k;askBoard();drawPage()});b.setAttribute('aria-pressed',on_.board===k);return b})),
+    return [el('div',{className:'row'},pickCourse(()=>{on_.picked.clear();askBoard()}),time&&help),el('div',{className:'items'},...[['me','Personal best'],['friends','Friends'],['global','Global'],['week','This week'],['caps','Captures'],['style','Style']].map(([k,t])=>{const b=act_(t,()=>{on_.board=k;askBoard();drawPage()});b.setAttribute('aria-pressed',on_.board===k);return b})),
       !L?el('p',{},'Loading'):!L.length?el('p',{},'Nothing here yet. Finish this course to be the first.'):el('ol',{},...L.map((q,i)=>el('li',{className:q.pid===on_.you?.id?'mine':''},el('b',{},String(i+1)),el('span',{className:'who'},q.name),el('span',{className:'num'},time?fmt(q.v):String(q.v)),time&&q.help?el('span',{className:'small'},'used ghosts'):null,
-        time&&q.race?act_('Race',()=>send_({k:'ghostrace',run:q.run})):null,q.pid!==on_.you?.id?act_('Challenge',()=>send_({k:'challenge',pid:q.pid,course:on_.course})):null))),
+        time&&q.race?act_('Race',()=>send_({k:'ghostrace',runs:[q.run]})):null,time&&q.race?pickRun(q.run):null,q.pid!==on_.you?.id?act_('Challenge',()=>send_({k:'challenge',pid:q.pid,course:on_.course})):null))),
+      on_.picked.size?el('div',{className:'row'},act_(`Race ${on_.picked.size===1?'this ghost':`these ${on_.picked.size} ghosts`}`,()=>send_({k:'ghostrace',runs:[...on_.picked]}),'go'),act_('Clear',()=>{on_.picked.clear();drawPage()})):time&&el('p',{className:'small'},'Add up to three runs, from any of these lists, to race them all at once.'),
       el('h3',{},'Medals'),el('p',{},MEDAL.map((n,i)=>`${m>>i&1?'✓ ':''}${n}: ${['finish',fmt(c.goals.silver),fmt(c.goals.gold),fmt(c.goals.platinum),m>>4&1?'three springs off ghosts in one run':'a hidden challenge'][i]}`).join('. ')+'.'),
       el('h3',{},'House ghosts'),el('div',{className:'row'},...[['street','Safe street'],['high','High line'],['cut','Shortcut']].map(([k,t])=>act_(`${t}, ${fmt(c.house[k])}`,()=>send_({k:'ghostrace',course:on_.course,route:k}))))]},
   Challenges(){
@@ -5153,9 +5171,9 @@ function drawPage(){
   if($('online').hidden)return;const f=document.activeElement,typing=f?.closest?.('#onBody')&&f.id?[f.id,f.value,f.selectionStart]:null,back=f?.closest?.('#onBody')&&!typing?f.textContent:null;
   [...$('onTabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===on_.tab));
   $('onBody').replaceChildren(...(on_.you?PAGES[on_.tab]():[el('p',{},'Connecting to the race server.')]).filter(Boolean));
-  if(typing){const e=$(typing[0]);if(e){e.value=typing[1];e.focus();e.setSelectionRange?.(typing[2],typing[2])}}else if(back)[...$('onBody').querySelectorAll('button')].find(b=>b.textContent===back)?.focus();       // redrawing keeps your place
+  if(typing){const e=$(typing[0]);if(e){e.value=typing[1];e.focus();if(typing[2]!=null)e.setSelectionRange(typing[2],typing[2])}}else if(back)[...$('onBody').querySelectorAll('button')].find(b=>b.textContent===back)?.focus();       // redrawing keeps your place
 }
-$('onTabs').append(...Object.keys(PAGES).map(k=>act_(k,()=>{on_.tab=k;say_('');if(k==='Records')askBoard();if(k==='Friends')send_({k:'friends'});if(k==='Challenges')send_({k:'inbox'});if(k==='Watch')send_({k:'live'});drawPage()})));
+$('onTabs').append(...Object.keys(PAGES).map(k=>act_(k,()=>{on_.tab=k;on_.asked=null;say_('');if(k==='Records')askBoard();if(k==='Friends')send_({k:'friends'});if(k==='Challenges')send_({k:'inbox'});if(k==='Watch')send_({k:'live'});drawPage()})));
 $('toOnline').onclick=()=>{on_.tab='Play';show('online');drawPage()};$('onlineBack').onclick=()=>net?backToRace():show('main');
 if(ONLINE){$('toOnline').hidden=false;connect()}
 requestAnimationFrame(frame);
