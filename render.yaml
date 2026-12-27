@@ -1,0 +1,21 @@
+# Render Blueprint: in the Render dashboard choose New, then Blueprint, and pick this repository.
+services:
+  - type: web
+    name: ghost-route
+    runtime: node
+    region: oregon              # choose the one closest to your players before the first deploy: oregon, ohio, virginia, frankfurt or singapore
+    plan: 0.5c-512mb            # a paid plan: free ones cannot have a disk, so records would be lost
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: DATA_DIR
+        value: /var/data
+      - key: MAX_ROOMS          # 24 races at once used about half a CPU and 370 MB. Raise this along with the plan
+        value: "20"
+    disk:                       # players, records and recordings
+      name: ghost-route-data
+      mountPath: /var/data
+      sizeGB: 1

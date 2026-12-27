@@ -25,6 +25,8 @@ The server needs a host that keeps one process running and allows WebSockets. Th
 | `DATA_DIR` | Where players, records and recordings are kept. Put it on permanent storage | `data`, or `/data` in Docker |
 | `MAX_ROOMS` | Races at the same time | `60` |
 
+**On Render:** `render.yaml` holds the whole setup. In the Render dashboard choose New, then Blueprint, and pick this repository. It uses a paid plan, because free ones cannot keep the records. Every push to `main` deploys again and ends the races being run.
+
 Run a single instance: races and matchmaking live in its memory.
 
 ## Files
