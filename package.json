@@ -7,7 +7,7 @@
     "build": "node build.js",
     "start": "node --no-warnings server.js",
     "test": "node --no-warnings test/test_world.js && node --no-warnings test/test_online.js",
-    "dev": "node build.js && node --no-warnings --env-file-if-exists=.env --watch server.js"
+    "dev": "node build.js && node --no-warnings --watch server.js"
   },
   "dependencies": { "ws": "^8.18.0" }
 }

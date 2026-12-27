@@ -152,6 +152,7 @@ function serve({port,data,html:source=page,...more}={}){
 }
 module.exports={serve,match,cleanName,cleanWear};
 if(require.main===module){
+  if(require('fs').existsSync('.env'))process.loadEnvFile();          // not --env-file-if-exists: with --watch, Node 22 stops when there is no .env
   let c;try{c=config()}catch(e){console.error(e.message);process.exit(1)}
   serve().then(s=>{log('started',{port:s.port,mode:c.PRODUCTION?'production':'development'});if(!c.PRODUCTION)console.log(`Open http://localhost:${s.port} . For more players on this computer, add ?as=2, ?as=3 and so on`);
     for(const sig of ['SIGTERM','SIGINT'])process.on(sig,()=>s.stop().then(()=>process.exit(0)))},e=>{console.error('Could not start:',e.message);process.exit(1)});
