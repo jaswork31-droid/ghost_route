@@ -5,7 +5,7 @@ const from=page.indexOf('/* ---------- City generator.'),to=page.indexOf('/* ---
 if(from<0||to<from)throw Error('No simulation found in '+PAGE);
 const make=new Function('env',`const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),{hypot,sin,cos,max,min,abs}=Math,{fx,toast,puff,track}=env,none=()=>{},onCrash=none,onKnock=none,onWipeout=none,onSolid=none,finish=none,playing_=()=>true,ICE=0;
 ${page.slice(from,to)}
-return {openCourse,openWorld,worldStep,worldAt,newRunner,runStep,wire,carState,gateState,addGhost,phantomAt,trick,clipOf,throwClip,ghostAt,poseOf,makeLink,pilot,packIn,KEYBITS,HELD,KINDS,feats,ROOF,courseSum,regionCourse,ISLANDS,stands,DT,REC,RING,SPT,BURST,
+return {openCourse,openWorld,worldStep,worldAt,newRunner,runStep,wire,carState,gateState,addGhost,phantomAt,trick,clipOf,throwClip,ghostAt,poseOf,makeLink,pilot,packIn,KEYBITS,HELD,KINDS,feats,ROOF,courseSum,regionCourse,ISLANDS,stands,openLife,FOES,EVENTS,HEARTS,waterAt,groundAt,free,DT,REC,RING,SPT,BURST,
   get net(){return net},get tick(){return tick},get crowd(){return crowd},get finish(){return FINISH},get p(){return p},set p(v){p=v},get checkpoints(){return checkpoints}}`);
 const COURSES=JSON.parse(fs.readFileSync(path.join(__dirname,'courses.json'),'utf8')).map((c,id)=>({...c,id,text:JSON.stringify(c.geo)}));
 // one simulation per room: its own world, on its own copy of the course. course: the number of a race course, or the name of a region

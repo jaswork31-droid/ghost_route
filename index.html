@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Ghost Route</title>
+<title>Maworld</title>
 <meta name="claude:search" content="Ghost Route is a 3D parkour racing game for keyboard and mouse. You run through generated cities, dodging crowds and traffic, against the ghost of your own best run, which you can bounce on or bottle. A wardrobe in the menu dresses the runner with hats, capes, companions, trails and emotes, unlocked by finishing cities, beating times, finding secrets and collecting floating stars. Settings cover sound, view and city number.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;600&display=swap">
@@ -34,8 +34,8 @@ h1{font-size:64px;line-height:.95;margin:0;color:var(--cream)}
 .home h1,#load h2{font-size:clamp(56px,min(12vw,16vh),136px);line-height:.86;text-shadow:.045em .05em 0 var(--hot)}
 #main p{margin:0;max-width:40ch}#msg{font-size:18px;margin:8px 0 14px!important}
 #main button{width:min(280px,100%);text-align:left}
-#play,#toWorld{font-size:28px;min-height:62px}
-#city{font-weight:600;margin-top:14px!important}
+.big{font-size:28px;min-height:62px}
+#city{font-weight:600}h4{font:400 26px/1.05 "Lilita One",Rubik,system-ui,sans-serif;margin:0 0 6px;color:var(--hot)}.game{background:#10302f14;border-radius:14px;padding:16px 18px;margin:0 0 16px}.game p{margin:0 0 10px}.game .items{align-items:center}#cityset{margin-top:12px}#cityset p:last-child{margin:0}#soloWear{min-height:48px}
 #credit{font-size:13px;opacity:.8}
 .card{width:min(560px,100%);margin:auto 0;background:var(--cream);color:var(--ink);padding:26px;border-radius:18px}
 h2,h3{font-family:"Lilita One",Rubik,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0 0 14px}
@@ -101,6 +101,11 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #sayBox{display:flex;gap:8px;align-items:center;margin-top:6px;background:var(--ink);color:var(--cream);padding:6px 10px;border-radius:10px;pointer-events:auto}#sayBox[hidden]{display:none}#sayBox label{font-weight:600;white-space:nowrap}#say{flex:1;min-width:0;min-height:36px;font-size:16px}#chat:has(#sayBox:not([hidden])) #log li{animation:none}@keyframes gone{to{opacity:0;visibility:hidden}}
 #tags b[data-say]{text-align:center}#tags b[data-say]::before{content:attr(data-say);display:block;width:max-content;max-width:230px;white-space:normal;overflow-wrap:anywhere;background:var(--cream);color:var(--ink);border-radius:9px;padding:4px 10px;margin:3px auto 4px;font-weight:500}#hud:has(+#menu:not([hidden])) #chat{display:none}
 #hud.world :is(#time,#track,#speed,#flask){display:none}#hud.world #racers{top:52px}#hud:has(+#menu:not([hidden])) #prompt{display:none}
+#life{display:flex;gap:14px;align-items:center;margin-top:6px;font-weight:600;text-shadow:0 0 3px var(--cream),0 0 6px var(--cream),0 0 12px var(--cream)}#life[hidden],#talk[hidden]{display:none}#hearts{display:flex;gap:3px}
+#hearts i{width:28px;height:26px;background:var(--ink);clip-path:path('M14 25C5 18 0 13 0 7.5A7 7 0 0 1 14 4.5 7 7 0 0 1 28 7.5C28 13 23 18 14 25Z')}#hearts i.on{background:var(--hot)}
+#hud.under::before{content:'';position:fixed;inset:0;background:#0b6f8a70}#hud.hurt::after{content:'';position:fixed;inset:0;box-shadow:inset 0 0 18vmin #e2452bcc;animation:fade .3s reverse both}
+#talk{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,90vw);background:var(--cream);color:var(--ink);padding:14px 18px;border-radius:14px}#talk b{display:block;font:400 22px/1.1 "Lilita One",Rubik,sans-serif;color:var(--hot);margin-bottom:4px}#talk small{display:block;margin-top:6px;opacity:.8}
+#hud.world #racers{top:92px!important}#hud:has(+#menu:not([hidden])) :is(#life,#talk){display:none}#hud:has(#talk:not([hidden])) :is(#hint,#prompt){display:none}
 #menu{animation:fade .4s both}
 #wipe{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:5vw;background:var(--ink);color:var(--cream);font-size:clamp(40px,8vw,104px);box-shadow:5vw 0 0 var(--hot),-5vw 0 0 var(--hot)}
 #wipe,#load{animation:cover .38s cubic-bezier(.6,0,.3,1) both}#wipe.out{animation:uncover .42s cubic-bezier(.6,0,.4,1) both;pointer-events:none}
@@ -110,36 +115,47 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 </head>
 <body>
 <div id="hud">
-  <div id="time">0.00</div><div id="sub"></div>
+  <div id="time">0.00</div><div id="sub"></div><div id="life" hidden><span id="hearts" role="img"></span><span id="finds"></span></div>
   <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
-  <div id="hint"></div><div id="prompt" role="status" hidden></div>
+  <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="talk" role="status" hidden><b id="talkName"></b><span id="talkText"></span><small id="talkMore"></small></div>
   <div id="chat"><ol id="log" role="log" aria-label="Chat"></ol><form id="sayBox" hidden><label for="say" id="sayTo">Nearby</label><input id="say" maxlength="140" autocomplete="off" enterkeyhint="send"></form></div><div id="speed"></div>
   <div id="tags"></div><ol id="racers" aria-label="Standings"></ol><div id="count" role="status"></div><div id="flask" hidden><span id="flaskText"></span><i id="flaskBar"></i></div>
   <div id="finale" role="status" hidden><b>Finish!</b><span id="finaleTime"></span><span id="finaleNote"></span><small>Space to skip</small></div><div id="spect" hidden><b id="spectName"></b><span id="spectHow"></span></div>
 </div>
 <div id="menu">
   <section id="main" class="home">
-    <h1 id="title">Ghost Route</h1>
-    <p id="msg">Race the ghost of your best run through a city that never looks the same twice.</p>
-    <button id="play" disabled>Play</button>
-    <button id="toWorld" hidden disabled>Enter the world</button>
-    <button id="toOnline" class="plain" hidden disabled>Multiplayer</button>
-    <button id="toWardrobe" class="plain">Wardrobe</button>
+    <h1 id="title">Maworld</h1>
+    <p id="msg"></p>
+    <button id="resume" class="big" hidden>Resume</button>
+    <button id="toSolo" class="big" disabled>Singleplayer</button>
+    <button id="toOnline" class="big">Multiplayer</button>
+    <button id="toWardrobe" class="plain" hidden>Wardrobe</button>
     <button id="toSettings" class="plain">Settings</button>
     <button id="toControls" class="plain">How to play</button>
     <button id="quit" class="plain" hidden>Main menu</button>
-    <p id="city"></p>
     <p id="credit">Motion capture: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217. Physics: Jolt.</p>
+  </section>
+  <section id="solo" class="card" aria-labelledby="soloTop" hidden>
+    <h2 id="soloTop" tabindex="-1">Singleplayer</h2>
+    <p>Just you. Everything you find and earn here is kept in this browser and never touches your multiplayer save.</p>
+    <h3>World</h3>
+    <p id="soloAt"></p>
+    <div class="items"><button id="soloWorld">Enter the world</button><button id="soloWear" class="item">Wardrobe</button></div>
+    <h3>Minigames</h3>
+    <div class="game"><h4>Ghost Route</h4>
+      <p>Race the ghost of your best run through a city that never looks the same twice.</p>
+      <p id="city"></p>
+      <button id="play" disabled>Play Ghost Route</button>
+      <div id="cityset"><p id="where"><label>Seed <input id="seed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label>
+        <label>Style <select id="level"><option value="calm">Calm</option><option value="busy">Busy</option><option value="rush">Rush hour</option><option value="sky">Floating islands</option></select></label>
+        <button id="new" class="quiet">Random seed</button></p>
+      <p id="route"></p>
+      <p class="note">A new seed or style builds another city. <button id="clear" class="quiet">Delete this city's best run</button></p></div></div>
+    <button id="soloBack">Back</button>
   </section>
   <section id="settings" class="card" aria-labelledby="settingsTop" hidden>
     <h2 id="settingsTop" tabindex="-1">Settings</h2>
     <div id="sliders"></div>
-    <div id="cityset"><h3>City</h3>
-    <p id="where"><label>Seed <input id="seed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label>
-      <label>Style <select id="level"><option value="calm">Calm</option><option value="busy">Busy</option><option value="rush">Rush hour</option><option value="sky">Floating islands</option></select></label>
-      <button id="new" class="quiet">Random seed</button></p>
-    <p id="route"></p>
-    <p class="note">A new seed or style builds another city and ends the run you are in. <button id="clear" class="quiet">Delete this city's best run</button></p></div>
     <button id="settingsBack">Done</button>
   </section>
   <section id="wardrobe" class="card" aria-labelledby="wardrobeTop" hidden>
@@ -161,19 +177,22 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   </section>
   <section id="controls" class="card" aria-labelledby="controlsTop" hidden>
     <h2 id="controlsTop" tabindex="-1">How to play</h2>
-    <p>Reach the end of the city as fast as you can: the safe street, the high line or the shortcut. Your best run comes back as a ghost. Pass it and it turns solid, so you can bounce on it, ride it or wall-jump off it. Hit it and then get past it, and it is caught in your backpack bottle.</p>
+    <p>The world is yours to explore. In Ghost Route, reach the end of the city as fast as you can: the safe street, the high line or the shortcut. Your best run comes back as a ghost. Pass it and it turns solid, so you can bounce on it, ride it or wall-jump off it. Hit it and then get past it, and it is caught in your backpack bottle.</p>
     <dl>
       <dt>WASD + mouse</dt><dd>Run and steer (arrow keys also turn)</dd>
       <dt>Space</dt><dd>Jump, wall-jump. Hold it landing on a solid ghost to bounce</dd>
       <dt>Shift / left click</dt><dd>Air dash toward the crosshair, up or down too</dd>
       <dt>E / right click</dt><dd>Slide on the ground, for about a second before you grind to a halt, or along a wall you are running on; in the air, dive toward the crosshair. Dash or dive into a wall and you slide along it by yourself</dd>
-      <dt>Q</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold Space to spring off), once for each time you catch the ghost</dd>
+      <dt>Q in Ghost Route</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold Space to spring off), once for each time you catch the ghost</dd>
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
-      <dt>The world</dt><dd>On the website version. Hold Space while falling to glide. Jump at a wall and keep pushing to climb. F waves to whoever is near, sits down by the fire, or accepts a party invitation. Enter opens the chat: people near you hear it, and Tab switches to your party</dd>
+      <dt>In the world</dt><dd>Hold Space while falling to glide. Jump at a wall and keep pushing to climb. In water, Space swims up and leaps out, E swims down</dd>
+      <dt>Q in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
+      <dt>F in the world</dt><dd>Talk, open, ring, sit by the fire, wave, or accept a party invitation</dd>
+      <dt>Enter</dt><dd>Chat, in the multiplayer world: people near you hear it, and Tab switches to your party</dd>
       <dt>1 to 0</dt><dd>Emotes, while standing still</dd>
       <dt>Z X C V B N H</dt><dd>Dances, while standing still, each with its own tune</dd>
-      <dt>Multiplayer</dt><dd>On the website version. Run into another player to bottle their ghost. Q throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold Space to bounce off it</dd>
+      <dt>Online races</dt><dd>Run into another player to bottle their ghost. Q throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold Space to bounce off it</dd>
       <dt>R</dt><dd>Restart. Only a finished run that sets a new best becomes the ghost</dd>
       <dt>M</dt><dd>Sound on or off</dd>
       <dt>Esc</dt><dd>Pause</dd>
@@ -182,7 +201,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   </section>
 </div>
 <div id="load" role="dialog" aria-label="Loading" hidden>
-  <div><h2>Ghost Route</h2><p id="loadCity"></p><progress id="loadBar" max="1" value="0" aria-label="Loading"></progress><p id="loadStep" role="status"></p>
+  <div><h2 id="loadName">Maworld</h2><p id="loadCity"></p><progress id="loadBar" max="1" value="0" aria-label="Loading"></progress><p id="loadStep" role="status"></p>
   <button id="skip" hidden>Skip loading</button></div>
 </div>
 <div id="wipe" role="status" hidden></div>
@@ -2719,7 +2738,7 @@ function ghostAt(r,tk){
 function spawn(){
   const [x,y,d]=checkpoints[cp];
   return {x,y,z:-d,ox:x,oy:y,oz:-d,vx:0,vy:0,vz:0,h:TALL,yaw:0,ground:true,coyote:0,jbuf:0,dash:1,dashT:0,
-    wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,slideT:0,dive:false,ride:null,down:0};
+    wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,slideT:0,dive:false,ride:null,down:0,punch:0};
 }
 function newRun(){
   runNo++;makeCrowd();resetMovers();bumps=0;clearBodies();
@@ -2735,6 +2754,19 @@ function climbOrGlide(inp){
   if(p.climb){p.wrT-=DT;p.vy=CLIMB;p.yaw=Math.atan2(w.nx,w.nz)}
   p.glide=!p.climb&&!p.ground&&!p.dive&&!p.wallrun&&p.dashT<=0&&p.coyote<=0&&!!inp.jump&&p.vy<0;
   if(p.glide&&p.vy<GLIDE)p.vy+=(GLIDE-p.vy)*min(1,8*DT);
+}
+/* Punching and swimming, in the shared world only as well. A punch is a short step toward where you look; what it hits is decided in life.js.
+   Water: you float by yourself, Space swims up and, at the surface, jumps out; E swims down */
+const PUNCHT=.42, SWIM=8.5;
+const waterAt=(x,y,z)=>ISLANDS[net.region]?.pools?.find(o=>abs(x-o.x)<o.w/2&&abs(z-o.z)<o.l/2&&y<o.y-.9&&y>o.y-o.d-1);
+function punchOrSwim(inp){
+  const s=hypot(p.vx,p.vz),o=waterAt(p.x,p.y,p.z);p.punch=max(0,p.punch-DT);
+  if(inp.ghostP&&!p.punch&&p.down<=0&&!p.climb){p.punch=PUNCHT;fx('punch');if(s<8)setSpeed(inp.fx,inp.fz,o?5:8)}
+  const was=p.swim;p.swim=!!o&&p.vy<=6.5;if(!p.swim)return;if(!was&&p.vy<-5)fx('splash');
+  p.glide=p.climb=p.dive=p.wallrun=p.wslide=p.stuck=false;p.wallT=0;
+  if(p.dashT>0)return;if(s>SWIM)setSpeed(p.vx,p.vz,max(SWIM,s-60*DT));if(p.dashT<-.7)p.dash=1;
+  const top=p.y>o.y-1.45,up=inp.slide?-7:top&&!inp.jump?(o.y-1.05-p.y)*4:inp.jump?6.5:4;
+  if(inp.jumpP&&top){p.vy=11;p.swim=p.ground=false;fx('jump')}else p.vy+=(up-p.vy)*(abs(p.vy)<8?.25:.05);
 }
 const overlap=(b,x=p.x,y=p.y,z=p.z,h=p.h)=>x+HW>b.x0&&x-HW<b.x1&&z+HW>b.z0&&z-HW<b.z1&&y+h>b.y0&&y<b.y1;
 const free=(x,y,z,h)=>!boxes.some(b=>overlap(b,x,y,z,h));
@@ -2874,7 +2906,7 @@ function step(inp){
   }else if(!p.ground&&p.coyote>0&&p.vy<=0&&p.dashT<=0)p.vy=0;   // just past a ledge: hang for a moment, still able to jump
   else if(p.dashT<=0)p.vy-=GRAV*(p.vy>0&&!inp.jump&&!p.dive&&!p.sprung&&p.vy<11.6?1.5:1)*DT;   // let go early for a lower jump
   p.vy=max(p.vy,-45);
-  if(world)climbOrGlide(inp);
+  if(world){climbOrGlide(inp);punchOrSwim(inp)}
 
   // move one axis at a time against boxes and solid ghosts
   for(const [ax,v,lo,hi] of [['x','vx','x0','x1'],['z','vz','z0','z1']]){
@@ -2955,12 +2987,27 @@ function feats(on,G){
    works on a course (physics, drawing, the fingerprint check) works here. To add a region, add an entry and a portal that leads to it.
    shrines: [x,y,z], the first is where newcomers arrive; the last one you touched is where a fall puts you back.
    hearth: a fire with seats round it, where anybody may sit down.
+   pools: water to swim in; x, z, w, l its middle and size, y the surface, d how deep. lights: [x,y,z], found once by each player. chests: sealed ones open only while the bridge of light stands
+   bells: ring all of them in time and the bridge (x,z,w,l,y) appears. secrets: places worth finding. ring: where players may punch each other. foes: [kind of FOES, x,y,z of its home]
+   people: somebody to talk to. talk is a list of [need, pages]; you hear the first whose need you have not met yet, and the last has none
+   events: names from EVENTS, with shower: [x0,x1,z0,z1] fields where embers fall and den: where a swarm comes up
    portals: to is 'race' or 'region:<id>'; yaw is the way it faces */
 const WIDE=150;                                      // half the width of a region; nobody can go further out
 const ISLANDS={
   haven:{name:'First Light',
-    shrines:[[0,0,22],[-25,13,-21],[0,0,-60],[90,4,0],[-72,-2,-20]],
+    shrines:[[0,0,22],[-25,13,-21],[0,0,-60],[90,4,0],[-72,-2,-20],[-8,0,60],[36,.5,84]],
     hearth:[18,0,-12],
+    pools:[{x:0,z:84,w:28,l:28,y:-.3,d:5.7}],
+    lights:[[-17,7,-8],[0,1,-40],[14,1,-88],[44,2,8],[82,7.4,-8],[94,11,-8],[-76,-1,-31],[34,8.2,-72.5],[66,2,-51],[0,-4.6,84],[28,1,-24],[76,8.2,72],[16,5.2,18],[-73,1,20]],
+    chests:[{x:79,y:1,z:99},{x:-71,y:0,z:28,sealed:true,embers:20},{x:8,y:-6,z:93}],
+    bells:[{x:-28,y:13,z:-24},{x:63,y:2.5,z:6},{x:-42,y:-.5,z:3}],bridge:{x:-46,z:24,w:28.4,l:4,y:0},
+    secrets:[{id:'nook',name:'The Drowned Nook',x:8,y:-5.5,z:93,r:3},{id:'wall',name:'The Top of the Long Wall',x:40,y:7,z:-72.5,r:3}],
+    foes:[['burr',58,1,92],['burr',72,1,88],['burr',66,1,76]],
+    events:['shower'],shower:[[-28,28,-24,32],[-15,15,-88,-56]],
+    people:[
+      {name:'Wick',x:13,y:0,z:-9.4,yaw:-.9,wear:{head:'mushroom',main:'sage',neck:'short'},talk:[['lights:5',['Welcome to First Light. Sit down whenever you like: the fire mends you, and so do the shrines.','Small lights hang about these islands. Some are high, some are under water. Bring back five and I will have more to say.']],['finds:1',['Five lights! They suit you.','Look at the lake in the south some time. I do not mean the top of it.']],['',['You know these islands better than I do now. Come and sit.']]]},
+      {name:'Pim',x:-10.6,y:0,z:-12,yaw:-1.6,wear:{head:'cat',main:'sky',back:'none'},talk:[['chests:1',['See the cliff? Jump at it and keep pushing. You get about eight metres before your hands give up, so rest on the ledge.','There are three bells: one up here, one on the small islands in the east, one just west of us. Ring all three within forty seconds and look west.']],['',['You found a chest! There is one more for every place that looks too far to reach.']]]},
+      {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Burrs live over there. Q is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They curl up before they jump. Dash, slide or dive at that moment and they go straight past you.']],['',['Ten embers. Good hands. There are kites and a warden in High Reach, through the blue gate.']]]}],
     portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2}],
     build({isle,cliff,ruin,put}){
       isle(0,4,64,64,0);                             // the meadow, with a cliff to climb and a tower to glide from
@@ -2970,13 +3017,23 @@ const ISLANDS={
       isle(-76,-20,28,28,-2);isle(-54,-2,9,9,-1);isle(-41,2,8,8,-.5);
       ruin(34,-72.5,28,1,-4,7);isle(60,-70,20,16,0);isle(66,-49,10,10,1);isle(72,-28,10,10,2.5);      // a wall to run along, then a way round to the garden
       ruin(16,18,1.2,1.2,0,4);ruin(16,12,1.2,1.2,0,2.6);ruin(-12,20,1.2,1.2,0,3.4);
-      ruin(18,-15.4,3,.8,0,.42);ruin(18,-8.6,3,.8,0,.42);ruin(14.6,-12,.8,3,0,.42);ruin(21.4,-12,.8,3,0,.42)}},
+      ruin(18,-15.4,3,.8,0,.42);ruin(18,-8.6,3,.8,0,.42);ruin(14.6,-12,.8,3,0,.42);ruin(21.4,-12,.8,3,0,.42);
+      put('span',0,45,6,20,-.6,0);isle(0,62,56,16,0);isle(0,106,56,16,0);isle(-21,84,14,28,0);isle(21,84,14,28,0);put('ruin',0,84,30,30,-7.2,-6);      // a lake: four banks round a basin
+      ruin(-14.5,84,1,30,-6,-1.6);ruin(14.5,84,1,30,-6,-1.6);ruin(0,69.5,28,1,-6,-1.6);ruin(0,98.5,28,1,-6,-1.6);ruin(8,93,9,8,-3.2,-2.7);
+      isle(36,84,7,7,.5);isle(64,84,40,40,1);cliff(76,72,12,12,.6,7);isle(-68,24,16,16,0)}},
   reach:{name:'High Reach',
     shrines:[[0,0,12],[0,7,-58],[52,-3,-40]],
+    ring:{x:8,y:0,z:-8,r:6},
+    lights:[[0,2.5,-33],[0,8,-64],[60,-2,-48],[34,-.5,-16],[-13,6,8],[14,6.2,-6],[0,3,-91],[88,-2,-50]],
+    chests:[{x:94,y:-3,z:-50,embers:20},{x:0,y:2,z:-93}],
+    secrets:[{id:'eyrie',name:'The Far Side of the Tower',x:0,y:2,z:-92,r:4}],
+    foes:[['kite',34,-1.5,-14],['kite',0,1.5,-33],['warden',84,-3,-42]],
+    events:['shower','swarm'],shower:[[-19,19,-19,19],[41,63,-51,-29]],den:[84,-3,-34],
+    people:[{name:'Orrin',x:-6,y:0,z:7,yaw:-2.2,wear:{head:'pilot',main:'gold',back:'none'},talk:[['chests:3',['High Reach. Mind the kites: they hang back, then swoop. Jump and punch, or step aside.','The warden in the east lifts its arms before it hits the ground. Be in the air when it lands.']],['',['The ring by the pillars is for friends who want to spar. Step in together, and step out to stop.']]]}],
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:18,yaw:0}],
     build({isle,cliff,ruin}){
       isle(0,0,40,40,0);isle(0,-33,12,12,1.5);cliff(0,-58,16,16,-4,7,false);isle(52,-40,24,24,-3);isle(34,-14,10,10,-1.5);
-      ruin(-14,-6,1.2,1.2,0,5);ruin(14,-6,1.2,1.2,0,5);cliff(-13,8,10,12,-.4,5)}},
+      ruin(-14,-6,1.2,1.2,0,5);ruin(14,-6,1.2,1.2,0,5);cliff(-13,8,10,12,-.4,5);isle(84,-40,26,26,-3);isle(0,-92,8,8,2)}},
 };
 function regionCourse(id){
   const R=ISLANDS[id],boxes=[],put=(kind,x,z,w,l,y0,y1,o)=>boxes.push({x0:x-w/2,x1:x+w/2,y0,y1,z0:z-l/2,z1:z+l/2,kind,...o});
@@ -2987,6 +3044,92 @@ function regionCourse(id){
 }
 const stands=q=>[q.x,q.y,q.z].every(Number.isFinite)&&abs(q.x)<WIDE&&abs(q.z)<WIDE&&free(q.x,q.y+.05,q.z,TALL)&&abs(groundAt(q.x,q.z,q.y+.3)-q.y)<.4;   // can somebody be put back here?
 
+/* ---------- Life on the islands: hearts, punches, creatures, treasure, bells and events ----------
+   Used by the server for everybody and by the page for the world you explore alone, so the rules are the same in both. Never loaded for a race.
+   openLife(region, env) keeps one island. Every tick: one(q) for each player after they moved, then all(players).
+   A player q: {id, r: runner, won: what they have found so far, hp}. env says what happens: say(q,m) to one player, near(x,y,z,m) and tell(m) to everybody,
+   earn(q,kind,key,embers) returns whether it was new, more(q,n) gives embers, portal(q,to) */
+const HEARTS=5, BELLT=40, SPANT=60, LOOTT=40, EVERY=300;           // seconds: a bell rings, the bridge of light stays, loot lies about, between two events
+/* A new creature is a new line. see: how far it notices you; leash: how far it goes from home; reach, wind: how close it comes and how long it warns you; hit: hearts; move: what the attack is */
+const FOES={
+  burr:{name:'Burr',hp:2,r:.7,h:1,speed:6.5,see:14,leash:24,reach:4.5,wind:.5,hit:1,push:10,rest:1.1,back:20,embers:2,move:'lunge',dash:14,len:.4},
+  kite:{name:'Kite',hp:2,r:.8,h:.8,fly:2.7,speed:8,see:20,leash:30,reach:8,wind:.7,hit:1,push:9,rest:1.6,back:25,embers:3,move:'swoop',dash:17,len:.6},
+  warden:{name:'Warden',hp:8,r:1.2,h:2.6,speed:4.2,see:17,leash:20,reach:3.6,wind:.95,hit:2,push:15,rest:1.5,back:60,embers:10,move:'slam',dash:0,len:.25,heavy:true},
+};
+const IDLE_=0, CHASE=1, WARN=2, STRIKE=3, HURT=4, GONE=5;
+/* A new event is a new entry. begin and step get the island's life; it ends by itself after secs, or when step returns true */
+const EVENTS={
+  shower:{name:'Ember shower',text:'Embers are falling all over the island',secs:60,step(L){if(L.T%150===0)L.rain()}},
+  swarm:{name:'Burr swarm',text:'Burrs are coming up from below. Drive them off together',secs:90,begin(L){L.guests(4)},step:L=>!L.foes.some(f=>f.guest&&f.state!==GONE)},
+};
+function openLife(id,env){
+  const R=ISLANDS[id], far=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z), L={T:0,foes:[],drops:[],bells:(R.bells||[]).map(()=>0),span:[0,0],event:null,next:EVERY*120,players:[]};let n=0;
+  const foe=(type,x,y,z,o)=>{const F=FOES[type];return {id:'f'+ ++n,type,F,home:{x,y,z},x,y:y+(F.fly||0),z,yaw:0,vx:0,vy:0,vz:0,hp:F.hp,state:IDLE_,at:0,wait:0,think:n*7%60,goal:null,prey:null,hits:new Map(),...o}};
+  for(const [type,x,y,z] of R.foes||[])L.foes.push(foe(type,x,y,z));
+  const go=(f,s)=>{f.state=s;f.at=L.T}, well=q=>q.hp>0&&!q.out, calmPlace=o=>R.shrines.some(([x,y,z])=>hypot(o.x-x,o.z-z)<7&&abs(o.y-y)<5), inRing=o=>R.ring&&hypot(o.x-R.ring.x,o.z-R.ring.z)<R.ring.r&&abs(o.y-R.ring.y)<4;
+  const drop=(kind,x,y,z,from=0)=>{const d={id:++n,kind,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),until:L.T+LOOTT*120};if(L.drops.length>80)L.drops.shift();L.drops.push(d);env.tell({k:'drop',d,from})};
+  L.state=q=>({hp:q.hp,drops:L.drops,bells:L.bells,span:L.span,event:L.event&&{id:L.event.id,until:L.event.until}});
+  L.rain=()=>{const l=R.shower;for(let i=0;i<9;i++){const [x0,x1,z0,z1]=l[Math.random()*l.length|0],x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0),y=groundAt(x,z,90);if(y>-6)return drop('ember',x,y,z,14)}};
+  L.guests=k=>{const [x,y,z]=R.den;for(let i=0;i<k;i++)L.foes.push(foe('burr',x+cos(i*2.4)*5,y,z+sin(i*2.4)*5,{guest:true}))};
+  L.start=id=>{const E=EVENTS[id];L.event={id,until:L.T+E.secs*120};env.tell({k:'event',id,until:L.event.until});E.begin?.(L)};
+  const end=()=>{L.event=null;L.next=L.T+EVERY*120;L.foes=L.foes.filter(f=>!f.guest);env.tell({k:'event',id:null})};
+  /* Harm. A dash, a slide or a dive at the right moment avoids it; so does having been hit just now */
+  L.hurt=(q,hearts,dx,dz,push)=>{const b=q.r.p;if(!well(q)||L.T<(q.safeT||0))return false;if(b.dashT>0||b.slide||b.dive){if(L.T>(q.slip||0)){q.slip=L.T+60;env.say(q,{k:'dodge'})}return false}
+    const l=hypot(dx,dz)||1;q.hp=max(0,q.hp-hearts);q.safeT=L.T+150;Object.assign(b,{vx:dx/l*push,vz:dz/l*push,vy:6,ground:false,wallrun:false,dashT:-1,ride:null});env.near(b.x,b.y+1,b.z,{k:'pow',w:'ouch',to:q.id});
+    if(!q.hp){q.out=L.T+190;b.down=1.6}env.say(q,{k:'hp',hp:q.hp,why:'hit'});return true};
+  function defeat(f,q){go(f,GONE);env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;for(let i=0;i<f.F.embers;i++)drop('ember',f.x+cos(i*2.4)*1.2,y,f.z+sin(i*2.4)*1.2);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
+  function strike(q){                                 // shortcut: no rewind to what the player saw, the reach is generous instead; rewind if far-away players miss often
+    const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?[dx/(d||1),dz/(d||1)]:null};
+    for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n});
+      if(f.hp<=0){defeat(f,q);continue}if(f.F.heavy&&n<2)continue;const k=f.F.heavy?5:11+n*3;Object.assign(f,{vx:d[0]*k,vz:d[1]*k,vy:f.F.fly?2:5});go(f,HURT)}
+    if(inRing(b))for(const o of L.players)if(o!==q&&well(o)&&inRing(o.r.p)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}      // players can only hit each other inside the ring
+  }
+  /* What F does to a thing on the island. The caller has checked nothing: distance and state are checked here */
+  L.use=(q,kind,i)=>{
+    const o=kind==='chest'?R.chests?.[i]:kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
+    if(kind==='chest'){if(q.won.chests.includes(id+':'+i))return;if(o.sealed&&L.T>=L.span[1])return env.say(q,{k:'sealed'});if(env.earn(q,'chests',id+':'+i,o.embers||10))env.say(q,{k:'opened',i})}
+    else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
+  L.one=q=>{
+    const T=L.T,b=q.r.p;q.hp??=HEARTS;
+    if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const yaw=b.yaw;q.r.p=spawn();q.r.p.yaw=yaw;env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
+    if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
+    if(T%12)return;
+    for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='ember'||q.hp<HEARTS)){d.gone=true;env.tell({k:'took',id:d.id,by:q.id});if(d.kind==='ember')env.more(q,1);else{q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}}
+    (R.lights||[]).forEach(([x,y,z],i)=>{if(hypot(x-b.x,y-b.y-.9,z-b.z)<1.9&&!q.won.lights.includes(id+':'+i))env.earn(q,'lights',id+':'+i)});
+    for(const o of R.secrets||[])if(far(o,b)<o.r&&!q.won.finds.includes(id+':'+o.id)&&env.earn(q,'finds',id+':'+o.id))env.say(q,{k:'found',name:o.name});
+    if(T%144===0&&q.hp<HEARTS&&T>(q.safeT||0)&&(R.shrines.some(([x,y,z])=>hypot(x-b.x,y-b.y,z-b.z)<4)||R.hearth&&hypot(R.hearth[0]-b.x,R.hearth[1]-b.y,R.hearth[2]-b.z)<6.5)){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}
+    const g=R.portals.find(o=>hypot(b.x-o.x,b.z-o.z)<4&&abs(b.y-o.y)<3);if(!g)q.armed=true;else if(q.armed&&hypot(b.x-g.x,b.z-g.z)<1.8){q.armed=false;env.portal(q,g.to)}      // it works again once you have stepped away
+  };
+  L.all=players=>{
+    const T=++L.T;L.players=players;if(net)net.span=L.span;
+    if(T%60===0){L.drops=L.drops.filter(d=>!d.gone&&d.until>T);const E=L.event;if(E&&(T>=E.until||EVENTS[E.id].step(L)===true))end();else if(!E&&T>=L.next&&R.events&&players.length)L.start(R.events[(T/120|0)%R.events.length])}
+    else if(L.event?.id==='shower')EVENTS.shower.step(L);
+    if(T%2)return;for(const f of L.foes)live(f,players,2*DT);
+  };
+  const fair=(q,f)=>well(q)&&far(q.r.p,f)<(f.hits.has(q.id)?f.F.leash*1.3:f.F.see)&&hypot(q.r.p.x-f.home.x,q.r.p.z-f.home.z)<f.F.leash&&abs(q.r.p.y-f.y)<(f.F.fly?11:5)&&!calmPlace(q.r.p);
+  // whom to go for: the closest, sooner whoever has hurt it, and rather somebody no other creature is after already
+  const pick=(f,l)=>{let best=null,s0=1e9;for(const q of l)if(fair(q,f)){const s=far(q.r.p,f)-4*(f.hits.get(q.id)||0)+3*L.foes.reduce((k,o)=>k+(o!==f&&o.prey===q&&o.state!==GONE?1:0),0)-(f.prey===q?2:0);if(s<s0){s0=s;best=q}}return best};
+  function live(f,players,d){
+    const {F}=f,age=(L.T-f.at)/120;
+    if(f.state===GONE){if(!f.guest&&age>F.back&&!players.some(q=>far(q.r.p,f.home)<14)){Object.assign(f,{...f.home,y:f.home.y+(F.fly||0),vx:0,vy:0,vz:0,hp:F.hp,prey:null,goal:null});f.hits.clear();go(f,IDLE_)}return}
+    if(!players.some(q=>far(q.r.p,f)<75)){f.vx=f.vy=f.vz=0;return}
+    if(L.T>=f.think||f.prey&&!fair(f.prey,f)){f.think=L.T+40;f.prey=pick(f,players);if(!f.prey&&f.hp<F.hp&&f.state===IDLE_&&age>6)f.hp=F.hp,f.hits.clear()}
+    const b=f.prey?.r.p,face=(x,z)=>{f.yaw=Math.atan2(-x,-z)},toward=(x,z,v)=>{const dx=x-f.x,dz=z-f.z,l=hypot(dx,dz);if(l<.3){f.vx=f.vz=0;return true}f.vx=dx/l*v;f.vz=dz/l*v;face(dx,dz);return false};
+    if(f.state===IDLE_){if(f.prey)go(f,CHASE);else if(!f.goal||toward(f.goal[0],f.goal[1],F.speed*.35)||age>5){const a=Math.random()*6.283,r=1+Math.random()*5;f.goal=[f.home.x+cos(a)*r,f.home.z+sin(a)*r];f.at=L.T}}
+    else if(f.state===CHASE){if(!f.prey){f.goal=[f.home.x,f.home.z];go(f,IDLE_)}else{const l=hypot(b.x-f.x,b.z-f.z);if(L.T<f.wait&&l<F.reach+2)toward(f.x*2-b.x,f.z*2-b.z,F.speed*.4),face(b.x-f.x,b.z-f.z);else if(l>F.reach*.8)toward(b.x,b.z,F.speed);else f.vx=f.vz=0;if(l<F.reach&&L.T>=f.wait&&abs(b.y-f.y)<(F.fly?6:2.4))go(f,WARN)}}
+    else if(f.state===WARN){f.vx=f.vz=0;if(b)face(b.x-f.x,b.z-f.z);if(age>F.wind){const x=b?b.x-f.x:-sin(f.yaw),z=b?b.z-f.z:-cos(f.yaw),l=hypot(x,z)||1;f.vx=x/l*F.dash;f.vz=z/l*F.dash;f.vy=F.fly?clamp((b?b.y+.7-f.y:-2)/F.len*1.3,-14,4):F.dash?3:0;f.hit=new Set();go(f,STRIKE)}}
+    else if(f.state===STRIKE){for(const q of players){const p=q.r.p,dx=p.x-f.x,dz=p.z-f.z,l=hypot(dx,dz);if(f.hit.has(q))continue;if(F.move==='slam'?l<F.reach+1&&p.y-f.y<.8&&f.y-p.y<2:l<F.r+.7&&p.y<f.y+F.h&&p.y+p.h>f.y){f.hit.add(q);L.hurt(q,F.hit,dx,dz,F.push)}}
+      if(age>F.len){f.wait=L.T+F.rest*120;f.vx=f.vz=0;go(f,CHASE)}}
+    else if(f.state===HURT){const k=Math.exp(-3*d);f.vx*=k;f.vz*=k;if(age>.5)go(f,CHASE)}
+    // move: it stops at walls and edges by itself, but a punch can throw it over one
+    const thrown=f.state===HURT,x=f.x+f.vx*d,z=f.z+f.vz*d,h=groundAt(x,z,f.y+(F.fly?30:.9)),out=hypot(x-f.home.x,z-f.home.z)>F.leash+4;
+    if(F.fly?free(x,f.y,z,F.h)&&!out:free(x,f.y+.5,z,F.h-.5)&&(thrown||h>f.y-1.3&&!out)){f.x=x;f.z=z}else{f.vx=f.vz=0;f.goal=null}
+    if(F.fly){if(f.state!==STRIKE){const at=groundAt(f.x,f.z,f.y+1),y=(at>-90?max(at,b?b.y:-99):f.home.y)+F.fly;f.vy+=(clamp((y-f.y)*2,-6,6)-f.vy)*min(1,6*d)}f.y=max(f.y+f.vy*d,groundAt(f.x,f.z,f.y+1)+.1)}
+    else{const g=groundAt(f.x,f.z,f.y+.9);f.vy-=GRAV*d;f.y+=f.vy*d;if(f.y<=g){f.y=g;f.vy=0}if(f.y<WATER)defeat(f,L.players.find(q=>f.hits.has(q.id)))}
+  }
+  return L;
+}
+
 /* ---------- Online: one world, stepped by the server and by every player's own machine ----------
    The server runs this very file (it cuts the code between WATER and "Scene" out of the page), so the rules cannot drift apart.
    In an online race people, cars and released ghosts depend on the race clock alone. Any recent moment can be brought back with worldAt(),
@@ -2996,10 +3139,12 @@ const KINDS={run:['Running',{}],jump:['Jump',{up:17.5}],walljump:['Wall-jump',{u
 let net=null, helped=false, springs=0;                // the online world, null in a solo run; whether this runner has used a ghost, and how many times one sprang them
 const carsOf=()=>movers.filter(m=>m.path);
 function openWorld(o){                                // o: {seed, mode}; the course itself is already in place
-  net={T:0,seed:o.seed|0,mode:o.mode,rel:[],ring:[],opened:[]};feat={};
+  net={T:0,seed:o.seed|0,mode:o.mode,rel:[],ring:[],opened:[],region:o.region,span:[0,0]};feat={};
   boxes=boxes.filter(b=>!b.plat);if(o.mode==='hunt'){const z=-FINISH+6;boxes.push({...PLAT,z0:z-3,z1:z+3,plat:true})}
   tick=cp=0;finished=false;moved=true;shelves=[];rec=[];crashes.length=0;makeCrowd();resetMovers();peopleAt(0);keepTick(0);
 }
+// the bridge of light on an island: there or not, at any tick, so a replayed prediction finds it as it was
+function spanAt(t){const o=ISLANDS[net.region]?.bridge,on=t>=net.span[0]&&t<net.span[1];if(!o||on===boxes.some(b=>b.plat))return;if(on)boxes.push({x0:o.x-o.w/2,x1:o.x+o.w/2,z0:o.z-o.l/2,z1:o.z+o.l/2,y0:o.y-.25,y1:o.y,kind:'light',plat:true});else boxes=boxes.filter(b=>!b.plat)}
 function closeWorld(){net=null;boxes=boxes.filter(b=>!b.plat)}
 function peopleAt(t){
   for(const n of crowd){
@@ -3023,12 +3168,12 @@ function ghostsAt(t){
 const keepTick=t=>net.ring[t%RING]={t,m:movers.map(m=>[m.x0,m.x1,m.z0,m.z1,m.y0,m.y1,m.vx,m.vz,m.u])};
 function worldStep(){                                 // the next tick of everything but the runners
   const t=++net.T;tick=t;fate=rng(net.seed+Math.imul(t,7919));p??=spawn();
-  peopleAt(t);ghostsAt(t);trafficStep();for(const m of movers)moveTo(m,t*DT);
+  if(net.region)spanAt(t);peopleAt(t);ghostsAt(t);trafficStep();for(const m of movers)moveTo(m,t*DT);
   plates.forEach((q,i)=>{if(q.gate.opened<0&&ghosts.some(g=>g.solid&&hypot(g.x-q.x,g.z-q.z)<1.5&&g.y<1)){q.gate.opened=t*DT;q.ghost=true;toast('A ghost opened the alley gate')}});
   keepTick(t);
 }
 function worldAt(t){                                  // bring back a tick from the last two seconds
-  const k=net.ring[t%RING];if(k?.t!==t)return false;tick=t;peopleAt(t);ghostsAt(t);
+  const k=net.ring[t%RING];if(k?.t!==t)return false;tick=t;if(net.region)spanAt(t);peopleAt(t);ghostsAt(t);
   movers.forEach((m,i)=>{[m.x0,m.x1,m.z0,m.z1,m.y0,m.y1,m.vx,m.vz]=k.m[i]});return true;
 }
 const CARV=['u','v','lat','latV','twist','spin','hop','hopV','daze','spook','rolled','mode'];
@@ -3042,7 +3187,7 @@ function setCars(t,l,gates){                          // the server's cars at ti
   while(net.T<head)worldStep();return true;
 }
 /* A runner: everything step() keeps in globals, so that many can take turns */
-const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down'];
+const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'];
 function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[],feat:{}}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
   const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
@@ -3051,7 +3196,7 @@ function runStep(o,i){                                // one tick of one runner,
 const refOf=o=>!o?0:o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o), toRef=s=>!s?null:(s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
 const wire=o=>{const q=o.p,w=q.wall;return [PV.map(k=>q[k]),w?[refOf(w.b),w.nx,w.nz]:0,refOf(q.lastWall),refOf(q.ride),o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]};
 function unwire(o,[v,w,last,ride,...s]){const q={};PV.forEach((k,i)=>q[k]=v[i]);const b=w&&toRef(w[0]);q.wall=b?{b,g:b.r||b.m?b:null,nx:w[1],nz:w[2]}:null;q.lastWall=toRef(last);q.ride=toRef(ride);o.p=q;[o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]=s}
-const poseOf=q=>q.down>0?5:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
+const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
 // what a player holds, as sent: bits, heading and pitch in whole steps. Both sides decode the same numbers, so both get the same input
 const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512}, HELD=63;
 function inpOf([b,yq,pq]){
@@ -3107,7 +3252,7 @@ function makeLink(send,clock=()=>performance.now()){
   K.server=()=>(clock()+K.off-K.start)*.12;           // the server's tick right now, as a fraction
   K.view=()=>K.server()-K.behind;                     // the moment at which the others are shown
   K.begin=m=>{                                        // a race, or one already under way
-    openWorld({seed:m.seed,mode:m.mode});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.lead=K.rtt*.06+10;
+    openWorld({seed:m.seed,mode:m.mode,region:m.region});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.lead=K.rtt*.06+10;
     for(const g of m.rel)addGhost(g);for(const q of m.hits)K.hit(q);K.me=m.me?newRunner():null;if(m.t>0)setCars(m.t,m.cars,m.gates);K.T=max(0,m.t);if(K.me)unwire(K.me,m.me);p=K.me?.p||spawn();K.fresh=m.t>0};
   K.hit=([id,t,x,z,vx,vz])=>{const n=crowd[id];if(!n)return;const seen=n.k&&abs(n.k.t-t)<40;n.k={t,x,z};if(!seen&&net.T-t<120)onKnock(n,vx,vz,false)};
   const sum=o=>[o.p.x,o.p.y,o.p.z,o.p.vx,o.p.vy,o.p.vz,o.cp+(o.p.ground?.5:0)+(o.finished?.25:0),o.p.dash+o.p.down], same=(a,b)=>a.every((v,i)=>abs(v-b[i])<2e-3);
@@ -4131,12 +4276,13 @@ function animate(o,s,dt){
   if(vy<2)o.low=true;
   o.flip=air?min(1,o.flip+dt/(.55*o.turns**.5)):1;
   const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
-  if(pose===0||pose===4){
+  if(pose===0||pose===4||pose===10){
     const run=smooth(2.5,7,speed),L=o.rig.leg;o.ph+=dt*min(speed/((run>.5?CLIP.run:CLIP.walk).stride*L),3.3);
     sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);for(const [j,z] of [[3,1.2],[4,1.35],[5,-1.2],[6,-1.35]])qmix(o.tq,j*4,rz(z),0,.6);   // stands square, arms loose
     if(speed>.3||pose===4){sample(o,'walk',o.ph,smooth(.3,1.2,speed));sample(o,'run',o.ph,pose===4?1:run)}
     for(const j of [7,8,10,11])qmix(o.tq,j*4,[0,0,0,1],0,-.28*run);                       // short legs, so the stride is exaggerated
     if(pose===0&&run){a-=.24*run;for(const [j,z] of [[3,1.1],[4,1.25],[5,-1.1],[6,-1.25]]){qmul(u4,0,rx(-1.05),0,rz(z),0);qmix(o.tq,j*4,u4,0,.55*run)}}   // sprinting leans in with the arms swept back
+    if(pose===10){a-=.2;for(const [j,q] of [[1,ry(.45)],[5,ry(1.15)],[6,ry(.1)],[3,rz(1)],[4,ry(-1.9)]])qmix(o.tq,j*4,q,0,1)}      // a straight right, the other fist up
   }else if(air){
     sample(o,'jump',clamp(.62-vy*.03,.3,.95));
     for(const [j,r] of [[7,1.25],[8,-.35],[9,.1],[10,-.65],[11,-1.5],[12,-1.1]])qmix(o.tq,j*4,rx(r),0,.75);                    // leaping split, folded into a tuck while flipping
@@ -4146,6 +4292,8 @@ function animate(o,s,dt){
     sample(o,'jump',.72);a=-1.2;for(const [j,q] of [[0,rx(.1)],[3,rz(.12+sin(T*3)*.06)],[4,rz(.1)],[5,rz(-.12-sin(T*3)*.06)],[6,rz(-.1)],[7,rx(-.12)],[8,rx(-.15)],[10,rx(-.2)],[11,rx(-.1)]])qmix(o.tq,j*4,q,0,1)
   }else if(pose===9){                                // climbing: hand over hand
     o.ph+=dt*1.5;const w=sin(o.ph*6.283);sample(o,'jump',.6);for(const [j,q] of [[0,rx(0)],[3,rz(-.95+w*.4)],[4,rz(-.35)],[5,rz(.95+w*.4)],[6,rz(.35)],[7,rx(.95+w*.55)],[8,rx(-1.3)],[10,rx(.95-w*.55)],[11,rx(-1.3)]])qmix(o.tq,j*4,q,0,1)
+  }else if(pose===11){                               // swimming: a crawl when moving, treading water when not
+    const go=smooth(1,4,speed);o.ph+=dt*(.7+go*.7);const w=o.ph*6.283;sample(o,'jump',.6);a=-.15-1.1*go;for(const [j,q] of [[0,rx(0)],[3,rz(.35+sin(w)*(.25+go*.9))],[4,rz(.35)],[5,rz(-.35+sin(w)*(.25+go*.9))],[6,rz(-.35)],[7,rx(.15+sin(w*2)*.4)],[8,rx(-.35)],[10,rx(.15-sin(w*2)*.4)],[11,rx(-.35)]])qmix(o.tq,j*4,q,0,1)
   }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune)k*=.35
   }else if(pose===5){sample(o,'getup',0);a=-1.2}     // only seen when physics is off, or on the ghost
   else{
@@ -4156,7 +4304,7 @@ function animate(o,s,dt){
   o.tilt=(o.tilt??0)+((air?0:a)-(o.tilt??0))*k;o.roll=(o.roll??0)+((s.roll||0)-(o.roll??0))*k;o.lift+=(lift-o.lift)*k;
   o.step=(o.step||0);if(pose===0&&abs(s.y-(o.lastY??s.y))>.05&&abs(s.y-o.lastY)<.65)o.step+=o.lastY-s.y;o.lastY=s.y;o.step*=Math.exp(-dt*16);   // curbs are climbed, not teleported
   giveWay(o);solve(o,s.x,s.y+o.step,s.z,s.yaw,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
-  if(pose===0)plantFeet(o,s.y+o.step);if(pose===7)s.emote[2].hands?.(o,s.et);
+  if(pose===0||pose===10)plantFeet(o,s.y+o.step);if(pose===7)s.emote[2].hands?.(o,s.et);
   if(pose===2){                                      // slide IK: one leg stretched ahead, one folded under, a palm brushing the ground
     const f=[-sin(s.yaw),-cos(s.yaw)],r=[cos(s.yaw),-sin(s.yaw)],to=(a,b,c,F,R,h)=>reach(o,a,b,c,s.x+f[0]*F+r[0]*R,s.y+o.step+h,s.z+f[1]*F+r[1]*R,0,.2,0);
     to(7,8,9,.42,-.15,.15);to(10,11,12,-.05,.2,.15);to(5,6,-1,.12,.5,.07);
@@ -4349,7 +4497,7 @@ const flat=(o,rim='#5a3428',sss='#7a2f22')=>skin(mat('#fff',{flatShading:true,ro
 /* ---------- Wardrobe: looks only. Nothing here touches speed, jumps or collisions ----------
    A piece is built from nodes: {at: pivot, parts: [[geometry, role]], kids, sway, act}, drawn in the figure's rest pose.
    Roles: A the piece's own colour, B its trim, '#hex' a fixed colour, '*#hex' a glowing one */
-const PALETTE={cream:['Cream','#F2D6B9'],plum:['Dark plum','#49353E'],sky:['Sky blue','#A9C9E9','stars:4'],sage:['Sage green','#91B99A','stars:8'],gold:['Golden orange','#F5A64C','stars:14'],coral:['Coral red','#E85B3F','stars:20']};
+const PALETTE={cream:['Cream','#F2D6B9'],plum:['Dark plum','#49353E'],sky:['Sky blue','#A9C9E9','stars:4'],sage:['Sage green','#91B99A','stars:8'],gold:['Golden orange','#F5A64C','stars:14'],coral:['Coral red','#E85B3F','stars:20'],dusk:['Dusk violet','#8C7AA9','lights:6'],mint:['Sea mint','#7FC6B5','chests:2']};
 const HOODS=new Set(['hood','fox','rabbit','cat','bird','stargazer','floppy','glowhood']);
 const cone=(r0,r1,h,x,y,z,n=8)=>new THREE.CylinderGeometry(r1,r0,h,n).translate(x,y+h/2,z), shift_=(g,x,y,z)=>g.translate(x,y,z), tip=(g,x=0,y=0,z=0)=>g.rotateX(x).rotateY(y).rotateZ(z), torus=(r,t,x,y,z,n=14)=>new THREE.TorusGeometry(r,t,5,n).translate(x,y,z);
 const cutout=(l,d)=>new THREE.ExtrudeGeometry(new THREE.Shape(l.map(([x,y])=>new THREE.Vector2(x,y))),{depth:d,bevelEnabled:false}).translate(0,0,-d/2);
@@ -4516,6 +4664,9 @@ const STYLES={
   paper:['Paper scraps','region:alley:1',{c:['#fff3df','#f2d6b9'].map(h=>glowOf(h,.95)),k:[7],s:1.6,g:1.4}],
   confetti:['Confetti','wins:1',{c:['#e85b3f','#f5a64c','#2fc794','#5aa6f8'].map(h=>glowOf(h,1.1)),k:[5],s:1.1,g:7}],
   wind:['Wind','records:2',{c:[[1.3,1.5,1.6],[.9,1.2,1.4]],k:[8],s:2.6,g:0}],
+  embers:['Drifting embers','embers:40',{c:[glowOf('#ffb14a',2.4),glowOf('#ff6a3a',2)],k:[0],s:1,g:-1.4}],
+  glow:['Little lights','lights:16',{c:[glowOf('#fff0b0',1.9),glowOf('#ffd08a',1.8)],k:[1,0],s:1.1,g:-.4}],
+  fireflies:['Fireflies','finds:2',{c:[glowOf('#c8ff8a',1.8),glowOf('#8dffcf',1.5)],k:[0],s:.9,g:-.6}],
   after:['Blue afterimages','chal:plat',{c:[glowOf('#5aa6f8',2),glowOf('#bff3ff',2)],k:[0,1],s:2.1,g:-.5}],
 };
 for(const k of ['dash','jump','land','wall','check'])SLOTS[k][2]=STYLES;
@@ -4528,31 +4679,38 @@ const DEFAULT=Object.fromEntries(Object.entries(SLOTS).map(([k,s])=>[k,s[3]]));
 const CHAL={plat:'Use your ghost, or a platform made from it, as a foothold three times in one run',air:'Cross the middle of a street section without touching the street',deck:'Bounce off your ghost onto the ice-blue deck above an intersection',beat:'Beat your best run by 2 seconds or more',clean:'Finish without bumping into anyone'};
 const AREAS={deck:'the ice-blue deck',back:'the end of the street behind the start',gate:'the passage your ghost opens'}, SECRETS={awn:'three awnings in a row',boom:'a pile-up seen from close by',roof:'an emote on a rooftop'};
 const HOW={levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,wins:n=>n>1?`Win ${n} online races`:'Win an online race',golds:n=>`Earn a gold medal on ${n} online courses`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
+  lights:n=>`Find ${n} small lights in the world`,embers:n=>`Gather ${n} embers in the world`,chests:n=>n>1?`Open ${n} chests in the world`:'Open a chest in the world',finds:n=>`Find ${n} secret places in the world`,
   region:(k,n)=>`Finish ${n>1?n+' cities':'a city'} with a ${CHUNKS[k].name.toLowerCase()} section`,chal:k=>CHAL[k]};
 /* What an item needs, and whether a record of progress is enough for it. The server cuts everything from PALETTE to here out of the page: there is one list */
 function needOf(slot,id){const it=SLOTS[slot][2][id];return slot==='main'||slot==='accent'?it[2]:slot==='sig'?'':it[1]}
-function count(need,won=wardrobe.won){const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
-  return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds'].includes(k)?[won[k],+a]:[won[k].length,+a]}
+function count(need,won=mine()){const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
+  return k==='region'?[won.regions[a],+b]:k==='chal'?[+won.chal.includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds','embers'].includes(k)?[won[k],+a]:[won[k].length,+a]}
 function meets(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
 /* ---------- End of the catalogue ---------- */
 const AS=(new URLSearchParams(location.search).get('as')||'').replace(/\W/g,'').slice(0,8), KEY_='ghost-route-online'+(AS&&':'+AS), NAME_='ghost-route-name'+(AS&&':'+AS), CLOSET='ghost-route-wardrobe'+(AS&&':'+AS), ONLINE=document.documentElement.hasAttribute('data-online');      // ?as=2 is a second player in the same browser, for testing
-let proven=null;                                     // online: what the server has seen you earn, which is all that others get to see. What you earn alone counts on this screen only
-function have(need,won){return won?meets(need,won):meets(need,wardrobe.won)||!!proven&&meets(need,proven)}
-const wardrobe=(()=>{                                // read back with care: anything unknown falls back to the default
+let proven=null;                                     // what the server has seen you earn: your multiplayer save. What you earn alone is wardrobe.won, in this browser. Neither ever touches the other
+let multi=false;                                     // which of the two is in use, with its own three outfits. The other one's wait in wardrobe.away
+const names_=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[], num_=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
+function record_(won={}){                            // read back with care: anything unknown is dropped
+  const sky={},regions={};for(const [k,v] of Object.entries(won.sky||{}))if(num_(v))sky[k]=num_(v);for(const k in CHUNKS)regions[k]=num_(won.regions?.[k]);
+  return {levels:names_(won.levels),records:num_(won.records),wins:num_(won.wins),golds:num_(won.golds),sky,areas:names_(won.areas,AREAS),secrets:names_(won.secrets,SECRETS),chal:names_(won.chal,CHAL),regions,lights:names_(won.lights),chests:names_(won.chests),finds:names_(won.finds),embers:num_(won.embers)}}
+const NONE=record_(), mine=()=>multi?proven||NONE:wardrobe.won;
+function have(need,won){return meets(need,won||mine())}
+const wardrobe=(()=>{
   let old={};try{old=JSON.parse(localStorage.getItem(CLOSET))||{}}catch{}
-  const won=old.won||{},num=v=>Number.isFinite(v)&&v>0?Math.floor(v):0,names=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[];
-  const sky={};for(const [k,v] of Object.entries(won.sky||{}))if(num(v))sky[k]=num(v);
-  const regions={};for(const k in CHUNKS)regions[k]=num(won.regions?.[k]);
-  const W={at:clamp(num(old.at),0,2),dirty:old.fits&&old.dirty===undefined?1:num(old.dirty),won:{levels:names(won.levels),records:num(won.records),wins:num(won.wins),golds:num(won.golds),sky,areas:names(won.areas,AREAS),secrets:names(won.secrets,SECRETS),chal:names(won.chal,CHAL),regions},fits:[]};
-  for(let i=0;i<3;i++){const f=old.fits?.[i],wear={...DEFAULT};for(const k in SLOTS){const v=f?.wear?.[k];if(typeof v==='string'&&Object.hasOwn(SLOTS[k][2],v)&&(ONLINE||have(needOf(k,v),W.won)))wear[k]=v}W.fits.push({name:typeof f?.name==='string'&&f.name.trim()?f.name.slice(0,20):'Outfit '+(i+1),wear})}
-  return W;
-})();
+  const won=record_(old.won||{}),read=(q,ok)=>({at:clamp(num_(q?.at),0,2),fits:[0,1,2].map(i=>{const f=q?.fits?.[i],wear={...DEFAULT};for(const k in SLOTS){const v=f?.wear?.[k];if(typeof v==='string'&&Object.hasOwn(SLOTS[k][2],v)&&ok(needOf(k,v)))wear[k]=v}return {name:typeof f?.name==='string'&&f.name.trim()?f.name.slice(0,20):'Outfit '+(i+1),wear}})});
+  return {...read(old,n=>meets(n,won)),won,dirty:old.fits&&old.dirty===undefined?1:num_(old.dirty),away:read(old.online||old,()=>true)};      // before there were two, one closet served both: each starts with a copy
+})(), netCloset=()=>multi?wardrobe:wardrobe.away;
+function useSave(on){if(multi===on)return;multi=on;const {at,fits}=wardrobe;Object.assign(wardrobe,wardrobe.away);wardrobe.away={at,fits};stage.trying=null;redress()}
+function onlyOwned(){                                // the multiplayer outfits hold only what was earned in multiplayer
+  for(const f of netCloset().fits)for(const k in f.wear)if(!meets(needOf(k,f.wear[k]),proven||NONE))f.wear[k]=DEFAULT[k]}
 function howTo(need,won){const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'?HOW.chal(a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
 const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1],won)).map(e=>e[0])];
-const writeWardrobe=()=>{try{localStorage.setItem(CLOSET,JSON.stringify(wardrobe))}catch{}}, keepWardrobe=()=>{wardrobe.dirty++;writeWardrobe();saveSoon()};      // dirty: changes the server has not confirmed yet
+const writeWardrobe=()=>{const one=q=>({at:q.at,fits:q.fits});try{localStorage.setItem(CLOSET,JSON.stringify({...one(multi?wardrobe.away:wardrobe),won:wardrobe.won,dirty:wardrobe.dirty,online:one(netCloset())}))}catch{}},
+  keepWardrobe=()=>{if(multi){wardrobe.dirty++;saveSoon()}writeWardrobe()};      // dirty: multiplayer changes the server has not confirmed yet
 let fresh=[];                                        // what has been unlocked since the last finish
 function earn(change){                               // change(won) edits the record; whatever that unlocks is announced
-  const had=allOpen();change(wardrobe.won);keepWardrobe();announce(had,allOpen());
+  const had=allOpen();change(wardrobe.won);writeWardrobe();announce(had,allOpen());
 }
 function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:''),1600)}}
 const mark=(list,k)=>{if(!wardrobe.won[list].includes(k))earn(w=>w[list].push(k))};
@@ -4801,9 +4959,17 @@ const SOUND={                                        // k = strength, r = small 
   check:(k,r)=>{tone('triangle',587,590,.14,.22);tone('triangle',880,884,.22,.22,.09)},
   star:(k,r)=>{tone('sine',988*r,1000*r,.12,.3);tone('sine',1319*r,1330*r,.3,.3,.08)},
   finish:()=>{for(const f of [587,740,880,1175])tone('triangle',f,f,1.3,.1,.5);tone('sine',147,73,.5,.4,.5);hiss(900,3200,1.6,.3)},
+  punch:(k,r)=>{hiss(500*r,2400,.12,.55);tone('triangle',190*r,90,.09,.2)},
+  smack:(k,r)=>{tone('sine',190*r,55,.14,.3+k*.3);tone('square',320*r,110,.05,.16);hiss(1500,300,.1,.4+k*.3)},
+  hurt:(k,r)=>{tone('sawtooth',240*r,90,.22,.22);tone('sine',120*r,48,.25,.5);hiss(700,160,.2,.4)},
+  heal:(k,r)=>{tone('sine',523*r,526*r,.16,.24);tone('sine',784*r,788*r,.26,.22,.08)},
+  ember:(k,r)=>{tone('triangle',1175*r,1480*r,.09,.16);tone('sine',2350*r,2360*r,.12,.07,.03)},
+  splash:(k,r)=>{hiss(2600,350,.45,.8);tone('sine',160*r,60,.2,.25)},
+  chest:(k,r)=>{tone('triangle',110*r,170*r,.2,.3);for(const [i,f] of [587,740,880,1175].entries())tone('triangle',f,f*1.002,.4,.16,.15+i*.08)},
+  bell:(k,r)=>{for(const [f,v] of [[392,.34],[787,.2],[1180,.12],[1660,.08]])tone('sine',f*r,f*r*.997,1.6,v)},
   step:(k,r)=>{const [a,b,d,v,f,w]=STEPS[underfoot()];hiss(a*r,b,d,v);tone('sine',f*r,f*.6,.05,w);if(rain&&p.y<1)hiss(3600,1700,.07,.08)},
 };
-const FX={check:[24,[2.2,1.4,.4],4,4,.7],bump:[14,[.9,.85,.75],3,3,.4],jump:[14,DUST,3.5,1.5,.5],slidejump:[26,DUST,5,2.5,.6],walljump:[20,SPARK,4,3,.45],bounce:[40,ICE,7,3,.7],dash:[26,ICE,1.8,1.5,.5],dive:[16,ICE,2,3,.4]};
+const FX={splash:[34,ICE,4,4.5,.6],check:[24,[2.2,1.4,.4],4,4,.7],bump:[14,[.9,.85,.75],3,3,.4],jump:[14,DUST,3.5,1.5,.5],slidejump:[26,DUST,5,2.5,.6],walljump:[20,SPARK,4,3,.45],bounce:[40,ICE,7,3,.7],dash:[26,ICE,1.8,1.5,.5],dive:[16,ICE,2,3,.4]};
 const PICKED={dash:'dash',dive:'dash',jump:'jump',slidejump:'jump',walljump:'wall',land:'land',check:'check'};
 function burst(name,k,x,y,z,vx,vz,w=me.wear){                  // the particles of one event
   const st=STYLES[w[PICKED[name]]]?.[2];
@@ -4994,13 +5160,13 @@ const ACT={Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'slide',KeyQ:'gh
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
   if(e.target.id==='say')return;                      // typing a message
-  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden)play(true);return}
+  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden&&!$('resume').hidden&&!net)play(true);return}
   if(ACT[e.code]){e.preventDefault();press(ACT[e.code],true)}
   else if(/^(Digit|Key)/.test(e.code)&&EMOTE_KEYS.includes(e.code.at(-1))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote(EMOTE_KEYS.indexOf(e.code.at(-1)));
   else if(e.repeat||e.ctrlKey||e.metaKey)return;
   else if(e.code==='KeyR'){if(!net)start(true)}
   else if(e.code==='KeyF')interact();
-  else if(e.code==='Enter'&&net){e.preventDefault();openSay()}
+  else if(e.code==='Enter'&&net&&!net.solo){e.preventDefault();openSay()}
   else if(e.code==='KeyM'){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')}
   else if(e.code==='Escape')pause();
 });
@@ -5033,11 +5199,8 @@ function wear(patch){                                // put pieces on, or only s
   if(patch.finish)stage.act='emote:'+patch.finish;else if(Object.keys(patch).length===1&&shows)stage.act=shows;else if(stage.act.startsWith('emote:'))stage.act='stand';
   redress();if(slot==='check')burst('check',1,p.x,p.y,p.z,0,0);
   const note=shut?Object.entries(patch).filter(([s,id])=>!have(needOf(s,id))).map(([s,id])=>`${SLOTS[s][2][id][0]}: ${howTo(needOf(s,id))}.`).join(' '):'';
-  $('lock').textContent=note?'Preview only. '+note:onlyMine();fill();
+  $('lock').textContent=note&&'Preview only. '+note;fill();
 }
-function onlyMine(){                                 // worn, but earned alone: say what others see and how to change that
-  if(!proven)return '';const l=Object.entries(fit().wear).filter(([s,id])=>!meets(needOf(s,id),proven));if(!l.length)return '';
-  const [s,id]=l[0];return `Earned alone, so others online do not see ${l.map(([s,id])=>SLOTS[s][2][id][0]).slice(0,3).join(', ')}${l.length>3?' and more':''} yet. For ${SLOTS[s][2][id][0]}, online: ${howTo(needOf(s,id),proven)}.`}
 const button=(text,on,shut,click)=>{const b=document.createElement('button');b.textContent=text;b.className='item'+(shut?' shut':'');b.setAttribute('aria-pressed',!!on);if(shut){b.title=howTo(shut);b.setAttribute('aria-label',`${text}, locked. ${howTo(shut)}`)}b.onclick=click;return b};
 function fill(){                                     // the panel for the open tab. Focus stays on the button that was pressed
   const box=$('items'),keep=[...document.querySelectorAll('#wardrobe button')].indexOf(document.activeElement),w={...fit().wear,...stage.trying};box.replaceChildren();
@@ -5055,11 +5218,11 @@ function fill(){                                     // the panel for the open t
   if(keep>=0)document.querySelectorAll('#wardrobe button')[keep]?.focus({preventScroll:true});
 }
 function openCloset(on){                             // called whenever a menu page is shown
-  if(on===stage.on)return;stage.on=on;podium.visible=on;stage.trying=null;stage.ghost=false;stage.act='stand';stage.t=0;$('lock').textContent=onlyMine();redress();if(on)fill();
+  if(on===stage.on)return;stage.on=on;podium.visible=on;stage.trying=null;stage.ghost=false;stage.act='stand';stage.t=0;$('lock').textContent='';redress();if(on)fill();
 }
-$('tabs').append(...TABS.map((t,i)=>{const b=button(t,!i,'',()=>{stage.tab=i;if(stage.trying||stage.ghost||stage.act.startsWith('emote:')){stage.trying=null;stage.ghost=false;stage.act='stand';$('lock').textContent=onlyMine();redress()}fill();$('items').scrollTop=0});return b}));
+$('tabs').append(...TABS.map((t,i)=>{const b=button(t,!i,'',()=>{stage.tab=i;if(stage.trying||stage.ghost||stage.act.startsWith('emote:')){stage.trying=null;stage.ghost=false;stage.act='stand';$('lock').textContent='';redress()}fill();$('items').scrollTop=0});return b}));
 $('acts').prepend(...ACTS.map(([a,t])=>button(t,a==='stand','',()=>{stage.act=a;stage.t=0;stage.ghost=false;fill()})));
-$('fits').append(...[0,1,2].map(i=>button('',false,'',()=>{wardrobe.at=i;keepWardrobe();stage.trying=null;$('lock').textContent=onlyMine();redress();fill()})));
+$('fits').append(...[0,1,2].map(i=>button('',false,'',()=>{wardrobe.at=i;keepWardrobe();stage.trying=null;$('lock').textContent='';redress();fill()})));
 $('fitName').oninput=()=>{fit().name=$('fitName').value.trim().slice(0,20)||'Outfit '+(wardrobe.at+1);keepWardrobe();$('fits').children[wardrobe.at].textContent=fit().name};
 $('turnL').onclick=()=>{stage.spin=false;stage.yaw-=.5};$('turnR').onclick=()=>{stage.spin=false;stage.yaw+=.5};
 $('menu').addEventListener('pointerdown',e=>{if(stage.on&&e.target===$('menu')){stage.drag=e.clientX;stage.spin=false;$('menu').setPointerCapture(e.pointerId)}});
@@ -5079,18 +5242,21 @@ function trailing(name,x,y,z,vx,vz,dt,o=me){          // a steady stream of the 
   const st=STYLES[o.wear[name]][2];if(!st)return false;if((o.mist=(o.mist||0)-dt)<0){o.mist=.018;puff(x,y,z,2,st,1.1,.8,.75,vx,vz)}return true;
 }
 function doEmote(i){
-  const [id,e]=Object.entries(EMOTES)[i],won=net?proven:undefined;if(!have(e[1],won)&&!(id==='sit'&&byFire())){toast((net?'Locked online: ':'Locked: ')+howTo(e[1],won));return}
+  const [id,e]=Object.entries(EMOTES)[i];if(!have(e[1])&&!(id==='sit'&&byFire())){toast('Locked: '+howTo(e[1]));return}
   if(!p.ground||p.slide||p.down>0||hypot(p.vx,p.vz)>1.5){toast('Stand still to do that');return}
-  emote=id;emoteT=0;if(net)send_({k:'emote',id});if(!net&&p.y>ROOF-1)mark('secrets','roof');
+  emote=id;emoteT=0;if(net&&!net.solo)send_({k:'emote',id});if(!net&&p.y>ROOF-1)mark('secrets','roof');
 }
 function menu(title,msg,btn,home=false){
   playing=false;for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];
-  $('title').textContent=title;$('msg').textContent=msg;$('play').textContent=btn;$('menu').hidden=false;$('main').className=home?'home':'';$('quit').hidden=home;describe();show('main');
+  $('title').textContent=title;$('msg').textContent=msg;$('resume').textContent=btn;$('menu').hidden=false;$('main').className=home?'home':'';for(const k of ['resume','toWardrobe','quit'])$(k).hidden=home;for(const k of ['toSolo','toOnline'])$(k).hidden=!home;show('main');
   document.exitPointerLock?.();
 }
-function show(id){for(const k of ['main','settings','controls','wardrobe','online'])$(k).hidden=k!==id;$('cityset').hidden=!!net;$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;$(id==='main'?'play':id+'Top').focus({preventScroll:id!=='main'})}
-const home=msg=>menu('Ghost Route',msg||'Race the ghost of your best run through a city that never looks the same twice.','Play',true);
-function pause(){if(net)return onlinePause();if(party)return endParty();menu('Paused','Your run is waiting.','Resume')}
+let base='main';                                     // where Done leads back to
+function show(id){
+  for(const k of ['main','solo','settings','controls','wardrobe','online'])$(k).hidden=k!==id;if(['main','solo','online'].includes(id)){base=id;useSave(id==='online')}
+  if(id==='solo')describe();$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;(id==='main'?[...$('main').querySelectorAll('button')].find(b=>!b.hidden):$(id+'Top')).focus({preventScroll:id!=='main'})}
+const home=msg=>menu('Maworld',msg||'Explore the floating islands and play their minigames, alone or together.','',true);
+function pause(){if(net&&!net.solo)return onlinePause();if(party)return endParty();if(net){keepSolo();return menu('Paused',ISLANDS[island].name+' is waiting. Your place is saved.','Back to the island')}menu('Paused','Your run is waiting.','Resume')}
 function finish(){if(net)return;
   const t=tick*DT,old=save.best,best=old===null||t<old;
   if(best)save.best=t;
@@ -5139,7 +5305,7 @@ let warm=null, loading=false;
 async function play(restart,go=start){
   if(loading)return;
   if(warm===chunks)return go(restart);
-  loading=true;audio();$('menu').inert=true;$('load').hidden=false;$('skip').hidden=true;$('loadCity').textContent='City '+seed;
+  loading=true;audio();$('menu').inert=true;$('load').hidden=false;$('skip').hidden=true;$('loadName').textContent=island?'Maworld':'Ghost Route';$('loadCity').textContent=island?ISLANDS[island].name:'City '+seed;
   let skipped=false,skip;const out=new Promise(done=>skip=()=>{skipped=true;done()}),late=setTimeout(()=>{$('skip').hidden=false;$('skip').focus()},5000);$('skip').onclick=skip;
   const say=(name,k)=>{$('loadStep').textContent=name;$('loadBar').value=k},nextFrame=()=>new Promise(f=>setTimeout(f,30));     // a timer, not a frame: it also runs in a hidden tab
   const from=d=>{const C=chunks.findLast(C=>d>=C.d0)||chunks[0],keep=p;p={...p,z:-d,oz:-d};cam.position.set(0,(C.from||0)+3,-d);cam.rotation.set(-.05,0,0,'YXZ');render(performance.now());p=keep};
@@ -5149,19 +5315,23 @@ async function play(restart,go=start){
     if(!skipped)try{await Promise.race([jobs[i][1](),out])}catch(e){console.warn('Loading step failed:',jobs[i][0],e)}}   // whatever failed or was skipped loads when it is first seen
   clearTimeout(late);say('Ready',1);warm=chunks;loading=false;$('menu').inert=false;loaded();go(restart);
 }
-$('play').onclick=()=>finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
-$('quit').onclick=()=>{const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Ghost Route',go):go()};
-$('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>back_();
-const back_=()=>{if(!net)return show('main');show('online');drawPage()};
-const describe=()=>{$('seed').value=seed;$('level').value=level;$('route').textContent=(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
-  $('city').textContent=`City ${seed}, ${$('level').selectedOptions[0].text.toLowerCase()}, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`;$('clear').hidden=!save.runs.length};
+$('resume').onclick=()=>net?backToRace():finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
+$('play').onclick=()=>island?leaveIsland(()=>play(false)):play(false);
+$('quit').onclick=()=>{if(island)return leaveIsland();const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Maworld',go):go()};
+$('toSolo').onclick=()=>show('solo');$('soloWorld').onclick=()=>net?backToRace():enterSolo();$('soloBack').onclick=()=>show('main');
+$('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=$('soloWear').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>back_();
+const back_=()=>{show(base);if(base==='online')drawPage()};
+const describe=()=>{
+  const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
+  $('city').textContent=`City ${s}, ${$('level').selectedOptions[0].text.toLowerCase()}`+(island?'.':`, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`);$('clear').hidden=!!island||!save.runs.length;
+  $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
-  s=clamp(Math.round(+s)||1,1,999999);$('route').textContent='Building the city';$('play').disabled=true;
-  setTimeout(()=>{loadCity(s,l);yaw=pitch=0;$('play').disabled=false;const at=document.activeElement,open=!$('settings').hidden;home();if(open){show('settings');at?.focus()}},30);
+  s=clamp(Math.round(+s)||1,1,999999);if(island){lastCity=[s,l];return describe()}$('route').textContent='Building the city';$('play').disabled=true;
+  setTimeout(()=>{loadCity(s,l);yaw=pitch=0;$('play').disabled=false;const at=document.activeElement,open=!$('solo').hidden;home();if(open){show('solo');at?.focus()}},30);
 }
 $('new').onclick=()=>visit(1+Math.random()*999998,level);
 $('seed').onchange=()=>visit($('seed').value,level);$('level').onchange=()=>visit(seed,$('level').value);
-$('clear').onclick=()=>{save.runs=[];save.best=null;store.set(cityKey(),{best:save.best,runs:[...save.runs]});newRun();home('Best run and its ghost deleted. This city is empty again.')};
+$('clear').onclick=()=>{save.runs=[];save.best=null;store.set(cityKey(),{best:save.best,runs:[...save.runs]});newRun();describe()};
 $('sliders').innerHTML=SLIDERS.map(([k,name,a,b,,unit])=>`<label for="s_${k}">${name}</label><input id="s_${k}" type="range" min="${a}" max="${b}" step="${k==='fov'?1:5}"><output id="o_${k}" for="s_${k}">${unit}</output>`).join('');
 for(const [k,,,,,unit] of SLIDERS){const e=$('s_'+k),tell=()=>{$('o_'+k).textContent=e.value+unit};e.value=set[k];tell();
   e.oninput=()=>{set[k]=+e.value;tell();setVolumes();keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}};
@@ -5402,7 +5572,7 @@ const under=decalMesh(new THREE.MeshBasicMaterial(),1);
 const TILT=.14;let stroll=0,scuff=0,lastStep=0,zoom=0,lines=0;
 let snore=0;
 function draw(dt,now=performance.now()){
-  const fin=!!party,racing=(playing||!!net&&!stage.on)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
+  const fin=!!party,racing=(playing||!!net&&!net.solo&&!stage.on)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
   const dressing=stage.on,posing=!racing&&(!moved||finished||dressing||fin), k=racing||net?acc/DT:1, mv=racing||posing?dt:0, tp=hypot(p.x-p.ox,p.y-p.oy,p.z-p.oz)>2, L=(a,b)=>tp?b:a+(b-a)*k;
   const x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2],sp=posing&&!fin?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
   // lean toward the wall while wall running, seen from the runner's own facing
@@ -5466,7 +5636,7 @@ function draw(dt,now=performance.now()){
   dots[0].style.left=pct(p.z);
   render(now);
 }
-{ const [l,n]=(Object.keys(store.all).at(-1)||'busy:7').split(':');loadCity(clamp(+n|0,1,999999),LEVELS[l]?l:'busy');home();$('play').disabled=false }   // back to the last city raced
+{ const [l,n]=(Object.keys(store.all).at(-1)||'busy:7').split(':');loadCity(clamp(+n|0,1,999999),LEVELS[l]?l:'busy');home();$('play').disabled=$('toSolo').disabled=false }   // back to the last city raced
 /* ---------- Online play: the page's side ----------
    The server decides; makeLink() (above, shared with the server) predicts and smooths. This part is menus, the race display, and drawing the others */
 const MODENAME={race:'Live race',hunt:'Ghost hunt',ghost:'Ghost race'}, MEDAL=['Bronze','Silver','Gold','Platinum','Secret'];
@@ -5478,11 +5648,11 @@ const lookFrom=w=>{const o={...DEFAULT};for(const k in SLOTS)if(typeof w?.[k]===
 function connect(){
   let key;try{key=localStorage.getItem(KEY_)}catch{}
   const ws=on_.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  ws.onopen=()=>{on_.tries=0;send_({k:'hello',key,name:myName(),wear:fit().wear})};
+  ws.onopen=()=>{on_.tries=0;send_({k:'hello',key,name:myName(),wear:lookFrom(netCloset().fits[netCloset().at].wear)})};
   on_.heard=performance.now();ws.onmessage=e=>{on_.heard=performance.now();const m=JSON.parse(e.data);if(on_.held&&m.k!=='pong')return on_.held.push(m);
     if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,partyLasts()-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
-  ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){stayHome(false);leaveRace();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
-    if(net){on_.link.on=false;toast('Connection lost')}if(e.code===4005){const t=new Date(+e.reason);stayHome(false);leaveRace();say_(`You cannot play online until ${isNaN(t)?'further notice':t.toLocaleString()}, because of reports from other players.`);$('toWorld').disabled=true;drawPage();return}const wait=e.code===4004?6e4:e.code===4003?15e3:min(1e4,500*2**on_.tries++);setTimeout(connect,wait*(.7+Math.random()*.6));       // spread out, so a restarted server is not met by everybody at once
+  ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){stayHome(false);offline();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
+    if(net&&!net.solo){on_.link.on=false;toast('Connection lost')}if(e.code===4005){const t=new Date(+e.reason);stayHome(false);offline();say_(`You cannot play online until ${isNaN(t)?'further notice':t.toLocaleString()}, because of reports from other players.`);drawPage();return}const wait=e.code===4004?6e4:e.code===4003?15e3:min(1e4,500*2**on_.tries++);setTimeout(connect,wait*(.7+Math.random()*.6));       // spread out, so a restarted server is not met by everybody at once
     say_(e.code===4003?'The server is full. Trying again shortly.':e.code===4004?'Too many new players from your network. Trying again in a minute.':on_.bye?'The server is restarting. This page reconnects by itself.':'Not connected. Trying again.');on_.bye=false;drawPage()};
 }
 const hear=m=>HEAR[m.k]?.(m);
@@ -5490,17 +5660,17 @@ function release(){clearTimeout(on_.heldT);if(!on_.held||on_.closing)return;on_.
 function flush(){clearTimeout(on_.heldT);const l=on_.held||[];on_.held=null;on_.closing=false;l.forEach(hear)}      // what the server said meanwhile, in order
 const HEAR={
   welcome(m){if(on_.v&&on_.v!==m.v)return location.reload();on_.v=m.v;                          // the site was updated while this page was open
-    try{localStorage.setItem(KEY_,m.key)}catch{}on_.courses=m.courses;on_.link=makeLink(send_);for(let i=0;i<6;i++)setTimeout(on_.link.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(()=>{const now=performance.now(),quiet_=now-on_.heard>12e3&&now-(on_.beat||0)<3e3;on_.beat=now;if(quiet_){const w=on_.ws;w.onmessage=null;const f=w.onclose;w.onclose=null;w.close();clearInterval(on_.pinger);f({code:0})}else on_.link.ping()},1000);      // a dead line often never says so: 12 s of silence is enough
-    send_({k:'blocked'});say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=$('toWorld').disabled=false;try{if(sessionStorage.getItem(HOME_KEY))on_.back=true}catch{}},
-  you(m){on_.you=m;if(on_.back){on_.back=false;if(m.named&&!on_.after&&!loading)setTimeout(()=>{if(!net&&!loading)goHome()},300)}try{localStorage.setItem(NAME_,m.name)}catch{}drawPage()},
-  pong:m=>on_.link.pong(m),
+    try{localStorage.setItem(KEY_,m.key)}catch{}on_.courses=m.courses;on_.wire=makeLink(send_);if(!net?.solo){offline();on_.link=on_.wire}for(let i=0;i<6;i++)setTimeout(on_.wire.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(()=>{const now=performance.now(),quiet_=now-on_.heard>12e3&&now-(on_.beat||0)<3e3;on_.beat=now;if(quiet_){const w=on_.ws;w.onmessage=null;const f=w.onclose;w.onclose=null;w.close();clearInterval(on_.pinger);f({code:0})}else on_.wire.ping()},1000);      // a dead line often never says so: 12 s of silence is enough
+    send_({k:'blocked'});say_('');on_.room=null;try{if(sessionStorage.getItem(HOME_KEY))on_.back=true}catch{}},
+  you(m){on_.you=m;if(on_.back){on_.back=false;if(m.named&&!on_.after&&!loading)setTimeout(()=>{if(!net&&!loading&&!on_.solo)goHome()},300)}try{localStorage.setItem(NAME_,m.name)}catch{}drawPage()},
+  pong:m=>on_.wire.pong(m),
   no(m){say_(m.why);if(!$('load').hidden||!net)toast(m.why);drawPage()}, ok:m=>say_(m.text),
   queue(m){on_.wait=m;on_.room=null;drawPage()}, left(){on_.room=on_.wait=null;drawPage()},
   room(m){say_('');on_.wait=null;on_.room=m;drawPage()},
   load:m=>enterCourse(m),
   race:m=>beginRace(m),
-  s:m=>{if(on_.link.on)on_.link.snap(m)},
-  hit:m=>{if(on_.link.on)on_.link.hit(m.h)},
+  s:m=>{if(on_.wire.on)on_.wire.snap(m)},
+  hit:m=>{if(on_.wire.on)on_.wire.hit(m.h)},
   ghost(m){if(!net)return;addGhost(m.g);uncork(m.g.by);const a=whereIs(m.g.by);if(a)on_.effects.push({is:'throw',t0:m.g.t0-BURST,from:[a.x,a.y+1.1,a.z],to:m.g.r});if(m.g.by===on_.race.id)fx('summon')},
   bottle(m){                                          // somebody caught a ghost: a bottle closes round the afterimage and draws it in
     if(!net)return;(on_.bottles.has(m.by)?on_.spares:on_.bottles).set(m.by,m);const a=whereIs(m.of);if(a)on_.effects.push({is:'catch',at:performance.now(),x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.pose,of:m.of,by:m.by});
@@ -5520,7 +5690,7 @@ const HEAR={
 const uncork=id=>{const s=on_.spares.get(id);on_.spares.delete(id);if(s)on_.bottles.set(id,s);else on_.bottles.delete(id)};
 const ordinal=n=>n+(['th','st','nd','rd'][n%100>10&&n%100<14?0:n%10]||'th'), nameOf=id=>on_.names.get(id)?.name||'Someone';
 function enterCourse(m){                              // build the course the server asked for, check that it is the same to the last box, then say we are ready
-  const c=on_.courses[m.course];on_.wait=null;on_.results=null;if(net)leaveRace();playing=false;on_.after=null;
+  if(on_.solo)return send_({k:'leave'});const c=on_.courses[m.course];on_.wait=null;on_.results=null;if(net)leaveRace();playing=false;on_.after=null;
   if(loading){on_.after=m;return}                     // still loading the last one: the newest request wins
   $('load').hidden=false;$('loadCity').textContent=c.name;$('loadStep').textContent='Building the city';$('loadBar').value=0;
   setTimeout(()=>{
@@ -5533,16 +5703,17 @@ function beginRace(m){
   if(loading||!on_.link||m.mode!=='world'&&cityKey().split(':')[1]!=on_.courses[m.course].seed)return;     // not built yet: the server sends this again when we say we are ready
   clearBodies();emote=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.spares.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
   on_.link.begin(m);m.bottles.forEach((b,i)=>(i?on_.spares:on_.bottles).set(m.id,{by:m.id,...b}));on_.watch=m.id?0:(m.players[0]?.id||0);on_.partied=false;on_.vel=new Map();if(on_.done.has(m.id)){on_.partied=true;NEXT(1)}yaw=pitch=0;on_.said=null;
-  openCloset(false);audio();$('menu').hidden=true;playing=true;last=performance.now();document.activeElement?.blur();grabMouse();
+  useSave(!net.solo);openCloset(false);audio();$('menu').hidden=true;playing=true;last=performance.now();document.activeElement?.blur();grabMouse();
   dots[1].hidden=true;
 }
 function leaveRace(){                                 // back to the solo game on the same course
-  if(!net)return;noParty();$('spect').hidden=true;on_.link.on=false;closeWorld();for(const id of [...crew.keys()])dropActor(id);$('tags').textContent='';$('racers').textContent='';$('count').textContent='';$('hud').classList.remove('world');$('hint').hidden=false;$('prompt').hidden=true;$('flask').hidden=true;huntPad.visible=false;for(const q of glassPool)q.visible=false;
+  if(!net)return;if(net.solo)keepSolo();noParty();$('spect').hidden=true;on_.link.on=false;on_.link=on_.wire;closeWorld();clearLife();for(const id of [...crew.keys()])dropActor(id);$('tags').textContent='';$('racers').textContent='';$('count').textContent='';$('hud').classList.remove('world');$('hint').hidden=false;$('prompt').hidden=true;$('flask').hidden=true;huntPad.visible=false;for(const q of glassPool)q.visible=false;
   document.querySelectorAll('#track .other').forEach(e=>e.remove());playing=false;document.exitPointerLock?.();newRun();yaw=pitch=0;
 }
 function onlinePause(){                               // the race does not wait: only the keys are let go
   closeSay();playing=false;for(const k in keys)keys[k]=false;for(const k in edge)delete edge[k];$('menu').hidden=false;on_.portal=false;on_.tab=net?.mode==='world'?'World':'Play';show('online');if(net?.mode==='world')send_({k:'friends'});drawPage();document.exitPointerLock?.();
 }
+const offline=()=>{if(net&&!net.solo)leaveRace()};
 function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?.blur();grabMouse()}
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
   let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k])b|=KEYBITS[k]}}for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
@@ -5602,7 +5773,7 @@ function drawOnline(mv){
     const t=(now-f.at)/1000,by=whereIs(f.by),id='c'+f.at;if(t>.75||!by){dropActor(id);return false}
     const o=actor(id,on_.names.get(f.of)?.wear||(f.of===on_.race.id?fit().wear:null),true),k=clamp((t-.3)/.4,0,1),x=f.x+(by.x-f.x)*k*k,y=f.y+(by.y+.4-f.y)*k*k,z=f.z+(by.z-f.z)*k*k,size=max(.02,1-k);drawActor(o,{...f,x,y,z},mv,size*.98);
     if(gl_<4){const q=glassPool[gl_++];q.visible=true;q.children[0].visible=false;q.rotation.set(0,t*2,0);q.scale.setScalar((.5+min(1,t*6)*6)*max(.15,size));q.position.set(x,y+.8-.9*max(.15,size),z)}if(Math.random()<.6)puff(x,y+.8,z,2,ICE,2,2,.4);return true});
-  if(net.mode==='world'){for(const [id,o] of crew)if(!on_.at?.has(id))hideActor(o);return hudWorld(now)}
+  if(net.mode==='world'){for(const [id,o] of crew)if(!on_.at?.has(id))hideActor(o);drawLife(mv,now);return hudWorld(now)}
   huntPad.visible=net.mode==='hunt';if(huntPad.visible)huntPad.position.set(0,PLAT.y1,-FINISH+6);
   hudOnline(now);
 }
@@ -5628,8 +5799,12 @@ let lastCity=null;                                   // the solo city to put bac
 function loadIsland(id){
   if(!island)lastCity=[seed,level];island=id;seed=0;level='sky';openCourse(regionCourse(id));streets=[];hints=[];skyStars=[];
   chunks=[{type:'start',d0:-WIDE,L:WIDE*2,s:1,h:0,from:0,to:0,boxes,movers,plates,walkers,roads:[],open:[],drive:[],plans:{street:[],high:[],cut:[]}}];
-  clearBodies();buildCity(11);populateTown(0);weather();if(phys){phys.free();phys=null;try{phys=startPhysics(Jolt)}catch{}}save.best=null;save.runs=[];arch.position.z=-FINISH;markPortals();newRun();
+  clearBodies();buildCity(11);populateTown(0);weather();if(phys){phys.free();phys=null;try{phys=startPhysics(Jolt)}catch{}}save.best=null;save.runs=[];arch.position.z=-FINISH;markPortals();markThings();newRun();
 }
+function toIsland(id,go,wrong){                      // build it unless it is still standing, then go. wrong() may call it off once it is built
+  if(island===id&&warm===chunks)return go();
+  $('load').hidden=false;$('loadName').textContent='Maworld';$('loadCity').textContent=ISLANDS[id].name;$('loadStep').textContent='Raising the islands';$('loadBar').value=0;
+  setTimeout(()=>{loadIsland(id);if(!wrong?.())play(true,go)},40)}
 /* Portals and shrines: a turning veil of light in each gate, a lantern on each shrine */
 const signs=new THREE.Group();scene.add(signs);
 const logsG=merge([0,1,2].map(i=>new THREE.CylinderGeometry(.13,.15,1.3,7).rotateZ(1.25).rotateY(i*2.1).translate(0,.2,0)));
@@ -5647,44 +5822,41 @@ function markPortals(){
 function drawSigns(now){
   for(const o of signs.children){if(o.tagged){const q=o.tagged.q;tag(o.tagged,q.name,q.x,q.y+5,q.z)}
     else if(o.fire){const h=o.position;if(!calm){o.fire.forEach((f,i)=>f.scale.set(f.s,f.s*(1+sin(now/90+i*2)*.14),f.s));if(Math.random()<.08&&hypot(h.x-p.x,h.z-p.z)<50)puff(h.x,h.y+1,h.z,1,SPARK,.6,2.2,.8)}}
-    else{const on=cp===o.shrine||on_.link.me?.cp===o.shrine;o.flame.material=on?litM:unlitM;o.flame.rotation.y=now/900;o.flame.position.y=calm?0:sin(now/700)*.06}}
+    else{const on=cp===o.shrine||on_.link?.me?.cp===o.shrine;o.flame.material=on?litM:unlitM;o.flame.rotation.y=now/900;o.flame.position.y=calm?0:sin(now/700)*.06}}
 }
 /* Going there and back */
 function goHome(){say_('');if(!on_.you?.named){on_.tab='World';show('online');drawPage();return}stayHome(true);send_({k:'world'})}
 function leaveIsland(then){                           // back to the title screen, with the solo city that was there before
-  stayHome(false);if(net)leaveRace();if(!island){then?.();return}
-  wipe('Ghost Route',()=>{const [s,l]=lastCity;island=null;signs.clear();loadCity(s,l);home();then?.()});
+  stayHome(false);if(net)leaveRace();on_.solo=false;if(!island){then?.();return}
+  wipe(then?'Ghost Route':'Maworld',()=>{const [s,l]=lastCity;island=null;markPortals();markThings();loadCity(s,l);home();then?.()});
 }
 Object.assign(HEAR,{
   world(m){                                           // the server has kept a place for us on this island: build it, then say so
-    on_.wait=on_.results=null;if(net)leaveRace();playing=false;on_.after=null;if(loading){on_.after=m;return}
+    if(on_.solo)return send_({k:'away'});on_.wait=on_.results=null;offline();playing=false;on_.after=null;if(loading){on_.after=m;return}
     const go=()=>{loaded();send_({k:'here'})};
-    if(island===m.region&&warm===chunks)return go();
-    $('load').hidden=false;$('loadCity').textContent=ISLANDS[m.region]?.name||'';$('loadStep').textContent='Raising the islands';$('loadBar').value=0;
-    setTimeout(()=>{if(!Object.hasOwn(ISLANDS,m.region))return location.reload();loadIsland(m.region);
-      if(courseSum()!==m.sum){$('load').hidden=true;send_({k:'away'});stayHome(false);show('online');say_('This browser builds the island slightly differently from the server, so it cannot join. Try Chrome or Edge.');return}
-      play(true,()=>on_.after?hear(on_.after):go());$('loadCity').textContent=ISLANDS[m.region].name},40)},
+    if(!Object.hasOwn(ISLANDS,m.region))return location.reload();
+    toIsland(m.region,()=>on_.after?hear(on_.after):go(),()=>{if(courseSum()===m.sum)return false;$('load').hidden=true;send_({k:'away'});stayHome(false);show('online');say_('This browser builds the island slightly differently from the server, so it cannot join. Try Chrome or Edge.');return true})},
   home(m){                                            // we are in
-    if(island!==m.region)return;beginRace(m);on_.arrived=performance.now();$('hud').classList.add('world');toast(ISLANDS[m.region].name,2200)},
-  w:m=>{if(on_.link.on&&inWorld())on_.link.snap(m)},
+    if(island!==m.region||on_.solo||loading||!on_.link)return;arrive(m)},
+  w:m=>{if(on_.wire.on&&inWorld())on_.wire.snap(m)},
   who(m){if(!inWorld())return;const was=on_.names.get(m.who.id);on_.names.set(m.who.id,m.who);if(was&&m.who.id!==on_.race.id)dropActor(m.who.id);drawPage()},
   portal(){if(!inWorld())return;onlinePause();on_.tab='Play';on_.portal=true;drawPage()},
-  lost(){if(net)leaveRace();setTimeout(goHome,1500)},
+  lost(){if(on_.solo)return;offline();setTimeout(goHome,1500)},
   away(){}, bye(){on_.bye=true;toast('The server is restarting. You will be back in a moment.',6000);say_('The server is restarting. This page reconnects by itself.')},
   greeted(m){toast(`${m.name} waves at you`,2200);on_.waved=m.pid},
-  named(m){on_.naming=false;if(m.ok){say_('');if(on_.wantIn){on_.wantIn=false;goHome()}}else say_(m.why)},
+  named(m){on_.naming=false;say_(m.ok?'':m.why)},
   party(m){const had=party_.list;Object.assign(party_,m);const n=m.list.length;if(n>had.length)toast(had.length?'Somebody joined your party':'You are in a party',1800);else if(!n&&had.length)toast('You are no longer in a party',1800);drawPage()},
   invited(m){const i=asks.findIndex(q=>q.pid===m.pid);if(i>=0)asks.splice(i,1);asks.push({...m,at:performance.now()});if(!inWorld()||!$('menu').hidden)toast(`${m.name} invites you to a party`,3000);drawPage()},
 });
 /* What the server keeps for you: outfits, settings and everything you have earned */
 function saveSoon(){if(!ONLINE)return;clearTimeout(on_.saveT);on_.saveT=setTimeout(sendSaves,600)}
-const sendSaves=()=>{if(proven)send_({k:'save',n:wardrobe.dirty,at:wardrobe.at,fits:wardrobe.fits,prefs:set})}, sky_=w=>Object.values(w.sky).join();
+const sendSaves=()=>{if(proven){const {at,fits}=netCloset();send_({k:'save',n:wardrobe.dirty,at,fits,prefs:set})}}, sky_=w=>Object.values(w.sky).join();
 Object.assign(HEAR,{
-  won(m){const was=proven;proven=m.won;if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}},
+  won(m){const was=proven;proven=m.won;if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}if(inWorld()&&!net.solo)lit(was,proven)},
   kept(m){if(m.n===wardrobe.dirty){wardrobe.dirty=0;writeWardrobe()}},
   saves({saves:s}){                                   // changes made here that never arrived go first; otherwise the server's copy counts
-    if(!s||wardrobe.dirty){wardrobe.dirty||=1;return sendSaves()}
-    wardrobe.at=s.at;wardrobe.fits=s.fits.map(f=>({name:f.name,wear:lookFrom(f.wear)}));writeWardrobe();if(!stage.trying)redress();if(stage.on)fill();
+    const now=()=>{onlyOwned();writeWardrobe();if(!stage.trying)redress();if(stage.on)fill()};if(!s||wardrobe.dirty){wardrobe.dirty||=1;now();return sendSaves()}
+    Object.assign(netCloset(),{at:s.at,fits:s.fits.map(f=>({name:f.name,wear:lookFrom(f.wear)}))});now();
     let mine;try{mine=localStorage.getItem('ghost-route-settings')}catch{}if(!mine){for(const [k,,a,b] of SLIDERS)if(Number.isFinite(s.prefs[k])){set[k]=clamp(s.prefs[k],a,b);const e=$('s_'+k);e.value=set[k];$('o_'+k).textContent=e.value+SLIDERS.find(q=>q[0]===k)[5]}setVolumes()}},
   blocked(m){on_.blocked=m.list;drawPage()},
   befriended:m=>toast(m.both?`You and ${m.name} are friends: you can visit each other`:`${m.name} added you as a friend`,3000),
@@ -5706,22 +5878,22 @@ function nearest(){let best=null,d0=7;for(const [id,a] of on_.at||[]){const q=on
 const byFire=()=>{const h=inWorld()&&ISLANDS[on_.race.region].hearth;return !!h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<6.5}, maySit=()=>byFire()&&emote!=='sit'&&p.ground&&hypot(p.vx,p.vz)<=1.5;
 function interact(){
   if(!inWorld())return;const a=waiting_();if(a){asks.shift();send_({k:'accept',pid:a.pid});return}
-  if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
+  const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
-const TIPS=['WASD to run, Space to jump. Hold Space while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','Press Enter to talk to people near you. There is a fire to sit by, east of where you start.'];
+const TIPS=['WASD to run, Space to jump. Hold Space while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','Q is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. F talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','Press Enter to talk to people near you.'];
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
-  $('sub').textContent=`${R.name}, ${n===1?'nobody else here yet':n+' players here'}`+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
-  const a=waiting_(),q=nearest(),say=a?`F: join ${a.name}'s party`:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say;
-  const age=(now-on_.arrived)/1000,tip=TIPS[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tip;
+  $('sub').textContent=(net.solo?R.name:`${R.name}, ${n===1?'nobody else here yet':n+' players here'}`)+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
+  const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say;
+  const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tip;
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
 /* The World page of the menu */
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
   if(!me_.named)return [el('h3',{},'Choose your name'),el('p',{},'Everyone in the world has a name of their own. 2 to 16 letters or digits. No email or password: this browser remembers who you are.'),nameBox('Take this name')];
-  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go')));
+  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe'))));
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
       q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
@@ -5731,6 +5903,132 @@ const PAGE_WORLD=()=>{
   if(on_.blocked?.length)l.push(el('h3',{},'Blocked'),el('ol',{},...on_.blocked.map(q=>el('li',{},el('span',{className:'who'},q.name),act_('Unblock',()=>send_({k:'unblock',pid:q.pid}))))));
   l.push(el('h3',{},'Your name'),nameBox('Change'),el('p',{className:'small'},'You can change it once every 7 days.'));
   return l};
+/* ---------- Life on the islands: the page's side ----------
+   Draws the creatures, treasure, people and water that life.js decides about, shows hearts and finds, and runs the whole island by itself for singleplayer */
+const wild=new THREE.Group(), things=new THREE.Group();scene.add(wild,things);     // creatures and loot; what stands on the island
+let life=null;                                       // {hp, drops, bells, span, event} as last heard, on whichever island we are
+const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
+function clearLife(){life=null;for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
+function arrive(m){                                  // we are on the island, alone or on the server
+  beginRace(m);on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});toast(ISLANDS[m.region].name,2200)}
+
+/* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
+function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
+  const R=Object.hasOwn(ISLANDS,s?.region)?s.region:'haven',ok=s&&s.region===R&&[s.x,s.y,s.z,s.yaw].every(Number.isFinite);
+  return ok?{region:R,x:s.x,y:s.y,z:s.z,yaw:s.yaw,cp:clamp(num_(s.cp),0,ISLANDS[R].shrines.length-1),hp:clamp(num_(s.hp),1,HEARTS)}:{region:R}}
+function keepSolo(){const K=on_.link,s=K?.safe;if(s)try{localStorage.setItem(SOLO_KEY,JSON.stringify({...s,cp:K.me.cp,hp:K.q.hp||HEARTS}))}catch{}}
+function soloLink(){
+  const K={on:false,me:null,err:[0,0,0],tracks:new Map(),left:0,server:()=>net.T};
+  K.begin=m=>{
+    openWorld({seed:1,mode:'world',region:m.region});net.solo=true;K.on=true;K.me=newRunner();const s=m.from;
+    if(s?.x!==undefined){K.me.cp=s.cp;const at={...K.me.p,x:s.x,y:s.y+.05,z:s.z,ox:s.x,oy:s.y,oz:s.z,yaw:s.yaw};if(stands(at))K.me.p=at;else{cp=s.cp;K.me.p=spawn()}}p=K.me.p;
+    K.q={id:m.id,r:K.me,hp:s?.hp||HEARTS,get won(){return wardrobe.won}};
+    K.life=openLife(m.region,{say:(q,m)=>hear(m),tell:hear,near:(x,y,z,m)=>hear({...m,x,y,z}),more:(q,n)=>earn(w=>w.embers+=n),portal:(q,to)=>setTimeout(()=>{if(net?.solo)to==='race'?(pause(),show('solo')):enterSolo(to.slice(7))}),
+      earn(q,kind,key,embers=0){if(wardrobe.won[kind].includes(key))return false;const was=structuredClone(wardrobe.won);earn(w=>{w[kind].push(key);w.embers+=embers});lit(was,wardrobe.won);return true}});m.life=K.life.state(K.q)};
+  K.frame=(read,dt)=>{
+    if(playing)for(K.left+=dt;K.left>=DT&&K.on;K.left-=DT){
+      worldStep();runStep(K.me,read());K.life.one(K.q);K.life.all([K.q]);const b=K.me.p;if(b.ground&&!K.q.out&&stands(b))K.safe={region:net.region,x:b.x,y:b.y,z:b.z,yaw:b.yaw};if(net.T%600===0)keepSolo()}
+    p=K.me.p;return K.left/DT};
+  K.others=()=>{const k=((K.life.T%2)+K.left/DT)*DT;return new Map(K.life.foes.map(f=>[f.id,{x:f.x+f.vx*k,y:f.y,z:f.z+f.vz*k,yaw:f.yaw,pose:f.state,act:f.hp,et:(K.life.T-f.at)/120,vx:f.vx,vy:f.vy,vz:f.vz}]))};
+  return K}
+function enterSolo(to){                              // to: another island, through a portal
+  if(loading)return;if(!on_.solo){offline();stayHome(false);send_({k:'away'});send_({k:'leave'});on_.room=on_.wait=on_.results=null}
+  on_.solo=true;if(net)leaveRace();playing=false;const s=to?{region:to,hp:soloSave().hp}:soloSave();
+  toIsland(s.region,()=>{loaded();on_.link=soloLink();arrive({mode:'world',region:s.region,id:1,from:s,players:[{id:1,pid:0,name:'You'}],phantoms:[],done:[],bottles:[]});keepSolo()})}
+
+/* What the rules say happened. Sounds are for what you do yourself */
+const lit=(was,now)=>{if(!island||now.lights.length<=was.lights.length)return;const n=ISLANDS[island].lights.length;fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7);toast(`Light found: ${now.lights.filter(k=>k.startsWith(island+':')).length} of ${n} here`,1800)};
+const flash=()=>{const c=$('hud').classList;c.remove('hurt');void $('hud').offsetWidth;c.add('hurt');setTimeout(()=>c.remove('hurt'),300)};
+Object.assign(HEAR,{
+  hp(m){if(!life)return;life.hp=m.hp;if(m.why==='hit'){sound('hurt');shake=max(shake,.7);flash();if(!m.hp)toast('Down! The shrine takes you back',1400)}else if(m.why==='heal')sound('heal');else if(m.why==='back')toast('Back at your last shrine',1400)},
+  dodge(){toast('Dodged!',700)},
+  drop(m){life?.drops.set(m.d.id,{...m.d,t0:performance.now(),from:m.from})},
+  took(m){const d=life?.drops.get(m.id);if(!d)return;life.drops.delete(m.id);puff(d.x,d.y+.5,d.z,8,d.kind==='heart'?[2.4,.5,.4]:SPARK,2,2,.35);if(m.by===on_.race.id&&d.kind==='ember')sound('ember',1,.95+Math.random()*.1)},
+  event(m){if(!life)return;life.event=m.id&&{id:m.id,until:m.until};if(m.id)toast(EVENTS[m.id].text,4000)},
+  bells(m){if(!life)return;life.bells=m.bells;life.span=net.span=m.span;const b=ISLANDS[net.region].bells[m.i];if(hypot(b.x-p.x,b.z-p.z)<6)sound('bell');puff(b.x,b.y+2,b.z,20,ICE,4,2,.6);
+    const n=m.bells.filter(t=>t>net.T).length;toast(m.span[1]>net.T?'All the bells ring: a bridge of light stands in the west':`${n} of ${m.bells.length} bells ringing. Ring them all within ${BELLT} seconds`,3500)},
+  opened(m){sound('chest');const c=ISLANDS[net.region].chests[m.i];puff(c.x,c.y+1,c.z,34,STYLES.stars[2],4,5,.9);toast(`Chest opened: ${c.embers||10} embers`,2200)},
+  sealed(){toast('Sealed by three bells',2000)},
+  found(m){sound('finish');toast('Secret found: '+m.name,3000)},
+  pow(m){if(!net)return;const me_=m.by===on_.race.id;
+    if(m.w==='hit'){puff(m.x,m.y,m.z,m.n>1?26:14,SPARK,4+m.n*2,2.5,.35);if(me_){sound('smack',m.n/2);shake=max(shake,.2+m.n*.12)}}else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
+});
+const useIt=(what,i)=>net.solo?on_.link.life.use(on_.link.q,what,i):send_({k:'use',what,i});
+
+/* Creatures: a few faceted shapes each, coloured per vertex, with arms or wings that move */
+const wildM=mat('#fff',{vertexColors:true,flatShading:true,roughness:.8}), ball=(r,x,y,z,sy=1)=>new THREE.IcosahedronGeometry(r,1).scale(1,sy,1).translate(x,y,z), eyes_=(x,y,z,r,c='#fff3d9')=>[-1,1].flatMap(s=>[[ball(r,x*s,y,z),c],[ball(r*.5,x*s,y,z-r*.72),'#10302f']]);
+const LOOK={
+  burr(){const l=[[ball(.55,0,.58,0,.92),'#7a4a6a'],[ball(.4,0,.5,-.2,.8),'#e6b48a'],...eyes_(.17,.62,-.55,.11)];
+    for(let i=0;i<34;i++){const y=1-i/33*1.5,a=i*2.4,r=Math.sqrt(max(0,1-y*y)),v=new THREE.Vector3(cos(a)*r,y,sin(a)*r);if(v.z<-.45&&v.y<.6)continue;l.push([new THREE.ConeGeometry(.09,.42,5).translate(0,.62,0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v)).translate(0,.58,0),i%4?'#5a3350':'#e2452b'])}
+    return {body:l,parts:[[-.22,.12,-.1],[.22,.12,-.1]].map(at=>({at,l:[[ball(.15,0,0,0,.7),'#c98a5a']]}))}},
+  kite(){const wing=s=>[[new THREE.ConeGeometry(.75,1.7,3).scale(1,1,.12).rotateX(Math.PI/2).rotateZ(-s*Math.PI/2).translate(s*.8,0,.1),'#2f8f9a'],[new THREE.ConeGeometry(.35,.8,3).scale(1,1,.16).rotateX(Math.PI/2).rotateZ(-s*Math.PI/2).translate(s*.75,.05,.1),'#fff3d9']];
+    return {body:[[ball(.42,0,.4,0,.75),'#3aa6a0'],[new THREE.ConeGeometry(.12,.4,5).rotateX(-Math.PI/2).translate(0,.34,-.52),'#ffb14a'],...eyes_(.17,.5,-.34,.09),...[0,1,2].map(i=>[new THREE.OctahedronGeometry(.2-i*.04).translate(0,.38-i*.04,.62+i*.36),i%2?'#fff3d9':'#e2452b'])],parts:[-1,1].map(s=>({at:[s*.25,.42,0],l:wing(s)}))}},
+  warden(){const arm=s=>[[bx(.5,1,.5,0,-.45,0),'#cbb394'],[ball(.48,0,-1.15,0),'#b39a7c'],[bx(.56,.14,.56,0,-.2,0),'#e2452b']];
+    return {body:[[bx(1.5,1.2,1,0,1.45,0),'#d9c4a0'],[bx(1.1,.5,.8,0,.65,0),'#b39a7c'],[bx(.42,.6,.5,-.36,.3,0),'#cbb394'],[bx(.42,.6,.5,.36,.3,0),'#cbb394'],[bx(.8,.6,.7,0,2.35,-.1),'#e6d3b8'],[bx(1.7,.18,1.1,0,2.02,0),'#7a8f4a'],[ball(.17,0,2.35,-.45),'#ff7a3a'],[bx(.3,.3,.06,0,1.5,-.52),'#e2452b']],parts:[-1,1].map(s=>({at:[s*1.05,1.95,0],l:arm(s)}))}},
+};
+const LOOKED={}, slamM=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff5a2a').multiplyScalar(1.8),transparent:true,opacity:.6,depthWrite:false}), slamG=new THREE.RingGeometry(.93,1,48).rotateX(-Math.PI/2);
+function beast(id,type){
+  let o=wild.children.find(o=>o.foe===id);if(o)return o;const G=LOOKED[type]??=(q=>({body:mergeC(q.body),parts:q.parts.map(e=>({at:e.at,g:mergeC(e.l)}))}))(LOOK[type]());
+  o=new THREE.Group();o.foe=id;const b=new THREE.Mesh(G.body,wildM);b.castShadow=b.receiveShadow=true;o.add(b);o.parts=G.parts.map(e=>{const w=new THREE.Mesh(e.g,wildM);w.castShadow=true;w.position.set(...e.at);o.add(w);return w});
+  if(FOES[type].move==='slam'){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}wild.add(o);return o}
+const typeOf=id=>{const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'burr'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
+function drawBeasts(now){
+  const here=new Set();
+  for(const [id,a] of on_.at||[]){
+    if(typeof id!=='string')continue;here.add(id);const type=typeOf(id),F=FOES[type],o=beast(id,type),t=calm?0:now/1000,sp=hypot(a.vx,a.vz),st=a.pose,[l,r]=o.parts,wind=st===WARN?clamp(a.et/F.wind,0,1):0;
+    let k=st===GONE?1-a.et/.3:1;o.visible=k>0;if(o.ring)o.ring.visible=false;if(!o.visible){if(o.tag)o.tag.hidden=true;continue}
+    const hurt_=st===HURT||a.act<(o.hp??a.act)?1:0;if(a.act!==o.hp){if(o.hp>a.act)o.hitAt=now;o.hp=a.act}const pop=max(0,1-(now-(o.hitAt||-1e9))/180);
+    o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);let sx=1+pop*.25,sy=1-pop*.25;
+    if(type==='burr'){const hop=st===STRIKE?0:abs(sin(t*9+a.x))*min(1,sp/3)*.18;o.position.y+=hop;sy*=1-wind*.35;sx*=1+wind*.15;if(wind)o.position.x+=calm?0:sin(now/16)*.04;if(st===STRIKE)o.rotation.x=-a.et*14;if(st===HURT)o.rotation.x=a.et*9;l.position.y=.12+max(0,sin(t*14))*.12*min(1,sp);r.position.y=.12+max(0,-sin(t*14))*.12*min(1,sp)}
+    else if(type==='kite'){const f=st===STRIKE?-.5:sin(t*(wind?16:6)+a.z)*.45+wind*.5;l.rotation.z=-f;r.rotation.z=f;o.position.y+=wind*.6;o.rotation.x=st===STRIKE?-.6:0}
+    else{const w=sin(t*5)*min(1,sp/3)*.5;l.rotation.x=r.rotation.x=0;if(st===WARN)l.rotation.x=r.rotation.x=wind*2.9;else if(st===STRIKE)l.rotation.x=r.rotation.x=2.9-min(1,a.et/.12)*2.2;else{l.rotation.x=w;r.rotation.x=-w}
+      if((wind||st===STRIKE)&&o.ring){o.ring.visible=true;o.ring.position.set(a.x,groundAt(a.x,a.z,a.y+.5)+.06,a.z);o.ring.scale.setScalar((F.reach+1)*(st===STRIKE?1:max(.05,wind)))}if(st===STRIKE&&o.st!==STRIKE){puff(a.x,a.y,a.z,40,DUST,8,2,.6);if(hypot(a.x-p.x,a.z-p.z)<12)shake=max(shake,.4)}}
+    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if(st===IDLE_&&a.act===F.hp||hypot(a.x-p.x,a.z-p.z)>30)o.tag.hidden=true}
+  for(const o of [...wild.children])if(o.foe&&!here.has(o.foe)){o.tag?.remove();if(o.ring)wild.remove(o.ring);wild.remove(o)}
+}
+/* Loot, lights, chests, bells, water, the bridge and the people */
+const glowM=(c,k,o)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),...o}), haloM=c=>glowM(c,1,{transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
+const emberG=new THREE.OctahedronGeometry(.2).scale(1,1.4,1), heartG=merge([ball(.17,-.12,.1,0),ball(.17,.12,.1,0),new THREE.ConeGeometry(.27,.4,8).rotateX(Math.PI).translate(0,-.12,0)]), heartM=glowM('#ff4a32',1.6), lightG=new THREE.IcosahedronGeometry(.2,1), lightM=glowM('#fff0b0',2.2), haloG=new THREE.SphereGeometry(.55,14,10), haloW=haloM('#ffd08a');
+const chestG=mergeC([[bx(1.3,.62,.85,0,.31,0),'#8a5a38'],[bx(.16,.66,.9,-.42,.32,0),'#e2452b'],[bx(.16,.66,.9,.42,.32,0),'#e2452b']]), lidG=mergeC([[bx(1.36,.3,.9,0,.15,-.45),'#9a6a44'],[bx(.18,.34,.95,-.42,.16,-.45),'#e2452b'],[bx(.18,.34,.95,.42,.16,-.45),'#e2452b'],[bx(.24,.26,.1,0,0,-.93),'#ffd08a']]);
+const postG=mergeC([[bx(.24,2.7,.24,-.9,1.35,0),'#cbb394'],[bx(.24,2.7,.24,.9,1.35,0),'#cbb394'],[bx(2.3,.26,.34,0,2.75,0),'#e2452b']]), bellG=lathe([[0,0],[.16,-.02],[.24,-.2],[.3,-.55],[.46,-.78],[.42,-.8]],16), bellM=mat('#d9a441',{metalness:.7,roughness:.35,side:THREE.DoubleSide}), bellOn=glowM('#bff3ff',1.5,{side:THREE.DoubleSide});
+const spanM=glowM('#8fe4ff',1.5,{transparent:true,opacity:.62,depthWrite:false}), poolM=mat('#2f9fb0',{transparent:true,opacity:.74,roughness:.1,envMapIntensity:1.1,normalMap:rep(rippleTex,3,3),normalScale:new THREE.Vector2(.35,.35),side:THREE.DoubleSide}), ringM=glowM('#ff7a3a',1.4,{transparent:true,opacity:.7});
+function markThings(){
+  things.children.forEach(o=>o.tag?.remove());things.clear();if(!island)return;const R=ISLANDS[island],put=(o,x,y,z,yaw=0)=>{o.position.set(x,y,z);o.rotation.y=yaw;things.add(o);return o},M=(g,m,shade)=>{const o=new THREE.Mesh(g,m);o.castShadow=o.receiveShadow=!!shade;return o};
+  for(const q of R.pools||[])put(M(new THREE.PlaneGeometry(q.w,q.l).rotateX(-Math.PI/2),poolM),q.x,q.y,q.z).receiveShadow=true;
+  (R.lights||[]).forEach(([x,y,z],i)=>{const o=new THREE.Group();o.add(M(lightG,lightM),M(haloG,haloW));o.light=island+':'+i;o.y0=y;put(o,x,y,z)});
+  (R.chests||[]).forEach((c,i)=>{const o=new THREE.Group(),lid=M(lidG,wildM,true);lid.position.set(0,.62,.45);o.add(M(chestG,wildM,true),lid);o.lid=lid;o.chest=i;if(c.sealed){o.seal=M(haloG,haloM('#5fd8ff'));o.seal.scale.setScalar(2);o.seal.position.y=.5;o.add(o.seal)}put(o,c.x,c.y,c.z,c.yaw||0)});
+  (R.bells||[]).forEach((c,i)=>{const o=new THREE.Group(),b=M(bellG,bellM,true);b.position.y=2.6;o.add(M(postG,wildM,true),b);o.bellMesh=b;o.bell=i;put(o,c.x,c.y,c.z,c.yaw||0)});
+  if(R.bridge){const q=R.bridge,o=put(M(bx(q.w,.25,q.l,0,-.125,0),spanM),q.x,q.y,q.z);o.bridge=true;o.visible=false}
+  if(R.ring){const o=put(M(new THREE.RingGeometry(R.ring.r-.22,R.ring.r,64).rotateX(-Math.PI/2),ringM),R.ring.x,R.ring.y+.04,R.ring.z);o.sign='Sparring ring'}
+}
+let talking=null;                                    // {who, pages, i}
+function drawLife(mv,now){
+  if(!life)return;const R=ISLANDS[net.region],won=mine(),t=calm?0:now/1000;drawBeasts(now);poolM.normalMap.offset.set(t*.02,t*.013);
+  for(const o of things.children){
+    if(o.light){o.visible=!won.lights.includes(o.light);o.position.y=o.y0+sin(t*1.6+o.position.x)*.12}
+    else if(o.lid){const c=R.chests[o.chest],open=won.chests.includes(net.region+':'+o.chest),to=open?1.9:0;o.lid.rotation.x+=(to-o.lid.rotation.x)*min(1,mv*6);if(o.seal)o.seal.visible=!open&&net.T>=life.span[1]}
+    else if(o.bellMesh){const on=life.bells[o.bell]>net.T||life.span[1]>net.T;o.bellMesh.material=on?bellOn:bellM;o.bellMesh.rotation.z=on?sin(t*7)*.35:0}
+    else if(o.bridge)o.visible=net.T>=life.span[0]&&net.T<life.span[1]&&(life.span[1]-net.T>600||calm||sin(t*12)>-.3);      // it flickers for its last five seconds
+    else if(o.sign)tag(o,o.sign,o.position.x,o.position.y+.5,o.position.z)}
+  for(const [id,d] of life.drops){
+    if(net.T>d.until){life.drops.delete(id);continue}let o=wild.children.find(o=>o.drop===id);if(!o){o=new THREE.Mesh(d.kind==='heart'?heartG:emberG,d.kind==='heart'?heartM:litM);o.drop=id;wild.add(o)}
+    const f=clamp((now-d.t0)/900,0,1);o.position.set(d.x,d.y+.5+(d.from||0)*(1-f*f)+sin(t*3+d.x)*.08,d.z);o.rotation.y=t*2}
+  for(const o of [...wild.children])if(o.drop&&!life.drops.has(o.drop))wild.remove(o);
+  (R.people||[]).forEach((q,i)=>{const o=actor('n'+i,q.wear),d=hypot(q.x-p.x,q.z-p.z),a={x:q.x,y:q.y,z:q.z,yaw:d<9?Math.atan2(q.x-p.x,q.z-p.z):q.yaw,pose:0,vx:0,vy:0,vz:0};a.yaw=o.yawNow=(o.yawNow??q.yaw)+Math.atan2(sin(a.yaw-(o.yawNow??q.yaw)),cos(a.yaw-(o.yawNow??q.yaw)))*min(1,mv*5);
+    if(d<70&&drawActor(o,a,mv))tag(o,q.name,q.x,q.y,q.z);else hideActor(o)});
+  if(talking&&hypot(talking.who.x-p.x,talking.who.z-p.z)>6)talk(null);
+  $('hud').classList.toggle('under',(R.pools||[]).some(o=>abs(cam.position.x-o.x)<o.w/2&&abs(cam.position.z-o.z)<o.l/2&&cam.position.y<o.y&&cam.position.y>o.y-o.d-1));
+  const counts=`${life.hp} ${won.lights.length} ${won.embers}`;if(counts!==life.counts){life.counts=counts;$('hearts').replaceChildren(...[...Array(HEARTS)].map((_,i)=>el('i',{className:i<life.hp?'on':''})));$('hearts').setAttribute('aria-label',`${life.hp} of ${HEARTS} hearts`);
+    $('finds').textContent=`${won.lights.filter(k=>k.startsWith(net.region+':')).length} of ${R.lights.length} lights, ${won.embers} ember${won.embers===1?'':'s'}`}
+}
+/* What F can do here, closest first: a person, a chest you have not opened, a bell that is still */
+function usable(){
+  if(!life||!life.hp)return null;const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
+  for(const q of R.people||[])add(q,3.4,`F: talk to ${q.name}`,()=>talk(q));(R.chests||[]).forEach((c,i)=>{if(!mine().chests.includes(net.region+':'+i))add(c,3.4,'F: open the chest',()=>useIt('chest',i))});
+  (R.bells||[]).forEach((c,i)=>{if(net.T>life.bells[i]&&net.T>life.span[1])add(c,3.4,'F: ring the bell',()=>useIt('bell',i))});return l.sort((a,b)=>a.d-b.d)[0]}
+function talk(q){                                    // open, turn the page, or close
+  if(q&&talking?.who!==q)talking={who:q,i:0,pages:q.talk.find(([need])=>!need||!meets(need,mine()))[1]};else if(q)talking.i++;if(!q||talking.i>=talking.pages.length)talking=null;
+  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=talking.pages[talking.i];$('talkMore').textContent=talking.i<talking.pages.length-1?'F: go on':'F: goodbye'}}
 
 /* Menu pages */
 const act_=(text,f,cls='item')=>el('button',{className:cls,type:'button',onclick:f},text), pickCourse=(f)=>{const s=el('select',{'aria-label':'Course'},...on_.courses.map((c,i)=>el('option',{value:i},`${c.name} (${c.level==='rush'?'rush hour':c.level==='sky'?'floating islands':c.level}${c.rain?', rain':''})`)));s.value=on_.course;s.onchange=()=>{on_.course=+s.value;f?.();drawPage()};return s};
@@ -5740,7 +6038,7 @@ const marksOf=c=>{                                    // your best, your friends
   return el('p',{className:'small'},[`Your best: ${m.me===null?'none yet':fmt(m.me)}`,...m.friends.map(f=>`${f.name}: ${fmt(f.t)}`),m.top?`Record: ${fmt(m.top.t)} by ${m.top.name}`:'No record yet'].join('. ')+'.')};
 const pickRun=id=>{const on=on_.picked.has(id),b=act_(on?'Added':'Add',()=>{if(on)on_.picked.delete(id);else if(on_.picked.size<3)on_.picked.add(id);else return say_('Three ghosts at most.');say_('');drawPage()});b.setAttribute('aria-pressed',on);return b};
 const PAGES={
-  Play(){
+  Play(){                                             // Ghost Route
     const R=on_.room,out=()=>{if(on_.held)flush();send_({k:'leave'});if(net?.mode!=='world')leaveRace();on_.room=on_.wait=null;if(on_.home&&!net)return goHome();drawPage()};
     const world=net?.mode==='world';if(net&&!world)return [el('p',{},`${MODENAME[net.mode]} on ${courseName(on_.race.course)}. The race goes on while this menu is open.`),el('div',{className:'row'},act_(on_.watch?'Back to watching':'Back to the race',backToRace,'go'),act_('Leave',out))];
     if(on_.wait)return [el('h3',{},`Looking for a ${MODENAME[on_.wait.mode].toLowerCase()}`),el('p',{role:'status'},`${on_.wait.since} s. ${on_.wait.n===1?'You are the only one waiting right now':on_.wait.n+' players waiting'}. A race starts with 2 to 8 players.`),el('div',{className:'row'},act_('Stop looking',out))];
@@ -5778,17 +6076,22 @@ function resultLine(q,res){
   if(q.t===null)return 'Time ran out before you got there.';if(res.mode==='hunt')return `You came ${ordinal(q.place)}.`;const c=on_.courses[res.course],best=MEDAL.slice(0,4).findLast((_,i)=>q.medals>>i&1);
   return [q.record?'New course record!':q.best?(q.old===null?'First finish on this course.':`New personal best, ${(q.old-q.t).toFixed(2)} s faster.`):`${(q.t-q.old).toFixed(2)} s off your best.`,`${best} medal.`,q.medals&16&&'Secret medal: three springs off ghosts in one run!',q.beat===true&&'Challenge beaten!',q.beat===false&&'The challenge still stands.',best!=='Platinum'&&`Next medal: ${fmt([c.goals.silver,c.goals.gold,c.goals.platinum][MEDAL.indexOf(best)])}.`].filter(Boolean).join(' ')}
 PAGES.World=PAGE_WORLD;
+/* Three pages on top. A minigame has pages of its own below: a new one is another card on Minigames and another row like SUB */
+const SUB=['Play','Records','Challenges','Watch'], openTab=k=>{on_.tab=k;on_.asked=null;say_('');if(k==='Records')askBoard();if(k==='Friends')send_({k:'friends'});if(k==='Challenges')send_({k:'inbox'});if(k==='Watch')send_({k:'live'});drawPage()};
+const subTabs=()=>SUB.map(k=>{const n=k==='Challenges'?on_.inbox.filter(q=>!q.seen).length:0,b=act_(k+(n?` (${n} new)`:''),()=>openTab(k));b.setAttribute('aria-pressed',on_.tab===k);return b});
+PAGES.Minigames=()=>[el('div',{className:'game'},el('h4',{},'Ghost Route'),el('p',{},'Race 2 to 8 players across the city or the floating islands. Bottle their ghosts, throw them, and bounce off them.'),el('div',{className:'items'},...subTabs()))];
+
 function drawPage(){
   if($('online').hidden)return;const f=document.activeElement,typing=f?.closest?.('#onBody')&&f.id?[f.id,f.value,f.selectionStart]:null,back=f?.closest?.('#onBody')&&!typing?f.textContent:null;
-  [...$('onTabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===on_.tab));
-  $('onBody').replaceChildren(...(on_.you?PAGES[on_.tab]():[el('p',{},'Connecting to the race server.')]).filter(Boolean));
+  [...$('onTabs').children].forEach(b=>b.setAttribute('aria-pressed',b.textContent===(SUB.includes(on_.tab)?'Minigames':on_.tab)));$('onTabs').hidden=!ONLINE;
+  $('onBody').replaceChildren(...(!ONLINE?[el('p',{},'This copy of the game is a file on your computer, so there is no server to play on. Open the game on its website to share the world and the minigames with others. Singleplayer has all of the world and Ghost Route.')]:on_.you?[SUB.includes(on_.tab)&&el('h3',{},'Ghost Route'),SUB.includes(on_.tab)&&el('div',{className:'items'},...subTabs()),...PAGES[on_.tab]()]:[el('p',{},'Connecting to the server.')]).filter(Boolean));
   if(typing){const e=$(typing[0]);if(e){e.value=typing[1];e.focus();if(typing[2]!=null)e.setSelectionRange(typing[2],typing[2])}}else if(back)[...$('onBody').querySelectorAll('button')].find(b=>b.textContent===back)?.focus();       // redrawing keeps your place
 }
-$('onTabs').append(...['World',...Object.keys(PAGES).filter(k=>k!=='World')].map(k=>act_(k,()=>{on_.tab=k;on_.asked=null;say_('');if(k==='Records')askBoard();if(k==='Friends')send_({k:'friends'});if(k==='Challenges')send_({k:'inbox'});if(k==='Watch')send_({k:'live'});drawPage()})));
-$('toWorld').onclick=()=>{on_.wantIn=true;goHome()};$('toOnline').onclick=()=>{on_.tab='Play';show('online');drawPage()};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
-if(ONLINE){$('toOnline').hidden=$('toWorld').hidden=false;$('main').insertBefore($('toWorld'),$('play'));connect()}
+$('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(k))));
+$('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
+if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">// SPDX-FileCopyrightText: 2022-2024 Jorrit Rouwe

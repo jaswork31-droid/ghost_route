@@ -4,19 +4,21 @@ const SNAP=6, FAR=18, NEAR=70, SIGHT=160, LOSE=175, HOLD=2e4, IDLE=60, SAVE=30*1
 class World extends Room{
   constructor(hub,region,size){
     super(hub,{mode:'world',course:region});Object.assign(this,{region,size,state:'race',T:0,start:performance.now(),S:openSim(region)});
-    this.S.openWorld({seed:1,mode:'world'});this.S.net.auth=true;this.sum=this.S.courseSum()}
+    this.S.openWorld({seed:1,mode:'world',region});this.S.net.auth=true;
+    this.life=this.S.openLife(region,{say:(s,m)=>s.pl.send(m),tell:m=>this.all(m),near:(x,y,z,m)=>{const o=JSON.stringify({...m,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2)});for(const s of this.seats)if(s.here&&hypot(s.r.p.x-x,s.r.p.y-y,s.r.p.z-z)<NEAR)s.pl.send(o)},
+      earn:(s,kind,key,embers)=>hub.earn(s.pl,kind,key,embers),more:(s,k)=>hub.embers(s.pl,k),portal:(s,to)=>hub.portal(s.pl,to)});this.sum=this.S.courseSum()}
   get full(){return this.seats.length>=this.size}
   add(pl,at){                                         // at: where to stand, if that is still a good place; otherwise the first shrine
     const old=this.seat(pl);if(old){old.pl=pl;old.here=false;pl.world=this;return old}if(this.full)return null;
-    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0};
+    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won}};
     if(at&&this.S.stands(at))this.put(s,at);else{const p=s.r.p,a=Math.random()*6.283,q={x:p.x+Math.cos(a)*3,y:p.y,z:p.z+Math.sin(a)*3,yaw:0};if(this.S.stands(q))this.put(s,q)}
     s.safe=this.whereOf(s);this.seats.push(s);pl.world=this;return s}
   put(s,q){const p=s.r.p;Object.assign(p,{x:q.x,y:q.y,z:q.z,ox:q.x,oy:q.y,oz:q.z,vx:0,vy:0,vz:0,yaw:q.yaw||0,ground:true});if(Number.isInteger(q.cp)&&q.cp>=0&&q.cp<this.S.checkpoints.length)s.r.cp=q.cp}
-  whereOf(s){const p=s.r.p;return {region:this.region,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2),cp:s.r.cp}}
+  whereOf(s){const p=s.r.p;return {region:this.region,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2),cp:s.r.cp,hp:s.hp}}
   who(s){return {id:s.id,pid:s.pl.id,name:s.pl.name,wear:s.pl.wear}}
   sync(pl,s){                                         // the browser has built the island: everything it needs to join in, whenever that is
     if(!s)return;const first=!s.here;Object.assign(s,{here:true,lost:0,heard:this.T,moved:false,mine:''});s.seen.clear();s.q.clear();
-    pl.send({k:'home',mode:'world',region:this.region,seed:1,start:this.start,t:this.T,me:this.S.wire(s.r),id:s.id,players:this.seats.filter(q=>q.here).map(q=>this.who(q)),phantoms:[],rel:[],hits:[],cars:[],gates:[],done:[],bottles:[]});
+    pl.send({k:'home',mode:'world',region:this.region,seed:1,start:this.start,t:this.T,me:this.S.wire(s.r),id:s.id,players:this.seats.filter(q=>q.here).map(q=>this.who(q)),phantoms:[],rel:[],hits:[],cars:[],gates:[],done:[],bottles:[],life:this.life.state(s)});
     if(first)for(const q of this.seats)if(q!==s)q.pl.send({k:'who',who:this.who(s)})}
   ready(pl){this.sync(pl,this.seat(pl))}
   rename(pl){const s=this.seat(pl);if(s?.here)this.all({k:'who',who:this.who(s)})}
@@ -24,7 +26,7 @@ class World extends Room{
   leave(pl,gone){                                     // gone: the line dropped, so the seat is held for 20 s
     const s=this.seat(pl);if(!s)return;this.hub.savePlace(pl.id,s.safe);
     if(gone){s.lost=Date.now();return}
-    this.seats=this.seats.filter(q=>q!==s);pl.world=null;for(const q of this.seats)q.seen.delete(s.id);this.all({k:'out',id:s.id});if(!this.seats.length)this.close()}
+    pl.hp=s.hp;this.seats=this.seats.filter(q=>q!==s);pl.world=null;for(const q of this.seats)q.seen.delete(s.id);this.all({k:'out',id:s.id});if(!this.seats.length)this.close()}
   close(){this.state='closed';this.save();for(const s of this.seats)if(s.pl.world===this)s.pl.world=null;this.seats=[];this.hub.worlds.delete(this)}
   save(){this.hub.savePlaces(this.seats.map(s=>[s.pl.id,s.safe]))}
   load(){} checkReady(){} lobby(){}
@@ -35,13 +37,12 @@ class World extends Room{
       if(s.lost){if(Date.now()-s.lost>HOLD){this.leave(s.pl);if(!this.live)return;continue}}
       if(!s.here)continue;
       let i=s.q.get(T);if(i){s.q.delete(T);s.last=i}else i=s.lost||T-s.heard>IDLE?[0,s.last[1],0]:[s.last[0]&S.HELD,s.last[1],s.last[2]];       // silence lets go of the keys: nobody runs off an island on a dead line
-      if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}S.runStep(s.r,i);
-      const p=s.r.p;if(s.act&&(!p.ground||hypot(p.vx,p.vz)>1.5))s.act='';
-      if(T%12===0){if(p.ground&&S.stands(p))s.safe=this.whereOf(s);this.portals(s)}}
+      if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}S.runStep(s.r,i);this.life.one(s);
+      const p=s.r.p;if(s.act&&(!p.ground||p.punch||hypot(p.vx,p.vz)>1.5))s.act='';
+      if(T%12===0){if(p.ground&&S.stands(p))s.safe=this.whereOf(s)}}
+    if(!this.live)return;this.life.all(this.seats.filter(s=>s.here&&!s.lost));
     if(T%SNAP===0)this.snapshot();if(T%SAVE===0)this.save()}
-  portals(s){
-    const p=s.r.p,q=ISLANDS[this.region].portals.find(q=>hypot(p.x-q.x,p.z-q.z)<4&&Math.abs(p.y-q.y)<3);if(!q){s.armed=true;return}
-    if(s.armed&&hypot(p.x-q.x,p.z-q.z)<1.8){s.armed=false;this.hub.portal(s.pl,q.to)}}              // it works again once you have stepped away
+  use(pl,kind,i){const s=this.seat(pl);if(s?.here)this.life.use(s,kind,i)}
   emote(pl,id){const s=this.seat(pl),p=s?.r.p;if(s&&p.ground&&hypot(p.vx,p.vz)<=1.5){s.act=id;s.actT=this.T}}
   near(pl,pid){const a=this.seat(pl),b=this.seats.find(s=>s.pl.id===pid&&s.here);return a&&b&&a!==b&&hypot(a.r.p.x-b.r.p.x,a.r.p.y-b.r.p.y,a.r.p.z-b.r.p.z)<TALK?[a,b]:null}
   byFire(pl){const s=this.seat(pl),h=ISLANDS[this.region].hearth,p=s?.r.p;return !!(p&&h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<7)}
@@ -50,13 +51,15 @@ class World extends Room{
   /* Interest management: each player hears only of those in sight, the distant ones less often, and only of what changed.
      What was sent is written down only when the socket took it: a row lost to a clogged line is sent again */
   snapshot(){
-    const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT];return {s,p,v,key:v.join()}});
+    const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT];return {id:s.id,s,p,v,key:v.join()}}),
+      foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),f.state,f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes];      // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
     for(const a of rows){const {s,p}=a;if(s.lost)continue;const ps=[],gone=[],set=[];
-      for(const b of rows){if(b===a)continue;const id=b.s.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
+      for(const b of all){if(b===a)continue;const id=b.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
         if(d>(was?LOSE:SIGHT)){if(was)gone.push(id);continue}
-        const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+id)%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
+        const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
       const now=[p.x,p.y,p.z,p.vx,p.vy,p.vz,p.dash,p.down,s.r.cp].join(),mine=now!==s.mine||T%120===0||s.moved;if(!mine&&!ps.length&&!gone.length&&T%24)continue;
       const o=`{"k":"w","t":${T}`+(ps.length?`,"ps":${JSON.stringify(ps)}`:'')+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"me":${JSON.stringify(S.wire(s.r))}`:'')+'}';
-      if(!s.pl.send(o,true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}}
+      if(!s.pl.send(o,true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}
+    for(const s of this.seats)for(const id of s.seen.keys())if(typeof id==='string'&&!this.life.foes.some(f=>f.id===id)){s.seen.delete(id);s.pl.send({k:'w',t:T,gone:[id],m:null})}}      // guests of an event that is over
 }
 module.exports={World};

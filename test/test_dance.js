@@ -10,7 +10,7 @@ const assert=require('assert'),{chromium}=require('playwright');
   console.log(JSON.stringify(r));assert.deepEqual(Object.keys(r),['carlton','macarena','ymca','charleston','runman','robot','griddy']);
   for(const [id,[jump,low,high,moved,ok]] of Object.entries(r)){assert(ok&&jump<.12,id+' loops without a jump: '+jump);assert(low>.08&&high<.24,`${id}: a foot is on the ground: ${low} to ${high}`);assert(moved>4,id+' moves')}
   // in a run: a key starts the dance and its tune, another key swaps it, walking off brings the soundtrack back
-  await pg.click('#play');await pg.waitForFunction(()=>!game.loading&&game.SCORE.ready&&document.getElementById('menu').hidden&&game.SCORE.on.pad.now>.2,null,{timeout:50000});
+  await pg.click('#toSolo');await pg.click('#play');await pg.waitForFunction(()=>!game.loading&&game.SCORE.ready&&document.getElementById('menu').hidden&&game.SCORE.on.pad.now>.2,null,{timeout:50000});
   const jig=n=>pg.waitForFunction(n=>(game.jig?.name??null)===n,n,{timeout:4000});await pg.keyboard.press('KeyZ');await jig('carlton');await pg.waitForFunction(()=>game.jig.n>12,null,{timeout:6000});assert.equal(await pg.evaluate(()=>game.emote),'carlton');
   await pg.keyboard.press('KeyH');await jig('griddy');await pg.keyboard.press('Digit1');await jig(null);await pg.keyboard.press('KeyC');await jig('ymca');await pg.keyboard.down('KeyW');await jig(null);await pg.keyboard.up('KeyW');await pg.waitForFunction(()=>game.SCORE.on.pad.now>.2,null,{timeout:6000});
   // over the line: long enough to see it

@@ -1,6 +1,9 @@
 # Maworld and Ghost Route
 
-Maworld is a shared world of floating islands for the browser: run, climb and glide with whoever is there, form a party, and walk through a gate of light into Ghost Route, the race. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it is built, what is done and what comes next.
+Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
+
+The title screen has two sides. **Singleplayer** holds the world and the minigames for you alone, saved in your browser. **Multiplayer** holds the shared world, the minigames against others, and friends, saved on the server. Neither changes the other.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it is built, what is done and what comes next.
 
 Ghost Route is a 3D parkour racing game. Run through generated cities and floating islands, race recorded ghosts, bottle them, and use them to reach places you otherwise could not. Up to 8 players race live. The music is one piece whose instruments come and go with what you do.
 
@@ -17,7 +20,7 @@ Open http://localhost:8080. For more players on the same computer, open http://l
 
 While working on the code, `npm run dev` builds the page, reads settings from `.env` (copy `.env.example`) and restarts the server when a file changes. After changing something in `src`, run `npm run build` too.
 
-`index.html` also works on its own, opened as a file, without multiplayer.
+`index.html` also works on its own, opened as a file, with all of singleplayer.
 
 ## Host it
 
@@ -58,7 +61,8 @@ node moderate.js backup
 ## Files
 
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
-- `src/regions.js`, `src/world_page.js`: the islands, and the page's side of the shared world. Also packed into `index.html`.
+- `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
+- `src/world_page.js`, `src/life_page.js`: the page's side of the shared world, and how life on it looks and runs in singleplayer. All four are packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
 - `progress.js`, `chat.js`, `moderate.js`: what players own and may wear, the rules for chat, the owner's tool for reports.
@@ -68,7 +72,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
+`npm test` checks the world, fights and treasure, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
 
 ## Credits
 

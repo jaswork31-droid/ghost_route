@@ -28,8 +28,9 @@ function serve({port,data,html:source=page,...more}={}){
 
   const hub={rooms,worlds,D,pb:D.pb,caps:D.caps,savePlace:(id,o)=>D.savePlaces([[id,o]]),savePlaces:D.savePlaces,depart:pl=>pl.world?.leave(pl),
     portal(pl,to){if(to==='race')pl.send({k:'portal'});else if(to.startsWith('region:'))travel(pl,to.slice(7),null)},
-    earn(pl,kind,key){                                // a feat on the way. Known ones are common (somebody standing where a secret is), so look before writing
-      const w=pl.won,known=kind==='stars'?(w.sky[key.split(':')[0]]||0)>>key.split(':')[1]&1:w[kind].includes(key);if(!known&&D.gain(pl.id,kind,key))refresh(pl)},
+    earn(pl,kind,key,embers=0){                       // a feat on the way. Known ones are common (somebody standing where a secret is), so look before writing. True when it was new; embers come in the same transaction
+      const w=pl.won,known=kind==='stars'?(w.sky[key.split(':')[0]]||0)>>key.split(':')[1]&1:w[kind].includes(key);if(known||!D.all(()=>D.gain(pl.id,kind,key)&&(embers&&D.more(pl.id,'embers','',embers),true)))return false;refresh(pl);return true},
+    embers(pl,n){D.more(pl.id,'embers','',n);refresh(pl)},
     saveRun(room,s){                                  // called the moment somebody finishes. Only times the server itself simulated ever get here
       const r=D.all(()=>hub.record(room,s));refresh(s.pl);return r},      // the run, its medals and what it unlocks: all of it or none
     record(room,s){
@@ -78,9 +79,10 @@ function serve({port,data,html:source=page,...more}={}){
     world(pl){                                        // into the world: back to a seat that is still held, or to where you were last time
       if(stopping)return;if(!pl.named)return pl.send({k:'no',why:'Choose a name first.'});if(pl.room?.live&&pl.room.seat(pl))return;
       const held=seatOf(pl.id);if(held){held[0].add(pl);return pl.send({k:'world',region:held[0].region,sum:held[0].sum})}
-      const at=D.place(pl.id);travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
+      const at=D.place(pl.id);pl.hp??=at?.hp;travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
     here:pl=>pl.world?.ready(pl), away(pl){pl.world?.leave(pl);tellParty(pl.id);pl.send({k:'away'})},
     name(pl,m){const name=cleanName(m.name);if(name!==String(m.name).normalize('NFC').trim())return pl.send({k:'named',ok:false,why:'Use up to 16 letters, digits, spaces, dots, dashes or underscores.'});claim(pl,name,true)},
+    use(pl,m){if((m.what==='chest'||m.what==='bell')&&int(m.i,0,99))pl.world?.use(pl,m.what,m.i)},
     greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
     invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});
       if(Date.now()-(pl.asked||0)<1000)return;pl.asked=Date.now();const why=parties.invite(pl.id,m.pid);if(!why)o.send({k:'invited',pid:pl.id,name:pl.name});said(pl,why,`Invitation sent to ${o.name}.`)},

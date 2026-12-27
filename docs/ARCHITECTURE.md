@@ -29,6 +29,7 @@ Technical limits found:
 | --- | --- | --- |
 | Shared rules (client and server) | `src/game.html` between `City generator` and `Scene`, plus `src/regions.js` | No DOM in here. Cut out by `sim.js` |
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
+| Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
 | World simulation | `world.js` | `World extends Room`: inputs, clock and reconnect are inherited |
 | Ghost Route sessions | `room.js` | Knows nothing about the world |
 | Identity | `names.js` (rules), `store.js` (uniqueness) | |
@@ -40,6 +41,7 @@ Technical limits found:
 | Transport, matchmaking, routing of messages | `server.js` | |
 | Configuration | `config.js` | Every environment variable, checked at start |
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
+| How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
 
 ## Decisions
 
@@ -57,11 +59,17 @@ Technical limits found:
 12. **Stopping.** On SIGTERM nothing new starts, places are saved, everybody is told, and running races get `DRAIN_SECONDS` to finish. Races still running then are lost. Browsers reconnect at slightly random times.
 
 13. **Unlocks come from races the server ran.** `feats()` is shared code: the page uses it for solo runs, `room.js` for online ones. Nothing a browser says about its own progress is read. Each feat is one row with a unique key, written in the same transaction as the run, so it cannot be given twice. Runs from before are counted by the migration.
-14. **Solo unlocks stay, on your own screen.** Solo runs cannot be checked, so what you earned only alone can be worn and is seen by you, while others online see the standard piece until you earn it in an online race. The wardrobe says so.
+14. **Two saves, kept apart.** Singleplayer has its own unlocks, outfits, finds, hearts and place, in the browser (`wardrobe`, `maworld-solo`). Multiplayer has those the server saw you earn, and its outfits hold nothing else. `useSave()` switches the page between them; volume and view settings belong to the device and are shared.
 15. **The server's copy of outfits and settings counts**, unless the browser has changes that were never confirmed; those are sent first. Saves are merged for 250 ms and written whole.
 16. **Backup and recovery.** One backup a day in `backups` next to the database, seven kept, and a copy before every change of the database's shape. A damaged database is put aside, never deleted, and the newest good backup takes its place. Without one, the server refuses to start rather than begin empty. It also refuses a database from a newer version.
 17. **Chat is text only.** It enters the page through `textContent`. In the world it reaches 40 m, in a race everybody in it, and a party anywhere. Blocking works both ways, for chat, waves, invitations, visits and friendship.
 18. **Visiting needs both sides.** Only friends who have each added the other, or members of one party, can appear at each other's side.
+
+19. **Singleplayer runs the server's rules in the page.** `soloLink()` has the same shape as `makeLink()`, so drawing, menus and movement do not know the difference. It steps only while you play, so the menu stops time. The server is told nothing about it, and a dropped line does not disturb it.
+20. **Combat is decided by the server.** A page sends the punch key and nothing else. The server moves the runner, looks 9 ticks later at what stands within reach and in front, and applies damage, knockback, cooldown (0.42 s) and 1.25 s of safety after a hit. Dash, slide and dive avoid damage. Two players can only hit each other while both stand in a region's `ring`. Falling costs no hearts.
+21. **Creatures share the players' snapshots.** They are rows with ids such as `f3`, so distance limits, timelines and lost packets work as they do for players. A creature sleeps when nobody is within 75 m.
+22. **Loot is shared, treasure is not.** Embers and hearts on the ground go to whoever takes them first. Lights, chests and secret places are found once by each player, one row each in `won`.
+23. **The bridge of light is a span of ticks,** not a moment: it starts 0.3 s after the last bell, so every page knows in time and a replayed prediction finds it as it was.
 
 ## Messages added
 
@@ -72,6 +80,7 @@ Technical limits found:
 | `greet {pid}`, `friendly {pid}` | Wave to, or befriend, somebody on the same island |
 | `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
 | `save {n, at, fits, prefs}` | Outfits and settings |
+| `use {what, i}` | Open chest `i` or ring bell `i`. The server checks distance and state |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 
 | Server to client | Meaning |
@@ -82,13 +91,17 @@ Technical limits found:
 | `who`, `out` | Somebody arrived, changed name or clothes; left |
 | `named`, `portal`, `party`, `invited`, `greeted`, `lost`, `bye` | Answers and news |
 | `won`, `saves`, `kept {n}` | What you have earned; the server's copy of outfits; a save arrived |
+| `hp {hp, why}`, `dodge`, `pow {w, x, y, z}` | Your hearts; a dodge; a hit somewhere near |
+| `drop`, `took`, `opened`, `sealed`, `found`, `bells`, `event` | Loot, chests, secrets, the bridge, world events |
 | `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
-A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`.
+A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`), the emote its hearts and the emote's start the moment the state began.
 
 ## Adding a region
 
-Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<id>'` in another one. `npm run build`, then `npm test`, which checks that every shrine and portal stands on firm ground and leads somewhere.
+Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<id>'` in another one. `npm run build`, then `npm test`, which checks that every shrine and portal stands on firm ground and leads somewhere. `lights`, `chests`, `bells`, `foes`, `people`, `pools`, `ring`, `events` and `secrets` are optional lists, described at the top of the file. Keep the order of `lights` and `chests` once players have found some: they are recorded by position.
+
+A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/life_page.js`). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
 
 ## Known limits
 
@@ -98,6 +111,9 @@ Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<i
 - Backups lie on the same disk as the database. They help against a damaged file, not against a lost disk. The host's own volume backups cover that.
 - What was said is kept in memory only, except the last lines of somebody who is reported.
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
+- A punch is judged where things are on the server now, not where the puncher saw them. The reach is generous to make up for it; players with a slow line will still miss fast targets sometimes.
+- Whole islands load one at a time, with a loading screen. There is no loading while you walk; that is worth building when a region outgrows 300 m.
+- Singleplayer progress lives in the browser only. Clearing its storage deletes it, and it can be edited by whoever owns the browser, which is why it never counts online.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
 - 38 other players within 20 m cost the browser about 10 ms of script time a frame on the test machine. Weak computers will feel a full island gathered in one spot.
 
@@ -108,7 +124,7 @@ Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<i
 | 0 | Inspection, this document | Done |
 | 1 | Server, networking, identity, two small regions, parties, reconnect, hosting | Done, covered by `test/test_world.js` and `test/test_island.js` |
 | 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
-| 3 | Next. NPCs, collectables, hearts, punching, enemies, swimming, more regions | Not started |
-| 4 | Inventory, crafting, plots, building together | Not started |
-| 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, world events | Partly there |
+| 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, three creatures, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
+| 4 | Next. Inventory, crafting, plots, building together | Not started |
+| 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

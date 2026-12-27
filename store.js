@@ -16,6 +16,7 @@ const CHANGES=[
     const add=db.prepare('INSERT INTO won(player,kind,id,n,at) VALUES(?,?,?,1,?) ON CONFLICT DO UPDATE SET n=n+1'),once=db.prepare('INSERT OR IGNORE INTO won(player,kind,id,at) VALUES(?,?,?,?)'),best=new Map();
     for(const r of db.prepare('SELECT player,course,t,at FROM runs ORDER BY id').all()){if(!COURSES[r.course])continue;const k=r.player+':'+r.course,old=best.get(k);once.run(r.player,'levels',String(r.course),r.at);for(const c of new Set(COURSES[r.course].types))add.run(r.player,'regions',c,r.at);
       if(old!==undefined&&r.t<old)add.run(r.player,'records','',r.at);if(old!==undefined&&old-r.t>=2)once.run(r.player,'chal','beat',r.at);if(old===undefined||r.t<old)best.set(k,r.t)}},
+  db=>db.exec('ALTER TABLE places ADD COLUMN hp INTEGER'),      // hearts, so that leaving does not mend them
 ];
 const RENAME=7*864e5;                                 // how often a name can be changed
 const goals=c=>({silver:+(c.times.street*1.1).toFixed(2),gold:c.times.street,platinum:+(c.times.cut*.92).toFixed(2)});
@@ -45,9 +46,9 @@ function open(file){
   const D={db,all,MEDALS,goals,
     /* What a player has earned. Everything is a row that exists once, or a count that goes up inside the same transaction as the run it is for, so nothing is given twice */
     gain:(id,kind,key,now=Date.now())=>q('INSERT OR IGNORE INTO won(player,kind,id,at) VALUES(?,?,?,?)').run(id,kind,key,now).changes>0,
-    more:(id,kind,key,now=Date.now())=>q('INSERT INTO won(player,kind,id,n,at) VALUES(?,?,?,1,?) ON CONFLICT DO UPDATE SET n=n+1').run(id,kind,key,now),
-    won(id){const w={levels:[],records:0,wins:D.wins(id),golds:q('SELECT COUNT(*) n FROM tally WHERE player=? AND medals&4').get(id).n,sky:{},areas:[],secrets:[],chal:[],regions:{}};
-      for(const r of q('SELECT kind,id,n FROM won WHERE player=?').all(id))if(r.kind==='records')w.records=r.n;else if(r.kind==='regions')w.regions[r.id]=r.n;else if(r.kind==='stars'){const [c,i]=r.id.split(':');w.sky[c]=(w.sky[c]||0)|1<<i}else w[r.kind].push(r.id);return w},
+    more:(id,kind,key,k=1,now=Date.now())=>q('INSERT INTO won(player,kind,id,n,at) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET n=n+excluded.n').run(id,kind,key,k,now),
+    won(id){const w={levels:[],records:0,wins:D.wins(id),golds:q('SELECT COUNT(*) n FROM tally WHERE player=? AND medals&4').get(id).n,sky:{},areas:[],secrets:[],chal:[],regions:{},lights:[],chests:[],finds:[],embers:0};
+      for(const r of q('SELECT kind,id,n FROM won WHERE player=?').all(id))if(r.kind==='records'||r.kind==='embers')w[r.kind]=r.n;else if(r.kind==='regions')w.regions[r.id]=r.n;else if(r.kind==='stars'){const [c,i]=r.id.split(':');w.sky[c]=(w.sky[c]||0)|1<<i}else w[r.kind].push(r.id);return w},
     keep:(id,s,now=Date.now())=>q('INSERT OR REPLACE INTO saves VALUES(?,?,?,?,?)').run(id,s.at,JSON.stringify(s.fits),JSON.stringify(s.prefs),now),
     kept(id){const s=q('SELECT * FROM saves WHERE player=?').get(id);return s?{at:s.pick,fits:JSON.parse(s.fits),prefs:JSON.parse(s.prefs)}:null},
     block:(a,b,now=Date.now())=>all(()=>{q('INSERT OR IGNORE INTO blocks VALUES(?,?,?)').run(a,b,now);q('DELETE FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').run(a,b,b,a)}), unblock:(a,b)=>q('DELETE FROM blocks WHERE a=? AND b=?').run(a,b),
@@ -71,8 +72,8 @@ function open(file){
       if(same&&me.name===name)return null;if(me.uname&&!same&&now-me.named_at<RENAME)return `You can change your name again in ${Math.ceil((RENAME-now+me.named_at)/864e5)} days.`;
       try{q('UPDATE players SET name=?,uname=?,named_at=? WHERE id=?').run(name,key,same?me.named_at:now,id);return null}
       catch(e){if(/UNIQUE/.test(e.message))return 'Somebody already has that name.';throw e}},
-    place:id=>q('SELECT region,x,y,z,yaw,cp FROM places WHERE player=?').get(id),
-    savePlaces(l,now=Date.now()){if(l.length)all(()=>{for(const [id,o] of l)q('INSERT OR REPLACE INTO places VALUES(?,?,?,?,?,?,?,?)').run(id,o.region,o.x,o.y,o.z,o.yaw,o.cp,now)})},
+    place:id=>q('SELECT region,x,y,z,yaw,cp,hp FROM places WHERE player=?').get(id),
+    savePlaces(l,now=Date.now()){if(l.length)all(()=>{for(const [id,o] of l)q('INSERT OR REPLACE INTO places(player,region,x,y,z,yaw,cp,hp,at) VALUES(?,?,?,?,?,?,?,?,?)').run(id,o.region,o.x,o.y,o.z,o.yaw,o.cp,o.hp??null,now)})},
     rate:(id,v)=>q('UPDATE players SET rating=? WHERE id=?').run(v,id),
     win:id=>q('UPDATE players SET wins=wins+1 WHERE id=?').run(id), wins:id=>q('SELECT wins FROM players WHERE id=?').get(id).wins,
     caps:id=>q('SELECT COALESCE(SUM(caps),0) n FROM tally WHERE player=?').get(id).n,
