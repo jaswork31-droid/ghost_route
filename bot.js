@@ -6,14 +6,16 @@ function bot(url,{name='Bot',delay=0,jitter=0,route='street',key,every=12}={}){
   B.send=m=>{const s=JSON.stringify(m);if(!delay&&!jitter)return B.ws.readyState===1&&B.ws.send(s);upAt=Math.max(upAt,performance.now()+wait());later(()=>B.ws.readyState===1&&B.ws.send(s),upAt)};
   B.got=(k,f=()=>true,ms=60e3)=>{const old=B.log.find(m=>m.k===k&&f(m));if(old)return Promise.resolve(old);return new Promise((ok,no)=>{const t=setTimeout(()=>no(Error(name+' never got '+k)),ms);B.inbox.push({k,f,ok:m=>{clearTimeout(t);ok(m)}})})};
   B.steer=null;                                       // a test may take over: returns [bits,yaw,pitch] or null to follow the route
-  const read=()=>{const S=B.S,own=B.steer?.(B);if(own)return S.packIn(...own);const i=B.pilot(),b=(Math.hypot(i.wx,i.wz)>.1?1:0)|(i.jump?16:0)|(i.slide?32:0)|(i.jumpP?64:0)|(i.slideP?256:0)|B.pressed;B.pressed=0;return S.packIn(b,Math.atan2(-i.wx,-i.wz),0)};
+  const read=()=>{const S=B.S,own=B.steer?.(B);if(own)return S.packIn(...own);if(!B.pilot)return S.packIn(0,0,0);const i=B.pilot(),b=(Math.hypot(i.wx,i.wz)>.1?1:0)|(i.jump?16:0)|(i.slide?32:0)|(i.jumpP?64:0)|(i.slideP?256:0)|B.pressed;B.pressed=0;return S.packIn(b,Math.atan2(-i.wx,-i.wz),0)};
   const on=m=>{
-    if(m.k!=='s')B.log.push(m);
+    if(m.k!=='s'&&m.k!=='w')B.log.push(m);if(m.k==='w')B.w=(B.w||0)+1;
     if(m.k==='welcome')B.key=m.key;
     if(m.k==='pong')B.K?.pong(m);
-    if(m.k==='load'){B.S=openSim(m.course);B.K=B.S.makeLink(B.send);B.over=false;for(let i=0;i<5;i++)setTimeout(B.K.ping,i*40);clearInterval(B.pinger);B.pinger=setInterval(B.K.ping,500);setTimeout(()=>B.send({k:'ready'}),300+delay*2);B.course=m.course}
+    const world=m.k==='world';if(world||m.k==='load'){clearInterval(B.run);B.S=openSim(world?m.region:m.course);B.pilot=null;B.sum=world&&B.S.courseSum();B.K=B.S.makeLink(B.send);B.over=false;for(let i=0;i<5;i++)setTimeout(B.K.ping,i*40);clearInterval(B.pinger);B.pinger=setInterval(B.K.ping,500);setTimeout(()=>B.send({k:world?'here':'ready'}),300+delay*2);B.course=m.course}
+    if(m.k==='home'){B.K.begin(m);B.id=m.id;B.names=new Map(m.players.map(q=>[q.id,q]));clearInterval(B.run);B.run=setInterval(()=>{B.K.frame(read,1/60);B.tick?.(B)},every)}
+    if(m.k==='who')B.names?.set(m.who.id,m.who);if(m.k==='out'){B.names?.delete(m.id);B.K?.tracks.delete(m.id)}
     if(m.k==='race'){B.K.begin(m);B.id=m.id;B.pilot=B.S.pilot([[-50,(m.players.findIndex(p=>p.id===m.id)-(m.players.length-1)/2)*1.3,''],...COURSES[B.course].plans[route]]);clearInterval(B.run);B.run=setInterval(()=>{B.K.frame(read,1/60);B.tick?.(B)},every)}
-    if(m.k==='s'&&B.K?.on)B.K.snap(m);
+    if((m.k==='s'||m.k==='w')&&B.K?.on)B.K.snap(m);
     if(m.k==='ghost'&&B.K?.on)B.S.addGhost(m.g);
     if(m.k==='hit'&&B.K?.on)B.K.hit(m.h);
     if(m.k==='results'){clearInterval(B.run);B.K.on=false}

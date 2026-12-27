@@ -3,6 +3,11 @@
   "version": "1.0.0",
   "private": true,
   "engines": { "node": ">=22.13" },
-  "scripts": { "build": "node build.js", "start": "node --no-warnings server.js", "test": "node --no-warnings test/test_online.js" },
+  "scripts": {
+    "build": "node build.js",
+    "start": "node --no-warnings server.js",
+    "test": "node --no-warnings test/test_world.js && node --no-warnings test/test_online.js",
+    "dev": "node build.js && node --no-warnings --env-file-if-exists=.env --watch server.js"
+  },
   "dependencies": { "ws": "^8.18.0" }
 }

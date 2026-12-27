@@ -1,6 +1,14 @@
 // Everything that outlives a race: players, runs, captures, friends and messages, in one SQLite file
-const {DatabaseSync}=require('node:sqlite'),crypto=require('crypto'),{COURSES}=require('./sim');
+const {DatabaseSync}=require('node:sqlite'),crypto=require('crypto'),{COURSES}=require('./sim'),{nameKey,badName}=require('./names');
 const WEEK=7*864e5, MEDALS=['Bronze','Silver','Gold','Platinum','Secret'];
+// Changes to the database's shape, in order. PRAGMA user_version counts those already made; each runs once, whole or not at all
+const CHANGES=[
+  db=>{                                               // unique names, and where each player was in the world. Of two old players with one name the first keeps it, the other is asked for a new one
+    db.exec(`ALTER TABLE players ADD COLUMN uname TEXT;ALTER TABLE players ADD COLUMN named_at INTEGER DEFAULT 0;CREATE UNIQUE INDEX players_uname ON players(uname);
+      CREATE TABLE places(player INTEGER PRIMARY KEY,region TEXT,x REAL,y REAL,z REAL,yaw REAL,cp INTEGER,at INTEGER)`);
+    const put=db.prepare('UPDATE OR IGNORE players SET uname=? WHERE id=?');for(const p of db.prepare('SELECT id,name FROM players ORDER BY id').all())if(p.name&&!/^Runner [A-Z2-9]{3}$/.test(p.name)&&!badName(p.name))put.run(nameKey(p.name),p.id)},
+];
+const RENAME=7*864e5;                                 // how often a name can be changed
 const goals=c=>({silver:+(c.times.street*1.1).toFixed(2),gold:c.times.street,platinum:+(c.times.cut*.92).toFixed(2)});
 module.exports=function open(file){
   const db=new DatabaseSync(file);db.exec(`PRAGMA journal_mode=WAL;PRAGMA synchronous=NORMAL;
@@ -12,12 +20,23 @@ module.exports=function open(file){
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,player INTEGER,kind TEXT,by INTEGER,course INTEGER,t REAL,mine REAL,run INTEGER,at INTEGER,seen INTEGER DEFAULT 0,done INTEGER DEFAULT 0);
     CREATE INDEX IF NOT EXISTS notes_by ON notes(player,id);`);
   if(!db.prepare('PRAGMA table_info(players)').all().some(c=>c.name==='wins'))db.exec('ALTER TABLE players ADD COLUMN wins INTEGER DEFAULT 0');     // databases made before wins were counted
+  const all=f=>{db.exec('BEGIN IMMEDIATE');try{const r=f();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}};
+  for(let v=db.prepare('PRAGMA user_version').get().user_version;v<CHANGES.length;v++)all(()=>{CHANGES[v](db);db.exec('PRAGMA user_version='+(v+1))});
   const made=new Map(),q=sql=>{let s=made.get(sql);if(!s)made.set(sql,s=db.prepare(sql));return s}, hash=k=>crypto.createHash('sha256').update(k).digest('hex');
   const D={db,MEDALS,goals,
     login(key){if(typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)){const p=q('SELECT * FROM players WHERE key=?').get(hash(key));if(p)return {...p,secret:key}}
       const secret=crypto.randomBytes(32).toString('hex');for(;;){const code=[...crypto.randomBytes(6)].map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b&31]).join('');if(q('SELECT 1 FROM players WHERE code=?').get(code))continue;
-        const id=Number(q('INSERT INTO players(code,key,name,wear) VALUES(?,?,?,?)').run(code,hash(secret),'Runner '+code.slice(0,3),'{}').lastInsertRowid);return {...q('SELECT * FROM players WHERE id=?').get(id),secret}}},
-    rename:(id,name,wear)=>q('UPDATE players SET name=?,wear=? WHERE id=?').run(name,JSON.stringify(wear),id),
+        const id=Number(q('INSERT INTO players(code,key,name,wear) VALUES(?,?,?,?)').run(code,hash(secret),'Runner #'+code,'{}').lastInsertRowid);return {...q('SELECT * FROM players WHERE id=?').get(id),secret}}},
+    known:key=>typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)&&!!q('SELECT 1 FROM players WHERE key=?').get(hash(key)),
+    dress:(id,wear)=>q('UPDATE players SET wear=? WHERE id=?').run(JSON.stringify(wear),id),
+    /* The only way a name is ever written. Returns why not, or null. The unique index decides who was first */
+    claim(id,name,now=Date.now()){
+      const bad=badName(name);if(bad)return bad;const me=q('SELECT name,uname,named_at FROM players WHERE id=?').get(id),key=nameKey(name),same=me.uname===key;
+      if(same&&me.name===name)return null;if(me.uname&&!same&&now-me.named_at<RENAME)return `You can change your name again in ${Math.ceil((RENAME-now+me.named_at)/864e5)} days.`;
+      try{q('UPDATE players SET name=?,uname=?,named_at=? WHERE id=?').run(name,key,same?me.named_at:now,id);return null}
+      catch(e){if(/UNIQUE/.test(e.message))return 'Somebody already has that name.';throw e}},
+    place:id=>q('SELECT region,x,y,z,yaw,cp FROM places WHERE player=?').get(id),
+    savePlaces(l,now=Date.now()){if(l.length)all(()=>{for(const [id,o] of l)q('INSERT OR REPLACE INTO places VALUES(?,?,?,?,?,?,?,?)').run(id,o.region,o.x,o.y,o.z,o.yaw,o.cp,now)})},
     rate:(id,v)=>q('UPDATE players SET rating=? WHERE id=?').run(v,id),
     win:id=>q('UPDATE players SET wins=wins+1 WHERE id=?').run(id), wins:id=>q('SELECT wins FROM players WHERE id=?').get(id).wins,
     caps:id=>q('SELECT COALESCE(SUM(caps),0) n FROM tally WHERE player=?').get(id).n,

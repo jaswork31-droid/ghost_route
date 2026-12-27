@@ -11,6 +11,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: 22.24.0
+      - key: NODE_ENV
+        value: production
       - key: DATA_DIR
         value: /var/data
       - key: MAX_ROOMS          # 24 races at once used about half a CPU and 370 MB. Raise this along with the plan

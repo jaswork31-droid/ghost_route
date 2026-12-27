@@ -19,7 +19,7 @@ class Room{
     if(this.live){s.out=true;this.all({k:'out',id:s.id});this.checkEnd();if(this.seats.every(q=>q.out))this.close();return}
     this.seats=this.seats.filter(q=>q!==s);if(!this.seats.length)return this.close();if(this.host===pl.id)this.host=this.seats[0].pl.id;this.lobby();if(this.state==='load')this.checkReady()}
   close(){this.state='closed';for(const v of this.viewers)v.room=null;for(const s of this.seats)if(s.pl.room===this)s.pl.room=null;this.hub.rooms.delete(this)}
-  load(){if(this.state!=='lobby')return;this.state='load';this.loadBy=Date.now()+45e3;for(const s of this.seats)s.ready=false;this.all({k:'load',course:this.course,mode:this.mode})}
+  load(){if(this.state!=='lobby')return;this.state='load';this.loadBy=Date.now()+45e3;for(const s of this.seats){s.ready=false;this.hub.depart?.(s.pl)}this.all({k:'load',course:this.course,mode:this.mode})}
   ready(pl){const s=this.seat(pl);if(this.live){if(s||this.viewers.has(pl))this.sync(pl,s);return}if(s&&this.state==='load'){s.ready=true;this.checkReady()}}
   checkReady(){if(this.state==='load'&&this.seats.length&&(this.seats.every(s=>s.ready)||Date.now()>this.loadBy))this.begin()}
   begin(){
