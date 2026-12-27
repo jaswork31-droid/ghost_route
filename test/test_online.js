@@ -1,0 +1,74 @@
+// node test_online.js : the online rules, first on a room without sockets, then over real ones with lag. About 50 s
+const assert=require('assert'),WebSocket=require('ws'),{serve,match,cleanName,cleanWear}=require('../server'),{Room}=require('../room'),{COURSES,openSim}=require('../sim'),{bot}=require('../bot');
+const nap=ms=>new Promise(f=>setTimeout(f,ms)), near=(a,b,e,m)=>assert(Math.abs(a-b)<=e,`${m}: ${a} against ${b}`);
+const player=(id,rating=1000)=>({id,name:'P'+id,wear:{},rating,on:true,got:[],send(m){this.got.push(typeof m==='string'?JSON.parse(m):m)}});
+function room(n,o={}){                                // a race in progress, stepped by hand
+  const saved=[],hub={rooms:new Set(),pb:()=>null,saveRun:(r,s)=>(saved.push(s.t),{}),settle(){}},R=new Room(hub,{mode:'race',course:0,...o}),P=[...Array(n)].map((_,i)=>player(i+1));for(const q of P)R.add(q);
+  R.load();for(const q of P)R.ready(q);R.T=0;R.saved=saved;R.P=P;R.go=(k,keys=()=>[0,0,0])=>{for(let i=0;i<k&&R.live;i++){for(const s of R.seats)s.q.set(R.T+1,keys(s,R.T+1)||[0,0,0]);R.T++;R.tick()}};
+  R.put=(i,v)=>Object.assign(R.seats[i].r.p,{ground:false,vy:0,vx:0,vz:0,...v});return R}
+const heard=(R,k)=>R.P[0].got.filter(m=>m.k===k);
+
+function rules(){
+  // matchmaking: similar ratings first, a wider net with time, never fewer than two, never more than eight
+  const w=(id,r,s,mode='race',course=-1)=>({pl:player(id,r),since:-s*1000,mode,course}),ids=g=>g.map(q=>q.players.map(p=>p.id));
+  assert.deepEqual(ids(match([w(1,1000,20)],0)),[]);assert.deepEqual(ids(match([w(1,1000,15),w(2,1100,1)],0)),[[1,2]]);assert.deepEqual(ids(match([w(1,1000,15),w(2,2500,1)],0)),[],'too far apart so far');assert.deepEqual(ids(match([w(1,1000,40),w(2,2500,1)],0)),[[1,2]],'after a wait anybody will do');
+  assert.deepEqual(ids(match([w(1,1000,30),w(2,1000,30,'hunt')],0)),[],'modes are never mixed');assert.deepEqual(match([...Array(11)].map((_,i)=>w(i,1000,i)),0).map(g=>g.players.length),[8]);assert.equal(match([w(1,1000,15,'race',3),w(2,1000,1)],0)[0].course,3,'somebody asked for this course');
+  // names and clothes from strangers
+  assert.equal(cleanName('<img src=x onerror=1>'),'img srcx onerror');assert.equal(cleanName('  Zoë   \u202E.  '),'Zoë .');assert.deepEqual(cleanWear({head:'cat',x:{},'__proto__':'a',back:'<b>'}),{head:'cat'});
+
+  // capture: whoever runs into the other gets the ghost, nobody at the start, and lag compensation decides by what the attacker saw
+  let R=room(2);R.go(400);const [A,B]=R.seats;const seen=()=>heard(R,'bottle').length;
+  const meet=(lag,past)=>{A.bottle=B.bottle=null;B.shield=0;A.apart.add(B.id);B.apart.clear();A.lag=lag;R.S.crowd.length=0;R.put(0,{x:0,y:20,z:-40,vz:-16});R.put(1,{x:0,y:20,z:-46,vz:0});for(let i=0;i<128;i++)B.past[i]=[...past,0,0,1.7];const n=seen();R.clashes();return seen()-n};
+  assert.equal(meet(24,[0,20,-40.6]),1,'hit where they were seen, though they are 6 m on by now');assert.equal(meet(24,[0,20,-44]),0,'nobody was seen there');assert.equal(heard(R,'bottle').at(-1).by,A.id);
+  meet(24,[0,20,-40.6]);A.bottle=null;A.apart.add(B.id);R.clashes();assert(!A.bottle,'just caught: protected for a moment');B.shield=0;A.apart.add(B.id);R.clashes();assert(A.bottle);const n=seen();B.shield=0;A.apart.add(B.id);R.clashes();assert.equal(seen(),n,'a bottle holds one ghost');
+  assert.equal(R.seats[1].out,false);B.bottle=null;A.bottle=null;R.put(0,{x:0,y:20,z:-40,vz:-10});R.put(1,{x:0,y:20,z:-40.6,vz:20});B.apart.add(A.id);A.apart.add(B.id);A.past.fill([0,20,-40,0,-10,1.7]);B.past.fill([0,20,-40.6,0,20,1.7]);R.clashes();assert(!A.bottle&&B.bottle,'the faster one makes the catch');
+  // the ghost repeats the move, is solid for six seconds, springs you, and is used up
+  R=room(1);R.go(10);R.S.crowd.length=0;const s=R.seats[0],S=R.S,up=[];for(let i=0;i<90;i++){const t=i-10;up.push(0,t<0||t>16?0:11*t/20-14*(t/20)**2,-i*.8,0,t<0||t>16?0:1)}
+  const [kind,at]=S.trick(up,30);assert.equal(kind,'jump');assert.equal(at,10);s.bottle={of:9,name:'X',kind,r:up,from:at-4,until:1e9};R.put(0,{x:0,y:0,z:-20,ground:true});
+  R.go(1,()=>[S.KEYBITS.ghostP,0,0]);const g=R.S.net.rel[0];assert(g&&!s.bottle);assert.equal(g.t0,R.T+S.BURST);assert(g.r[2]<-22,'it starts in front of you');const tops=[];for(let i=0;i<g.r.length;i+=5)tops.push(g.r[i+1]);assert(Math.max(...tops)>1.8,'and jumps: '+Math.max(...tops));
+  assert.equal(heard(R,'ghost').length,1);R.go(S.BURST+30);const on=S.ghostAt(g.r,31);R.put(0,{x:on.x,y:on.y+2.2,z:on.z,vz:-16});let top=0;R.go(60,()=>{top=Math.max(top,s.r.p.vy);return [17,0,0]});assert(top>15,'springs you: '+top);assert(s.r.helped&&s.r.springs===1);
+  R.go(720);assert(!R.S.net.rel[0].solid,'gone after six seconds');R.go(1,()=>[S.KEYBITS.ghostP,0,0]);assert.equal(heard(R,'ghost').length,1,'one throw for one catch');
+  // a thrown ghost opens the alley gate
+  const c=COURSES.findIndex(c=>c.types.includes('alley'));R=room(1,{course:c});R.go(5);const q=COURSES[c].geo.plates[0],still=[];for(let i=0;i<90;i++)still.push(q.x,0,q.z,0,0);assert.deepEqual(R.S.gateState().slice(0,1),[-1]);R.S.addGhost({id:1,kind:'run',t0:R.T+2,r:still});R.go(6);assert(R.S.gateState()[0]>0,'the plate obeys it');
+  // hunt: fragments, stealing, and a platform that needs a ghost
+  R=room(2,{mode:'hunt'});R.go(400);assert(R.phantoms.length>=10);const [H,V]=R.seats,h=R.phantoms.find(h=>h.rare),pos=R.S.phantomAt(h,R.T);R.put(0,{x:pos.x,y:pos.y,z:pos.z+.5,vz:-15});H.apart.add(h.id);R.clashes();assert.equal(H.frags,2,'a rare ghost gives two');assert.equal(R.S.phantomAt(h,R.T+5),null,'and is away for a while');
+  V.frags=2;H.bottle=null;H.apart.add(V.id);R.put(0,{x:0,y:20,z:-40,vz:-16});V.past.fill([0,20,-40.6,0,0,1.7]);R.clashes();assert.deepEqual([H.frags,V.frags],[3,1],'a fragment is stolen');
+  const pad=6-R.S.finish,climb=(ghost,at,fy)=>{const Q=room(1,{mode:'hunt'});Q.go(3);Q.S.crowd.length=0;const s=Q.seats[0];s.frags=3;if(ghost){const l=[];for(let i=0;i<90;i++)l.push(0,0,pad+5,0,0);Q.S.addGhost({id:1,kind:'run',t0:Q.T,r:l})}Q.put(0,{x:0,y:ghost?3:0,z:pad+(ghost?5:9),ground:!ghost});
+    let k=0;Q.go(200,()=>{k++;return [(ghost&&!s.r.springs?0:1)|16|(!ghost&&k===3?64:0)|(!ghost&&k===at?128:0),0,fy]});return Q.saved.length===1};
+  assert(climb(true),'a ghost gets you onto the platform');for(const at of [12,24,36,45])for(const fy of [-6000,-9000,-3000])assert(!climb(false,at,fy),'nothing else does');
+  // a line that drops holds the seat; the world put back after a drift is the server's
+  R=room(1);R.go(200);const X=openSim(0),K=X.makeLink(()=>{},()=>0);X.openWorld({seed:COURSES[0].seed,mode:'race'});K.pong({c:0,s:0});R.P[0].got.length=0;R.sync(R.P[0],R.seats[0]);const m=JSON.parse(JSON.stringify(R.P[0].got[0]));m.start=-R.T/.12;K.begin(m);assert.deepEqual(X.carState(),R.S.carState(),'joining halfway gives the same traffic');assert.deepEqual(X.wire(K.me),R.S.wire(R.seats[0].r));
+  R.go(100);for(let i=0;i<100;i++)X.worldStep();assert.deepEqual(X.carState(),R.S.carState(),'and it stays the same');
+}
+
+async function live(){
+  const srv=await serve({port:0,data:':memory:'}),host='localhost:'+srv.port,u=`ws://${host}/ws`,made=[],make=o=>{const b=bot(u,o);made.push(b);return b};
+  // the page, and who may connect
+  const page=await fetch('http://'+host+'/');assert.match(await page.text(),/<html data-online/);assert.equal((await fetch('http://'+host+'/',{headers:{'if-none-match':page.headers.get('etag')}})).status,304);assert.equal((await fetch('http://'+host+'/server.js')).status,404);
+  await new Promise(ok=>{const w=new WebSocket(u,{origin:'https://elsewhere.example'});w.on('error',ok);w.on('open',()=>assert.fail('another site got in'))});
+  const race=async()=>{                               // four players with very different lines
+    const L=[make({name:'Near',route:'cut'}),make({name:'Mid',delay:45,jitter:10,route:'street'}),make({name:'Far',delay:110,jitter:25,route:'high'}),make({name:'Cheat',delay:5,route:'street'})];for(const b of L)await b.got('welcome');
+    L[0].send({k:'create',mode:'race',course:1});const code=(await L[0].got('room')).code;for(const b of L.slice(1))b.send({k:'join',code});await L[0].got('room',m=>m.players.length===4);const R=[...srv.rooms].find(r=>r.code===code);L[1].send({k:'start'});await nap(150);assert(R.state==='lobby','only the host starts');L[0].send({k:'start'});await L[0].got('race');
+    const W=make({name:'Viewer',delay:30});await W.got('welcome');await nap(7000);W.send({k:'watch',code});await W.got('race');await nap(600);const o=W.K.others();assert.equal(o.size,4,'a spectator sees everyone');assert(!W.K.me);near(W.S.net.T,R.T,60,'close behind the race');near(o.get(2).z,R.seats[1].r.p.z,12,'and roughly where they are');
+    const C=L[3];for(const bad of ['{','[]','{"k":"i"}','{"k":"i","t":1e99,"i":[1,2,3]}','{"k":"i","t":5,"i":["a",null,{}]}','{"k":"toString"}','{"k":"ghostrace","run":-1}','{"k":"board","course":99,"tab":"me"}'])C.ws.send(bad);
+    const z0=R.seats[3].r.p.z,T0=R.T;for(let i=0;i<20;i++)C.ws.send(JSON.stringify({k:'i',t:R.T+1000+i*4,i:Array(12).fill(1),v:R.T}));await nap(1000);assert((z0-R.seats[3].r.p.z)/((R.T-T0)/120)<40,'inputs from the future do not make you faster');
+    const v=L[2].K.view(),others=L[2].K.others();assert.equal(others.size,4);assert(v<R.T,'others are shown a little in the past');
+    const res=await L[0].got('results',()=>true,55e3);assert.deepEqual(res.list.filter(q=>q.t!==null).map(q=>q.place),[1,2,3,4]);
+    for(const [i,b] of L.slice(0,3).entries()){const r=res.list.find(q=>q.name===b.log.find(m=>m.k==='you').name);assert(b.K.fixes<=(i?6:3),`prediction was wrong ${b.K.fixes} times for ${r.name}`)}
+    near(L[1].K.rtt,100,30,'round trip');near(L[1].K.off-L[0].K.off,0,14,'clocks agree in spite of the lag');assert(res.list[0].record&&(res.list[0].medals&1));W.close();return L};
+  const drop=async()=>{                               // the line breaks in the middle of a race
+    const b=make({name:'Drops',delay:10});await b.got('welcome');b.send({k:'ghostrace',course:2,route:'street'});await b.got('race');await nap(6500);const R=[...srv.rooms].find(r=>r.course===2),z=R.seats[0].r.p.z;assert(z<-10);b.close();await nap(1200);const c=make({name:'Drops',delay:10,key:b.key});const m=await c.got('race');assert.equal(m.id,1);assert(m.t>300&&m.me,'back in the same race');const z1=R.seats[0].r.p.z;await nap(1500);assert(R.seats[0].r.p.z<z1-5,'and running again');c.send({k:'leave'});await nap(200);assert(!srv.rooms.has(R))};
+  const queue=async()=>{const l=[make({name:'Q1'}),make({name:'Q2'})];for(const b of l){await b.got('welcome');b.send({k:'queue',mode:'race',course:4})}await l[0].got('race',()=>true,25e3);assert.equal(l[0].course,4);l.forEach(b=>b.send({k:'leave'}));await nap(100)};
+  const flood=async()=>{const w=new WebSocket(u);await new Promise(f=>w.on('open',f));const shut=new Promise(f=>w.on('close',f));for(let i=0;i<600;i++)w.send('{"k":"ping"}');assert.equal(await shut,1008)};
+  const [L]=await Promise.all([race(),drop(),queue(),flood()]);
+  // records, friends and challenges
+  const [near_,mid,far]=L,ask=async(b,m,k,f)=>{b.log=b.log.filter(q=>q.k!==k);b.send(m);return b.got(k,f)},D=srv.D,id=b=>b.log.find(m=>m.k==='you').id,code=b=>b.log.find(m=>m.k==='you').code;
+  let l=(await ask(mid,{k:'board',course:1,tab:'global',help:null},'board')).list;assert.equal(l.length,4);assert(l[0].v<=l[1].v);assert.equal((await ask(mid,{k:'board',course:1,tab:'friends',help:null},'board')).list.length,1);await ask(mid,{k:'friend',code:code(near_)},'friends');assert.equal((await ask(mid,{k:'board',course:1,tab:'friends',help:null},'board')).list.length,2);
+  assert.equal((await ask(mid,{k:'board',course:1,tab:'global',help:1},'board')).list.length,0,'nobody used a ghost');assert.equal((await ask(mid,{k:'board',course:1,tab:'week',help:0},'board')).list.length,4);
+  await ask(far,{k:'challenge',pid:id(near_),course:1},'ok');const note=(await near_.got('inbox',m=>m.list.some(q=>q.kind==='challenge'))).list.find(q=>q.kind==='challenge');assert.equal(note.name,'Far');
+  const [t]=[note.t];near_.log=near_.log.filter(m=>!['race','results'].includes(m.k));near_.send({k:'ghostrace',note:note.id});const r=await near_.got('race');assert.equal(r.phantoms.length,1);assert(r.phantoms[0].r.length>2000,'the recording of their run');
+  const room_=[...srv.rooms].find(q=>q.solo);room_.seats[0].r.p.z=6-COURSES[1].geo.FINISH;const end=await near_.got('results');assert.equal(end.list[0].beat,true);const news=await far.got('news',m=>m.kind==='answered');near(news.mine,t,1e-9,'their time');assert.equal(D.notes(id(near_)).find(q=>q.id===note.id).done,1);
+  const w=D.addRun(id(mid),1,.1,true,{},[1,2,3],3);assert.equal(w.medals,31,'every medal');assert.equal(w.record,true);
+  for(const b of made)b.close();srv.close();
+}
+(async()=>{rules();console.log('rules ok');await live();console.log('ok');process.exit()})().catch(e=>{console.error(e.stack);process.exit(1)});

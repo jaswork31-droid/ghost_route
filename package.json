@@ -1,0 +1,8 @@
+{
+  "name": "ghost-route",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": ">=22.13" },
+  "scripts": { "build": "node build.js", "start": "node --no-warnings server.js", "test": "node --no-warnings test/test_online.js" },
+  "dependencies": { "ws": "^8.18.0" }
+}
