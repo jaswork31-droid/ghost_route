@@ -164,6 +164,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
       <dt>1 to 0</dt><dd>Emotes, while standing still</dd>
+      <dt>Z X C V B N H</dt><dd>Dances, while standing still, each with its own tune</dd>
       <dt>Multiplayer</dt><dd>On the website version. Run into another player to bottle their ghost. Q throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold Space to bounce off it</dd>
       <dt>R</dt><dd>Restart. Only a finished run that sets a new best becomes the ghost</dd>
       <dt>M</dt><dd>Sound on or off</dd>
@@ -1938,7 +1939,7 @@ function animate(o,s,dt){
     for(const [j,r] of [[7,1.25],[8,-.35],[9,.1],[10,-.65],[11,-1.5],[12,-1.1]])qmix(o.tq,j*4,rx(r),0,.75);                    // leaping split, folded into a tuck while flipping
     for(const [j,z] of [[3,1],[4,1.1],[5,-1],[6,-1.1]]){qmul(u4,0,rx(-1),0,rz(z),0);qmix(o.tq,j*4,u4,0,.6)}
     for(const [j,r] of [[7,2.1],[10,2.3],[8,-.5],[11,-.3],[9,-.5],[12,-.3]])qmix(o.tq,j*4,rx(r),0,tuck*.92);
-  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift]=s.emote[2].go(o,s.et)||[0,0];k*=.35
+  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune)k*=.35
   }else if(pose===5){sample(o,'getup',0);a=-1.2}     // only seen when physics is off, or on the ghost
   else{
     sample(o,'jump',.72);
@@ -2208,6 +2209,40 @@ const plain=(...l)=>Object.fromEntries(l.map(([k,...v])=>[k,v]));
    go(o,t) sets joints and returns [body pitch, height]; hands(o,t) then reaches with the arms */
 const bend=(o,j,q,k=1)=>qmix(o.tq,j*4,q,0,k), legsTo=(o,a,b,c=0)=>{for(const j of [7,10])bend(o,j,rx(a));for(const j of [8,11])bend(o,j,rx(b));for(const j of [9,12])bend(o,j,rx(c))}, arms=(o,l,r,l2=l,r2=r)=>{bend(o,3,l);bend(o,4,l2);bend(o,5,r);bend(o,6,r2)};
 const spotOn=(o,j,x,y,z)=>{qrot(t3,o.Q,j*4,x,y,z);return [o.P[j*3]+t3[0],o.P[j*3+1]+t3[1],o.P[j*3+2]+t3[2]]};
+/* Dances. Macarena, Charleston and the Robot are motion capture (CMU). The others have no free recording and are posed here, key by key.
+   A key: beat, then upper and lower arm (LA, RA) and leg (LL, RL) as directions, with left -x, up +y, ahead -z. C chest and H hips [pitch, yaw, roll], N head, F foot pitch, S [sideways, hop]. What a key leaves out stays as it was */
+const REST={LA:[-.25,-1,0,0,-1,-.3],RA:[.25,-1,0,0,-1,-.3],LL:[-.15,-1,-.12,0,-1,.12],RL:[.15,-1,-.12,0,-1,.12],C:[0,0,0],H:[0,0,0],N:[0,0,0],F:[0,0],S:[0,0]}, PARTS=Object.keys(REST);
+const flipKey=k=>{const v=l=>l.map((q,i)=>i%3?q:-q),r=l=>[l[0],-l[1],-l[2]];return {LA:v(k.RA),RA:v(k.LA),LL:v(k.RL),RL:v(k.LL),C:r(k.C),H:r(k.H),N:r(k.N),F:[k.F[1],k.F[0]],S:[-k.S[0],k.S[1]]}};
+function routine(beats,list,mirror){                  // mirror: the second half is the first one, left and right swapped
+  let was=REST;const l=list.map(([b,k])=>[b,was={...was,...k}]);if(mirror)for(const [b,k] of [...l])l.push([b+beats/2,flipKey(k)]);return {beats,l:l.map(([b,k])=>[b,PARTS.flatMap(q=>k[q])])};
+}
+const aimAt=(o,j,x,y,z,d)=>{const l=hypot(x,y,z)||1;x/=l;y/=l;z/=l;const q=[d[1]*z-d[2]*y,d[2]*x-d[0]*z,d[0]*y-d[1]*x,1+d[0]*x+d[1]*y+d[2]*z],m=hypot(...q)||1;bend(o,j,q.map(v=>v/m))};
+const tilted=(p,y,r)=>qmul4(ry(y),qmul4(rx(p),rz(r)));
+function strike(o,R,b){
+  b=(b%R.beats+R.beats)%R.beats;let i=R.l.findLastIndex(k=>k[0]<=b);if(i<0)i=R.l.length-1;const [b0,A]=R.l[i],[b1,B]=R.l[(i+1)%R.l.length],span=(b1-b0+R.beats)%R.beats||R.beats,k=smooth(0,1,(b-b0)/span),v=A.map((q,n)=>q+(B[n]-q)*k);
+  [[3,-1,0],[4,-1,0],[5,1,0],[6,1,0],[7,0,-1],[8,0,-1],[10,0,-1],[11,0,-1]].forEach(([j,x,y],n)=>aimAt(o,j,v[n*3],v[n*3+1],v[n*3+2],[x,y,0]));
+  bend(o,1,tilted(v[24],v[25],v[26]));bend(o,0,tilted(v[27],v[28],v[29]));bend(o,2,tilted(v[24]*.5+v[30],v[25]*.5+v[31],v[26]*.5+v[32]));bend(o,9,rx(v[33]));bend(o,12,rx(v[34]));o.th[0]=v[35];o.th[2]=0;stood(o,v[36]);
+}
+function stood(o,hop=0){                              // hips at the height where the lower foot just touches the ground
+  const drop=a=>[a,a+1].reduce((s,j)=>{const x=o.tq[j*4],z=o.tq[j*4+2];return s-o.rig.off[j+1][1]*(1-2*(x*x+z*z))},0);o.th[1]=(o.rig.rest[0][1]-o.rig.leg+max(drop(7),drop(10))+hop)/o.rig.leg;
+}
+const recorded=(o,clip,b,beats)=>{sample(o,clip,b/beats);bend(o,2,[0,0,0,1],.65);stood(o)}, beatsAt=(tune,t)=>t*TUNES[tune].bpm/60;
+const ROUTINES={
+  carlton:routine(2,[[0,{LA:[-1,.15,-.25,-.75,.75,-.35],RA:[.45,-.75,-.45,-.85,.3,-.5],LL:[-.35,-1,-.4,.05,-1,.5],RL:[.38,-1,0,.15,-1,.05],C:[0,.25,.2],H:[0,.15,-.12],N:[-.05,.1,.25],S:[-.3,0]}],
+    [.5,{LA:[-.4,-.9,-.35,.15,-.75,-.6],RA:[.4,-.9,-.35,-.15,-.75,-.6],LL:[-.3,-1,-.5,0,-1,.55],RL:[.3,-1,-.5,0,-1,.55],C:[-.12,0,0],H:[0,0,0],N:[-.15,0,0],S:[0,0]}]],true),
+  ymca:routine(8,[[0,{LA:[-.65,.8,0,-.55,.85,0],RA:[.65,.8,0,.55,.85,0],LL:[-.3,-1,-.1,-.05,-1,.1],RL:[.3,-1,-.1,.05,-1,.1],C:[.08,0,0],N:[.1,0,0]}],[.55,{}],
+    [1,{LA:[-.8,.6,-.15,.6,-.75,-.3],RA:[.8,.6,-.15,-.6,-.75,-.3],C:[0,0,0],N:[-.05,0,0],LL:[-.35,-1,-.35,0,-1,.4],RL:[.35,-1,-.35,0,-1,.4]}],[1.55,{}],
+    [2,{LA:[-.6,-.75,-.1,-1,.1,-.1],RA:[.2,1,-.05,-.85,.6,-.1],C:[0,0,.18],N:[0,.2,.1],H:[0,0,.05],LL:[-.35,-1,-.25,0,-1,.3],RL:[.3,-1,0,.1,-1,0],S:[-.2,0]}],[2.55,{}],
+    [3,{LA:[-.5,.9,-.1,.55,.85,-.1],RA:[.5,.9,-.1,-.55,.85,-.1],C:[.05,0,0],N:[.1,0,0],H:[0,0,0],LL:[-.35,-1,0,-.1,-1,.05],RL:[.35,-1,0,.1,-1,.05],S:[0,0]}],[3.55,{}],
+    ...[4,5,6,7].flatMap((b,i)=>{const s=i%2?1:-1;return [[b,{LA:[-.4,-.45,-.8,.75,.35,-.6],RA:[.4,-.45,-.8,-.75,.35,-.6],LL:[-.25,-1,s<0?-.4:-.1,0,-1,s<0?.45:.1],RL:[.25,-1,s>0?-.4:-.1,0,-1,s>0?.45:.1],C:[-.06,s*-.15,s*-.1],H:[0,0,s*.1],N:[0,0,s*-.12],S:[s*.28,0]}],[b+.5,{LA:[-.75,-.45,-.5,-.35,.55,-.75],RA:[.75,-.45,-.5,.35,.55,-.75],S:[0,.02]}]]})]),
+  runman:routine(2,[[0,{LL:[-.1,-.85,-.55,0,-1,.1],RL:[.1,-.85,.55,0,-.75,.7],LA:[-.4,-.65,.65,-.1,-.15,-1],RA:[.4,-.65,.65,.1,-.15,-1],C:[-.22,0,0],N:[.05,0,0],F:[0,-.5],S:[0,0]}],
+    [.5,{LL:[-.1,-1,.05,0,-1,.12],RL:[.12,-.05,-1,0,-1,.2],LA:[-.3,-.35,-.9,0,.4,-.9],RA:[.3,-.35,-.9,0,.4,-.9],C:[-.02,0,0],F:[0,-.2],S:[0,.04]}]],true),
+  griddy:routine(8,[...[0,1,2,3,4,5].flatMap(b=>{const up=[-.1,-.8,-.7,0,-1,-.35],on=[.14,-1,-.3,0,-1,.45],L=b%2===0,m=l=>l.map((q,i)=>i%3?q:-q);
+      return [[b,{LL:L?up:m(on),RL:L?on:m(up),LA:[-.3,-.75,.7,-.15,-.9,.35],RA:[.3,-.75,.7,.15,-.9,.35],C:[.12,L?.12:-.12,0],N:[-.02,0,L?.1:-.1],F:L?[.55,0]:[0,.55],S:[L?.08:-.08,0]}],
+        [b+.5,{LL:[-.12,-1,-.35,0,-1,.5],RL:[.12,-1,-.35,0,-1,.5],LA:[-.25,-.8,-.6,-.1,-.35,-.95],RA:[.25,-.8,-.6,.1,-.35,-.95],C:[.02,0,0],F:[0,0],S:[0,.05]}]]}),
+    [6,{LA:[-.75,.05,-.7,.7,.62,-.3],RA:[.75,.05,-.7,-.7,.62,-.3],LL:[-.35,-1,-.45,0,-1,.5],RL:[.35,-1,-.45,0,-1,.5],C:[.2,.2,0],N:[.05,.15,0],S:[-.1,0]}],[6.6,{C:[.26,-.2,0],N:[.05,-.15,0],S:[.1,0]}],[7.2,{C:[.2,.2,0],N:[.05,.15,0],S:[-.1,0]}],[7.6,{C:[.12,0,0],S:[0,0]}]]),
+};
+const dance_=(tune,go)=>({tune,go:go||((o,t)=>strike(o,ROUTINES[tune],beatsAt(tune,t)))});
 const EMOTES={
   wave:['Wave','',{go(o,t){arms(o,rz(1.25),rz(.5),rz(1.4),rz(1.3+sin(t*9)*.45));bend(o,2,rz(sin(t*4.5)*.12))}}],
   look:['Look around','',{go(o,t){const a=sin(t*1.1)*1.0;arms(o,rz(1.3),rz(-.2));bend(o,2,ry(a));bend(o,1,ry(a*.35))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.2,.42,-.36))}}],
@@ -2219,6 +2254,14 @@ const EMOTES={
   telescope:['Look through a telescope','stars:5',{go(o,t){const a=sin(t*.7)*.55;for(const j of [1,2])bend(o,j,qmul4(ry(a),rx(j>1?.22:0)));arms(o,rz(1.2),rz(-1.1))},hands(o){reach(o,5,6,-1,...spotOn(o,2,.13,.2,-.5));reach(o,3,4,-1,...spotOn(o,2,.06,.18,-.72))},prop:'scope'}],
   lie:['Lie on your back','levels:4',{go(o,t){legsTo(o,.15,.15);bend(o,10,rx(.75+sin(t*1.5)*.06));bend(o,11,rx(-.75));arms(o,rz(-.9),rz(.9),rz(-2.4),rz(2.4));bend(o,2,rx(-.25));return [1.5,-.5]}}],
   sleep:['Fall asleep','secrets:1',{go(o,t){const b=sin(t*1.5)*.05;legsTo(o,1.5,1.35);arms(o,rz(1.35),rz(-1.35));bend(o,1,rx(-.3+b));bend(o,2,rx(-.75+b*1.5));return [0,-.4]},z:true}],
+  carlton:['Carlton','',dance_('carlton')],
+  macarena:['Macarena','',dance_('macarena',(o,t)=>recorded(o,'macarena',beatsAt('macarena',t),8))],
+  ymca:['YMCA','',dance_('ymca')],
+  charleston:['Charleston','',dance_('charleston',(o,t)=>recorded(o,'charleston',beatsAt('charleston',t),4))],
+  runman:['Running Man','',dance_('runman')],
+  robot:['Robot','',dance_('robot',(o,t)=>{                    // moves in jerks, two to the beat
+    const b=beatsAt('robot',t)*2,i=Math.floor(b);recorded(o,'robot',(i+smooth(0,.4,b-i))/2,16)})],
+  griddy:['Griddy','',dance_('griddy')],
 };
 const SLOTS={                                        // slot: [menu tab, heading, items, what a new runner wears]
   head:['Headwear','Headwear',HEAD,'hood'],
@@ -2600,6 +2643,8 @@ const RECIPES=[
   ...[38].map(m=>['bass',m,()=>{const f=pitchOf(m);return ringing(1.6,[[f,1,.6],[f*2,.5,.35],[f*3,.16,.16],[f*4,.05,.1]],.008)}]),
   ...[67,79].map(m=>['flute',m,()=>{const f=pitchOf(m),d=new Float32Array(2.9*RATE|0);let ph=0,l=0;for(let i=0;i<d.length;i++){const t=i/RATE,v=min(1,max(0,t-.25)*2.2)*sin(t*31)*.0045;ph+=2*Math.PI*f*(1+v)/RATE;l+=(Math.random()*2-1-l)*.3;d[i]=(sin(ph)+.24*sin(2*ph)+.09*sin(3*ph)+l*.09)*(1+v*14)}return level_(d,.07,.1)}]),
   ...[50,62].map(m=>['pad',m,()=>{const f=pitchOf(m),q=v=>Math.round(v*4)/4;return ringing(4,[.9965,1,1.0038].flatMap(k=>[...Array(7)].map((_,i)=>[q(f*k*(i+1)),1/(i+1)**1.9,1e9])),0)}]),   // whole turns in 4 s, so it loops without a seam
+  ...[55,67].map(m=>['brass',m,()=>{const f=pitchOf(m);return ringing(1,[...Array(10)].map((_,i)=>[f*(i+1),1/(i+1)**.85,.7/(1+i*.12)]),.035)}]),
+  ...[62,74].map(m=>['chip',m,()=>{const f=pitchOf(m);return ringing(.5,[1,3,5,7,9].map(k=>[f*k,1/k,.13]),.003)}]),
   ['kick',60,()=>thump(.32,135,50,.09)],['tom',60,()=>thump(.3,190,104,.09)],['shaker',60,()=>noisy(.09,.022,.9,.5)],['brush',60,()=>noisy(.24,.06,.5,.12)],['block',60,()=>ringing(.12,[[840,1,.02],[1310,.5,.012]],.001)],
 ];
 let baking=null;
@@ -2622,7 +2667,7 @@ function note(to,name,m,at,vol,{len=0,rise=0,fade=.12,pan=0}={}){
    Every instrument is a layer of the same piece. What you do decides which layers are heard; chance decides the arrangement, the picking and how the tune is varied.
    A tune is 16 bars (36 s) and is never followed by the same arrangement. After every second one comes a quieter stretch */
 const BEAT=60/108/4, SCALE=[0,2,4,5,7,9,11], deg=(d,base=62)=>base+SCALE[(d%7+7)%7]+12*Math.floor(d/7), oneOf=l=>l[Math.random()*l.length|0], chance=k=>Math.random()<k;
-const LAYERS={pad:[.15,.5],keys:[.3,.35],guitar:[.26,.2],lead:[.2,.5],bass:[.42,0],drums:[.42,.06],drive:[.16,.25],wall:[.3,.35],rival:[.24,.15],final:[.2,.3],accent:[.3,.6]};      // loudness, and how much of it echoes in the hall
+const LAYERS={pad:[.15,.5],keys:[.3,.35],guitar:[.26,.2],lead:[.2,.5],bass:[.42,0],drums:[.42,.06],drive:[.16,.25],wall:[.3,.35],rival:[.24,.15],final:[.2,.3],accent:[.3,.6],jig:[.38,.12]};      // loudness, and how much of it echoes in the hall
 // songs: a chord for each bar as a step of the scale (0 = D), the instrument with the tune, the picking. theme: phrases of 4 bars, [sixteenth, steps above the chord, length]
 const REGIONS={
   city:{songs:[['0055334400253314','guitar',0],['3344225533441144','flute',1],['5533004455331144','piano',2]],theme:[
@@ -2666,10 +2711,10 @@ function sixteenth(at){                               // write the next sixteent
   if(has('rival')){if([3,6,11,14].includes(st))put('rival','block',st%8===3?57:60,.45,{pan:st<8?-.5:.5});if(close>1&&[0,3,8,10,13].includes(st))put('rival','tom',st===13?64:60,.6,{pan:-.2})}
   if(has('final')&&st%2===0){put('final','piano',deg(c%7+(st%4?4:0),74),.5);if(st%8===0)put('final','piano',deg(c,50),.6)}
 }
-function compose(until){while(SCORE.at<until){sixteenth(SCORE.at);SCORE.at+=BEAT}}
+function compose(until){while(SCORE.at<until)if(jig)SCORE.at=jigStep();else{sixteenth(SCORE.at);SCORE.at+=BEAT}}
 setInterval(()=>{                                     // a little ahead of what is heard, so a slow frame never leaves a gap
   if(!SCORE.ready||ac.state!=='running'||document.hidden||muted||!set.music||!set.all)return;
-  const t=ac.currentTime;if(SCORE.at<t+.02)SCORE.at=t+.06;compose(t+.3)},60);
+  const t=ac.currentTime;if(SCORE.at<t+.02){if(jig){jig.n=Math.ceil((t+.06-jig.at)*TUNES[jig.name].bpm/15);SCORE.at=jig.at+jig.n*15/TUNES[jig.name].bpm}else SCORE.at=t+.06}compose(t+.3)},60);
 const CUES={                                          // accents: on the next sixteenth, in the chord being played
   dash:(t,c)=>{[4,7].forEach((d,i)=>note(SCORE.on.accent.g,'guitar',deg(c+d,62),t+i*BEAT/2,.55,{pan:.2}));note(SCORE.on.accent.g,'shaker',55,t,.5)},
   bottle:(t,c)=>[0,2,4,7,9].forEach((d,i)=>note(SCORE.on.accent.g,'glock',deg(c%7+d,74),t+i*BEAT/2,.5-i*.05,{pan:i*.2-.4})),
@@ -2680,6 +2725,39 @@ const cued={};
 function cue(name){
   if(!SCORE.ready||ac.state!=='running')return;const now=ac.currentTime;if(now-(cued[name]??-9)<.6)return;cued[name]=now;
   let t=SCORE.at;while(t-BEAT>now+.005)t-=BEAT;CUES[name](max(t,now+.005),SCORE.chord);
+}
+
+/* ---------- Dance tunes: written for this game in the style of each dance, and played by the same instruments ----------
+   voices: [instrument, loudness, base note, sixteenths]. 0-9 a-z: semitones above the base, x: the chord of the bar. The bass counts from the chord's lowest note */
+const TUNES={
+  carlton:{bpm:126,prog:[[0,4,7],[-3,0,4],[2,5,9],[-5,-1,2]],drums:{kick:'x.....x.x.......',brush:'....x.......x...',shaker:'x.x.x.x.x.x.x.x.'},voices:[
+    ['bass',.44,36,'0...0.7.c...7.4.'],['piano',.61,60,'..x...x...x...x.'],['brass',.8,67,'0..0..2...5........5.4.2.0.......2..2..5...7....7.5.4.2.4.......'],['brass',.54,60,'............x.x.']]},
+  macarena:{bpm:109,prog:[[-3,0,4],[-3,0,4],[-7,-3,0],[-5,-1,2]],drums:{kick:'x...x...x...x...',block:'x..x..x...x.x...',shaker:'x.xxx.xxx.xxx.xx',brush:'....x.......x..x'},voices:[
+    ['bass',.47,43,'0.....0...7...0.'],['guitar',.67,60,'x..x..x...x.x...'],['flute',.48,69,'0..0..3.2.0.......0.3.5.7.......8..8..7.5.3.......2.3.2.........']]},
+  ymca:{bpm:124,prog:[[0,4,7],[-3,0,4],[2,5,9],[-5,-1,2]],drums:{kick:'x...x...x...x...',shaker:'..x...x...x...x.',brush:'....x.......x...'},voices:[
+    ['bass',.41,31,'0.c.0.c.0.c.0.c.'],['brass',.67,55,'x...x...x...x...................'],['brass',.64,67,'..................4.7.9.c...9...'],['pad',.8,55,'x...............'],['guitar',.48,67,'..x...x...x...x.']]},
+  charleston:{bpm:171.43,prog:[[0,4,7],[-3,1,4],[2,6,9],[-5,-1,2]],drums:{kick:'x.......x.......',brush:'....x..x....x..x',block:'......x.........'},voices:[
+    ['bass',.44,34,'0.......7.......'],['piano',.67,58,'....x.......x...'],['brass',.72,58,'x.....x.........'],['piano',.88,70,'7.4.7.9...7.4...6.4.1.4...9.....9.6.9.b...9.6...7.5.4.2.0.......']]},
+  runman:{bpm:112,swing:.3,prog:[[0,3,7],[0,3,7],[-4,0,3],[-2,2,5]],drums:{kick:'x..x..x...x.....',brush:'....x.......x..x',shaker:'x.xxx.x.x.xxx.x.',tom:'..............xx'},voices:[
+    ['bass',.52,36,'0..0..a.0..3..5.'],['synth',.96,60,'x..x....x.....x.'],['brass',.58,60,'x...............'],['chip',.35,72,'......7.a.7.5.3.........7.5.3.0.......c.a.7.5.7.........f.c.a...']]},
+  robot:{bpm:112,prog:[[0,3,7],[0,3,7],[-4,0,3],[-2,2,5]],drums:{kick:'x.....x.x.......',brush:'....x.......x...',block:'..x...x...x..xx.',shaker:'x.x.x.x.x.x.x.x.'},voices:[
+    ['bass',.5,38,'0.0c..0.0.c.a.0.'],['chip',.48,62,'0.7.c.7.3.7.c.7.'],['chip',.54,74,'c.......c.f.........c.a.7.......8...c...f.......e.e.a...5.......'],['synth',.64,50,'x.......x.......']]},
+  griddy:{bpm:148,prog:[[0,3,7],[0,3,7],[-4,0,3],[-5,-1,2]],drums:{kick:'x.......x..x......x...x.x.......',brush:'........x.......',shaker:'x.x.x.x.x.x.xxxxx.x.x.x.x.xxx.x.'},voices:[
+    ['bass',.61,33,'0..........0..........7.0.......'],['piano',.8,57,'0...7...8...7...3...7...2...0...0...7...8...c...b...8...7...2...'],['glock',.26,69,'0.......7.......3.......2.......'],['pad',.64,45,'x...............']]},
+};
+let jig=null;                                         // the dance being played: its name, when it began, and how many sixteenths are written
+const jigTime=other=>jig&&ac.state==='running'?max(0,ac.currentTime-jig.at):other;                  // dance by the clock the music runs on, so the steps stay on the beat
+function jigTo(name=null){                            // swap the soundtrack for a dance tune, or back
+  if((jig?.name??null)===name||!SCORE.ready||ac.state!=='running')return;const now=ac.currentTime;
+  for(const [k,l] of Object.entries(SCORE.on))if(k!=='accent'){l.now=0;l.g.gain.cancelScheduledValues(now);l.g.gain.setTargetAtTime(k==='jig'&&name?l.loud:0,now,.06)}
+  jig=name?{name,at:now+.06,n:0}:null;SCORE.at=now+.06;SCORE.n=0;
+}
+function jigStep(){                                   // write one sixteenth of it and return when the next one is due
+  const T=TUNES[jig.name],len=15/T.bpm,n=jig.n++,at=jig.at+(n+(n%2?T.swing||0:0))*len,to=SCORE.on.jig.g,chord=T.prog[(n>>4)%T.prog.length],pitch={kick:60,brush:60,shaker:60,block:60,tom:60};
+  for(const [k,s] of Object.entries(T.drums))if(s[n%s.length]==='x')note(to,k,pitch[k],at,{kick:.6,brush:.8,shaker:n%4?.4:.6,block:.4,tom:.6}[k],{pan:k==='shaker'?.25:k==='block'?-.3:0});
+  for(const [k,vol,base,s] of T.voices){const c=s[n%s.length];if(c==='.')continue;let hold=1;while(hold<16&&s[(n+hold)%s.length]==='.')hold++;
+    for(const d of c==='x'?chord:[parseInt(c,36)+(k==='bass'?chord[0]:0)])note(to,k,base+d,at,vol*(c==='x'?.7:1),{len:min(hold,k==='brass'?3:k==='pad'?15:8)*len*.95,fade:.05,rise:k==='pad'?.1:0,pan:k==='piano'||k==='guitar'?-.2:k==='brass'?.15:0})}
+  return jig.at+(n+1)*len;
 }
 
 /* ---------- What the world and the clothes sound like. Quiet, and never on a fixed beat ---------- */
@@ -2714,12 +2792,13 @@ function ambience(dt,sp,going){                       // every frame: what the m
 
 /* ---------- Input ---------- */
 const keys={}, edge={}; let yaw=0,pitch=0,playing=false;
+const EMOTE_KEYS='1234567890ZXCVBNH';                // one for each emote, in order
 const ACT={Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'slide',KeyQ:'ghost',KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',ArrowUp:'f',ArrowDown:'b'};
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
   if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net)show('main')}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden)play(true);return}
   if(ACT[e.code]){e.preventDefault();press(ACT[e.code],true)}
-  else if(/^Digit\d$/.test(e.code)&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote((+e.code[5]+9)%10);
+  else if(/^(Digit|Key)/.test(e.code)&&EMOTE_KEYS.includes(e.code.at(-1))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote(EMOTE_KEYS.indexOf(e.code.at(-1)));
   else if(e.repeat||e.ctrlKey||e.metaKey)return;
   else if(e.code==='KeyR'){if(!net)start(true)}
   else if(e.code==='KeyM'){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')}
@@ -2764,7 +2843,7 @@ function fill(){                                     // the panel for the open t
   document.querySelectorAll('#fits button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===wardrobe.at);b.textContent=wardrobe.fits[i].name});if(document.activeElement!==$('fitName'))$('fitName').value=fit().name;
   const group=(name,buttons,note)=>{const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='items';d.setAttribute('role','group');d.setAttribute('aria-label',name);d.append(...buttons);box.append(h,d);if(note){const q=document.createElement('p');q.className='note';q.textContent=note;box.append(q)}};
   const name=TABS[stage.tab];
-  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).map(([id,e],i)=>button(`${(i+1)%10} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the number shown. Moving ends the emote, but the clock keeps running.'),
+  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).map(([id,e],i)=>button(`${EMOTE_KEYS[i]} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the key shown. Moving ends the emote, but the clock keeps running.'),
     group(SLOTS.finish[1],Object.entries(SLOTS.finish[2]).map(([id,e])=>button(e[0],w.finish===id,!have(e[1])&&e[1],()=>wear({finish:id}))),'What you do after crossing the line. Each outfit has its own, and online everyone sees it.')}
   else if(name==='Sets')for(const [title,patch] of Object.values(SETS)){const got=Object.entries(patch).filter(([s,id])=>have(needOf(s,id))).length;
     group(title,[button(`Whole set (${got} of 4)`,Object.entries(patch).every(([s,id])=>w[s]===id),got<4&&needOf(...Object.entries(patch).find(([s,id])=>!have(needOf(s,id)))),()=>wear(patch)),...Object.entries(patch).map(([s,id])=>button(SLOTS[s][2][id][0],w[s]===id,!have(needOf(s,id))&&needOf(s,id),()=>wear({[s]:id})))])}
@@ -2818,7 +2897,7 @@ function finish(){if(net)return;
   celebrate(fmt(t),how,()=>menu(fmt(t),how+(best?'This run is now your ghost.':'Your ghost is still the best run.')+news,'Race your ghost'));
 }
 /* Over the line: the runner slows down and cheers while the camera swings round to the front and the confetti flies. Everything is already saved by now, so it can be skipped */
-const PARTY=3.2;let party=null, aside=1;
+const PARTY=3.2, partyLasts=()=>EMOTES[me.wear.finish][2].tune?9:PARTY;let party=null, aside=1;
 function celebrate(time,note,after){
   party={t:0,shots:0,after,p:Object.assign(spawn(),{x:p.x,y:p.y,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,yaw:p.yaw,ground:p.ground})};p=party.p;aside=0;
   $('finaleTime').textContent=time;$('finaleNote').textContent=note;$('finale').hidden=false;sound('finish');cue('win');
@@ -2830,8 +2909,8 @@ function partyStep(dt){
   if(free(x,q.y+.1,z,q.h)){q.x=x;q.z=z;q.vx*=d;q.vz*=d}else q.vx=q.vz=0;if(hypot(q.vx,q.vz)<1.2)q.vx=q.vz=0;
   const h=groundAt(q.x,q.z,q.y+.6);q.vy-=GRAV*dt;q.y+=q.vy*dt;q.ground=q.y<=h;if(q.ground){q.y=h;q.vy=0}q.ox=q.x;q.oy=q.y;q.oz=q.z;
   for(;party.shots<(calm?1:4)&&party.t>=party.shots*.6;party.shots++)confetti(q.x,q.y,q.z-(party.shots?0:5),party.shots?90:130);
-  if(party.t>.5&&(edge.jump||edge.dash))party.t=PARTY;if(!net)for(const k in edge)delete edge[k];
-  if(party.t>=PARTY)endParty();
+  if(party.t>.5&&(edge.jump||edge.dash))party.t=partyLasts();if(!net)for(const k in edge)delete edge[k];
+  if(party.t>=partyLasts())endParty();
 }
 function endParty(){
   if(!net){const f=party.after;noParty();return f()}
@@ -3128,10 +3207,10 @@ function draw(dt,now=performance.now()){
   if(posing&&!net&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
   if(me.rag&&p.down<=0){me.rag.remove();me.rag=null}
   if(emote&&(!racing&&!posing||!p.ground||p.down>0||hypot(p.vx,p.vz)>1.5))emote=null;
-  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);
-  if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:stage.t,look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z]};animate(me,s,mv)}
+  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);jigTo(doing?.[2].tune);
+  if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:jigTime(stage.t),look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z]};animate(me,s,mv)}
   else if(me.rag){me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
-  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:fin?party.t:emoteT,pose:doing?7:posing&&!fin?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
+  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:jigTime(fin?party.t:emoteT),pose:doing?7:posing&&!fin?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
   clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=p.yaw+(show?stage.yaw:0);
   wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
   for(const q in me.props)me.props[q].visible=doing?.[2].prop===q;
@@ -3197,7 +3276,7 @@ function connect(){
   const ws=on_.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{on_.tries=0;send_({k:'hello',key,name:myName(),wear:fit().wear})};
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(on_.held&&m.k!=='pong')return on_.held.push(m);
-    if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,PARTY-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
+    if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,partyLasts()-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
   ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){leaveRace();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
     if(net){on_.link.on=false;toast('Connection lost')}setTimeout(connect,min(1e4,500*2**on_.tries++));say_('Not connected. Trying again.');drawPage()};
 }
@@ -3305,7 +3384,7 @@ const huntPad=new THREE.Group();huntPad.add(new THREE.Mesh(rbox(6,.25,6,0,-.125,
 function drawOnline(mv){
   const K=on_.link,back=DT-acc,now=performance.now();cam.updateMatrixWorld();for(const q of glassPool)q.visible=false;for(const q of plates_)q.visible=false;let gl_=0,pl_=0;
   for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),e=on_.emotes.get(id);
-    if(e&&now-e.t<5000&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);moves(o,a,mv)}}
+    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);moves(o,a,mv)}}
   for(const h of on_.phantoms){const o=actor(h.id,h.wear,true),a=phantomAt(h,net.T);if(!a){hideActor(o);continue}const b=phantomAt(h,max(0,net.T-3)),tp=!b||hypot(a.x-b.x,a.z-b.z)>3;Object.assign(a,tp?{vx:0,vy:0,vz:0}:{vx:(a.x-b.x)*40,vy:(a.y-b.y)*40,vz:(a.z-b.z)*40});
     a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,net.mode==='ghost'?`${h.name} ${fmt(h.t)}`:h.name,a.x,a.y,a.z,true)}
   for(const g of net.rel){const id='g'+g.id,left=g.t0+HOLDS+FADES-net.T;if(net.T<g.t0)continue;if(left<=0){dropActor(id);continue}
@@ -3389,7 +3468,7 @@ $('onTabs').append(...Object.keys(PAGES).map(k=>act_(k,()=>{on_.tab=k;on_.asked=
 $('toOnline').onclick=()=>{on_.tab='Play';show('online');drawPage()};$('onlineBack').onclick=()=>net?backToRace():show('main');
 if(ONLINE){$('toOnline').hidden=false;connect()}
 requestAnimationFrame(frame);
-window.game={get ac(){return ac},SOUND,sound,CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">/*JOLT*/
