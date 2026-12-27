@@ -40,7 +40,7 @@ const earning=async()=>{const pg=await open();const r=await pg.evaluate(`(()=>{c
     for(const s of [2,3,4,5,6,8]){G.loadCity(s,'calm');const d=G.boxes.find(b=>b.kind==='high');if(!d)continue;put((d.x0+d.x1)/2,d.y1+.05,(d.z0+d.z1)/2);G.step({...I,wz:-1});for(let i=0;i<9;i++)G.step(I);o.deck=has('chal','deck')&&has('areas','deck');break}
     // a finish counts the city, its sections and a clean run; the next best also counts as a record
     G.loadCity(2,'calm');const end=t=>{G.newRun();G.crowd.length=0;put(0,.02,-G.finish+.2,true);G.p.vz=-16;G.step({...I,wz:-1});G.state.tick;for(let i=0;i<t;i++)G.step({...I,wz:-1})};
-    G.save.best=null;G.save.runs.length=0;end(30);o.first=[W().levels.length,W().records,has('chal','clean'),has('chal','beat')];G.save.best=50;end(30);o.second=[W().levels.length,W().records,has('chal','beat')];o.regions=Object.values(W().regions).some(v=>v===2);o.msg=document.getElementById('msg').textContent;
+    G.save.best=null;G.save.runs.length=0;end(30);o.first=[W().levels.length,W().records,has('chal','clean'),has('chal','beat')];G.save.best=50;G.start(true);end(30);o.second=[W().levels.length,W().records,has('chal','beat')];o.regions=Object.values(W().regions).some(v=>v===2);dispatchEvent(new Event('blur'));/* leaving the window ends the party */o.msg=document.getElementById('msg').textContent;
     // the generator's own runs must never earn anything
     const before=JSON.stringify(W());G.generate(9,'rush');o.quiet=before===JSON.stringify(W());
     // emotes: only standing still, ended by moving, and locked ones refuse

@@ -87,7 +87,7 @@ class Room{
     s.t=+(this.T/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;
     s.won=this.hub.saveRun(this,s);this.all({k:'fin',id:s.id,t:s.t,place:this.finishers.length})}                 // no snapshot here: the others have not taken this tick yet
   snapshot(){
-    const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1]});
+    const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1,s.last[1],s.last[2]]});
     const cars=T%120===0?`,"cars":${JSON.stringify(S.carState())},"gates":${JSON.stringify(S.gateState())}`:'',head=`{"k":"s","t":${T},"ps":${JSON.stringify(ps)}${cars}`;
     for(const s of this.seats)if(!s.out&&!s.lost){s.pl.send(head+`,"m":${s.margin},"me":${JSON.stringify(S.wire(s.r))}}`,true);s.margin=null}
     for(const v of this.viewers)v.send(head+'}',true)}

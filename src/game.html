@@ -89,7 +89,18 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #count{position:absolute;top:26%;left:0;right:0;text-align:center;font:400 110px/1 "Lilita One",Rubik,sans-serif;color:var(--cream);text-shadow:.05em .055em 0 var(--hot)}
 #tags b{position:absolute;left:0;top:0;padding:1px 8px;border-radius:8px;background:#10302fb8;color:var(--cream);font-size:14px;white-space:nowrap}#tags b.ghost{background:#2f6f9cc9}
 #track i.other{width:12px;height:12px;margin:-6px;background:#a9c9e9;border-color:var(--ink);border-width:2px}
-#hud:has(+#menu:not([hidden])) :is(#racers,#flask,#count,#tags){display:none}
+#hud:has(+#menu:not([hidden])) :is(#racers,#flask,#count,#tags,#finale,#spect){display:none}
+#finale{position:absolute;top:18%;left:max(6vw,20px);transform-origin:0 0;font-weight:600;font-size:22px;color:var(--cream);text-shadow:0 0 4px var(--ink),0 0 10px var(--ink)}#finale[hidden],#spect[hidden],#wipe[hidden]{display:none}
+#finale b,#wipe{font:400 clamp(48px,min(11vw,18vh),130px)/1 "Lilita One",Rubik,sans-serif;text-shadow:.05em .055em 0 var(--hot)}#finale b{display:block;animation:pop .55s cubic-bezier(.2,1.7,.4,1) both}
+#finaleTime{display:block;font:400 54px/1.1 "Lilita One",Rubik,sans-serif;animation:pop .5s .25s cubic-bezier(.2,1.5,.4,1) both}#finale small{display:block;font-size:14px;margin-top:6px}
+#hud:has(#finale:not([hidden])) :is(#aim,#hint,#speed,#toast,#time,#sub,#flask,#racers,#track){display:none}
+#spect{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);text-align:center;background:var(--ink);color:var(--cream);padding:8px 20px;border-radius:12px;font-size:14px}#spect b{display:block;font:400 26px/1.2 "Lilita One",Rubik,sans-serif}
+#hud:has(#spect:not([hidden])) :is(#aim,#hint,#speed){display:none}
+#menu{animation:fade .4s both}
+#wipe{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:5vw;background:var(--ink);color:var(--cream);font-size:clamp(40px,8vw,104px);box-shadow:5vw 0 0 var(--hot),-5vw 0 0 var(--hot)}
+#wipe,#load{animation:cover .38s cubic-bezier(.6,0,.3,1) both}#wipe.out{animation:uncover .42s cubic-bezier(.6,0,.4,1) both;pointer-events:none}
+@keyframes fade{from{opacity:0}}@keyframes pop{from{opacity:0;transform:scale(.3)}}@keyframes cover{from{transform:translateX(-106%)}}@keyframes uncover{to{transform:translateX(106%)}}
+@media(prefers-reduced-motion:reduce){@keyframes pop{from{opacity:0}}@keyframes cover{from{opacity:0}}@keyframes uncover{to{opacity:0}}}
 </style>
 </head>
 <body>
@@ -98,6 +109,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
   <div id="hint"></div><div id="speed"></div>
   <div id="tags"></div><ol id="racers" aria-label="Standings"></ol><div id="count" role="status"></div><div id="flask" hidden><span id="flaskText"></span><i id="flaskBar"></i></div>
+  <div id="finale" role="status" hidden><b>Finish!</b><span id="finaleTime"></span><span id="finaleNote"></span><small>Space to skip</small></div><div id="spect" hidden><b id="spectName"></b><span id="spectHow"></span></div>
 </div>
 <div id="menu">
   <section id="main" class="home">
@@ -164,6 +176,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <div><h2>Ghost Route</h2><p id="loadCity"></p><progress id="loadBar" max="1" value="0" aria-label="Loading"></progress><p id="loadStep" role="status"></p>
   <button id="skip" hidden>Skip loading</button></div>
 </div>
+<div id="wipe" role="status" hidden></div>
 <script>/*FNL*/</script>
 <script>/*THREE*/</script>
 <script>
@@ -936,7 +949,7 @@ function makeLink(send,clock=()=>performance.now()){
   K.others=()=>{                                      // everyone else, between two snapshots, a moment in the past
     const v=K.view(),l=K.snaps;let i=l.length-1;while(i>0&&l[i].t>v)i--;const a=l[i],b=l[i+1]||a,o=new Map();if(!a)return o;const k=b===a?0:clamp((v-a.t)/(b.t-a.t),0,1);
     for(const q of a.ps){const w=b.ps.find(e=>e[0]===q[0])||q,far=hypot(w[1]-q[1],w[2]-q[2],w[3]-q[3])>400,m=e=>far?q[e]/100:(q[e]+(w[e]-q[e])*k)/100,s=b.t>a.t&&!far?1.2/(b.t-a.t):0,d=(w[4]-q[4])/100;
-      o.set(q[0],{x:m(1),y:m(2),z:m(3),yaw:q[4]/100+Math.atan2(sin(d),cos(d))*k,pose:k<.5?q[5]:w[5],vx:(w[1]-q[1])*s,vy:(w[2]-q[2])*s,vz:(w[3]-q[3])*s,cp:q[6],bottle:q[7],frags:q[8],fin:q[9]})}
+      o.set(q[0],{x:m(1),y:m(2),z:m(3),yaw:q[4]/100+Math.atan2(sin(d),cos(d))*k,pose:k<.5?q[5]:w[5],vx:(w[1]-q[1])*s,vy:(w[2]-q[2])*s,vz:(w[3]-q[3])*s,cp:q[6],bottle:q[7],frags:q[8],fin:q[9],look:[(q[10]+((w[10]-q[10]+98304)%65536-32768)*k)/65536*Math.PI*2,(q[11]+(w[11]-q[11])*k)/1e4]})}
     return o};
   return K;
 }
@@ -1870,7 +1883,7 @@ function animate(o,s,dt){
   if(vy>7&&o.low&&air){o.low=false;o.flip=0;o.turns=vy>14?2:1}     // take-off: one flip, two off a ghost bounce
   if(vy<2)o.low=true;
   o.flip=air?min(1,o.flip+dt/(.55*o.turns**.5)):1;
-  const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let a=-e*o.turns*Math.PI*2,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
+  const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
   if(pose===0||pose===4){
     const run=smooth(2.5,7,speed),L=o.rig.leg;o.ph+=dt*min(speed/((run>.5?CLIP.run:CLIP.walk).stride*L),3.3);
     sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);for(const [j,z] of [[3,1.2],[4,1.35],[5,-1.2],[6,-1.35]])qmix(o.tq,j*4,rz(z),0,.6);   // stands square, arms loose
@@ -2427,7 +2440,7 @@ function startPhysics(J){
 }
 
 /* ---------- Particles: a ring buffer of points ---------- */
-const PN=600, ICE=[.6,1.6,2], DUST=[.6,.24,.1], SPARK=[3,1.1,.25], pt=[...Array(PN)].map(()=>({life:0,max:1,x:0,y:-999,z:0,vx:0,vy:0,vz:0,c:DUST})); let pi=0;
+const PN=1600, ICE=[.6,1.6,2], DUST=[.6,.24,.1], SPARK=[3,1.1,.25], pt=[...Array(PN)].map(()=>({life:0,max:1,x:0,y:-999,z:0,vx:0,vy:0,vz:0,c:DUST})); let pi=0;
 const pGeo=new THREE.BufferGeometry(), pPos=new THREE.BufferAttribute(new Float32Array(PN*3),3), pCol=new THREE.BufferAttribute(new Float32Array(PN*4),4);
 pGeo.setAttribute('position',pPos);pGeo.setAttribute('color',pCol);
 pGeo.setAttribute('look',new THREE.BufferAttribute(new Float32Array(PN*3),3));const pLook=pGeo.attributes.look;      // shape, size, angle
@@ -2449,6 +2462,8 @@ function puff(x,y,z,n,c,out,up,max,vx=0,vz=0){if(quiet)return;       // n partic
   while(n-->0){const a=Math.random()*6.283,s=out*(.4+Math.random()*.6),q=pt[pi=(pi+1)%PN],st=c.k?c:null,any=l=>l[Math.random()*l.length|0];
     Object.assign(q,{x:x+cos(a)*.2,y:y+Math.random()*.15,z:z+sin(a)*.2,vx:vx+cos(a)*s,vy:up*Math.random(),vz:vz+sin(a)*s,c:st?any(st.c):c,k:st?any(st.k):0,s:st?st.s*(.75+Math.random()*.5):1,g:st?st.g:6,turn:st&&st.k[0]!==8&&st.k[0]!==9?Math.random()*6.3:0,rate:st&&st.k[0]>1&&st.k[0]!==4&&st.k[0]<8?Math.random()*8-4:0,max,life:max*(.6+Math.random()*.4)})}
 }
+const PAPER={c:[[1.7,.22,.14],[1.7,1.05,.15],[.2,1.1,1.2],[.45,1,.25],[1.4,.35,1.1],[1.6,1.5,1.3]],k:[7,7,7,1],s:.8,g:4.5};
+function confetti(x,y,z,n){for(const s of [-1,1])puff(x+s*3,y+.3,z,n,PAPER,5,12,3.4);puff(x,y+5,z,n,PAPER,10,3,3.4)}
 function moveParticles(dt){
   pt.forEach((q,i)=>{
     if(q.life>0){q.life-=dt;q.vy-=q.g*dt;q.turn+=q.rate*dt;q.vx*=1-2.5*dt;q.vz*=1-2.5*dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt}
@@ -2490,6 +2505,7 @@ const SOUND={                                        // k = strength, r = small 
   summon:(k,r)=>{tone('triangle',330*r,990*r,.22,.4);tone('sine',660*r,1320*r,.3,.22,.06);hiss(900,4200,.2,.3)},
   check:(k,r)=>{tone('triangle',523,530,.14,.22);tone('triangle',784,790,.22,.22,.09)},
   star:(k,r)=>{tone('sine',988*r,1000*r,.12,.3);tone('sine',1319*r,1330*r,.3,.3,.08)},
+  finish:()=>{[523,659,784,1047].forEach((f,i)=>{tone('triangle',f,f*1.005,.24,.34,i*.12);tone('square',f/2,f/2,.16,.07,i*.12)});for(const f of [523,659,784,1047])tone('triangle',f,f,1.3,.17,.5);tone('sine',131,65,.5,.5,.5);hiss(900,3200,1.6,.35)},
   step:(k,r)=>{hiss(1300*r,420,.05,.22);tone('sine',120*r,70,.05,.2)},
 };
 const FX={check:[24,[2.2,1.4,.4],4,4,.7],bump:[14,[.9,.85,.75],3,3,.4],jump:[14,DUST,3.5,1.5,.5],slidejump:[26,DUST,5,2.5,.6],walljump:[20,SPARK,4,3,.45],bounce:[40,ICE,7,3,.7],dash:[26,ICE,1.8,1.5,.5],dive:[16,ICE,2,3,.4]};
@@ -2601,16 +2617,46 @@ function menu(title,msg,btn,home=false){
 }
 function show(id){for(const k of ['main','settings','controls','wardrobe','online'])$(k).hidden=k!==id;$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;$(id==='main'?'play':id+'Top').focus({preventScroll:id!=='main'})}
 const home=msg=>menu('Ghost Route',msg||'Race the ghost of your best run through a city that never looks the same twice.','Play',true);
-function pause(){if(net)return onlinePause();menu('Paused','Your run is waiting.','Resume')}
+function pause(){if(net)return onlinePause();if(party)return endParty();menu('Paused','Your run is waiting.','Resume')}
 function finish(){if(net)return;
   const t=tick*DT,old=save.best,best=old===null||t<old;
   if(best)save.best=t;
   if(best||!save.runs.length){save.runs=[rec];store.set(cityKey(),{best:save.best,runs:[...save.runs]})}
   const news=finished_(t,old,best);
-  menu(fmt(t),(old===null?'First finish. ':t<old?`New best, ${(old-t).toFixed(2)} s faster. `:`${(t-old).toFixed(2)} s off your best. `)+(best?'This run is now your ghost.':'Your ghost is still the best run.')+news,'Race your ghost');
+  const how=old===null?'First finish. ':t<old?`New best, ${(old-t).toFixed(2)} s faster. `:`${(t-old).toFixed(2)} s off your best. `;
+  celebrate(fmt(t),how,()=>menu(fmt(t),how+(best?'This run is now your ghost.':'Your ghost is still the best run.')+news,'Race your ghost'));
 }
+/* Over the line: the runner slows down and cheers while the camera swings round to the front and the confetti flies. Everything is already saved by now, so it can be skipped */
+const PARTY=3.2;let party=null, aside=1;
+function celebrate(time,note,after){
+  party={t:0,shots:0,after,p:Object.assign(spawn(),{x:p.x,y:p.y,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,yaw:p.yaw,ground:p.ground})};p=party.p;aside=0;
+  $('finaleTime').textContent=time;$('finaleNote').textContent=note;$('finale').hidden=false;sound('finish');
+}
+function noParty(){party=null;$('finale').hidden=true}
+function partyStep(dt){
+  if(!net&&!finished)return noParty();                // a new run was started
+  const q=party.p,d=Math.exp(-2.2*dt),x=q.x+q.vx*dt,z=q.z+q.vz*dt;party.t+=dt;
+  if(free(x,q.y+.1,z,q.h)){q.x=x;q.z=z;q.vx*=d;q.vz*=d}else q.vx=q.vz=0;if(hypot(q.vx,q.vz)<1.2)q.vx=q.vz=0;
+  const h=groundAt(q.x,q.z,q.y+.6);q.vy-=GRAV*dt;q.y+=q.vy*dt;q.ground=q.y<=h;if(q.ground){q.y=h;q.vy=0}q.ox=q.x;q.oy=q.y;q.oz=q.z;
+  for(;party.shots<(calm?1:4)&&party.t>=party.shots*.6;party.shots++)confetti(q.x,q.y,q.z-(party.shots?0:5),party.shots?90:130);
+  if(party.t>.5&&(edge.jump||edge.dash))party.t=PARTY;if(!net)for(const k in edge)delete edge[k];
+  if(party.t>=PARTY)endParty();
+}
+function endParty(){
+  if(!net){const f=party.after;noParty();return f()}
+  if(on_.held)return release();
+  const next=racing_()[0];if(!next||party.going)return;party.going=true;          // nobody left to watch: keep cheering until the results come
+  wipe('Watching '+next.name,()=>{if(net&&party){noParty();NEXT(1)}});
+}
+/* A curtain over every hard cut: it slides in, the change happens behind it, it slides out */
+let wiping=Promise.resolve(),lifted;const after_=ms=>new Promise(f=>setTimeout(f,ms));
+function wipe(text,change){return wiping=wiping.then(async()=>{
+  const W=$('wipe');clearTimeout(lifted);W.textContent=text;W.className='';W.hidden=false;await after_(600);
+  try{change()}catch(e){console.error(e)}await after_(60);lift()})}
+function lift(){const W=$('wipe');W.className='out';W.hidden=false;clearTimeout(lifted);lifted=setTimeout(()=>W.hidden=true,440)}
+const loaded=()=>{if($('load').hidden)return;$('load').hidden=true;$('wipe').textContent='';lift()};
 function start(restart){
-  if(restart||finished){newRun();yaw=0;pitch=0}
+  if(restart||finished){if(party)noParty();newRun();yaw=0;pitch=0}
   audio();openCloset(false);$('menu').hidden=true;playing=true;document.activeElement?.blur();last=performance.now();grabMouse();
 }
 function grabMouse(){if(!document.pointerLockElement)try{gl.domElement.requestPointerLock()?.catch?.(()=>{})}catch{}}   // mouse look still works unlocked
@@ -2628,9 +2674,10 @@ async function play(restart,go=start){
     ...chunks.map(C=>['Building '+(kindOf(C.type)?.name||'the streets').toLowerCase(),()=>from(C.d0+4)]),['Polishing reflections',()=>{stale=true;from(4)}]];
   for(let i=0;i<jobs.length&&!skipped;i++){say(jobs[i][0],i/jobs.length);await nextFrame();
     if(!skipped)try{await Promise.race([jobs[i][1](),out])}catch(e){console.warn('Loading step failed:',jobs[i][0],e)}}   // whatever failed or was skipped loads when it is first seen
-  clearTimeout(late);say('Ready',1);warm=chunks;loading=false;$('menu').inert=false;$('load').hidden=true;go(restart);
+  clearTimeout(late);say('Ready',1);warm=chunks;loading=false;$('menu').inert=false;loaded();go(restart);
 }
-$('play').onclick=()=>play(false);$('quit').onclick=()=>{newRun();yaw=pitch=0;home()};
+$('play').onclick=()=>finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
+$('quit').onclick=()=>{const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Ghost Route',go):go()};
 $('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>show('main');
 const describe=()=>{$('seed').value=seed;$('level').value=level;$('route').textContent=(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${seed}, ${$('level').selectedOptions[0].text.toLowerCase()}, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`;$('clear').hidden=!save.runs.length};
@@ -2868,10 +2915,11 @@ function input(){
 function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-last)/1000,0,.1);last=now;if(loading)return;
+  if(party)partyStep(dt);
   if(playing){slow+=(dt-slow)*.03;if(slow>1/42&&quality>.6){quality=max(.6,quality*.8);slow=1/60;resize()}}   // too slow for this machine: draw fewer pixels
   if(playing){
     yaw+=((keys.tl?1:0)-(keys.tr?1:0))*2.4*dt;
-    if(!net){acc+=dt;while(acc>=DT&&playing){step(input());acc-=DT}}
+    if(!net&&!party){acc+=dt;while(acc>=DT&&playing){step(input());acc-=DT}}
   }else if(!net)acc=0;
   if(net)netFrame(dt);
   draw(dt,now);
@@ -2880,19 +2928,19 @@ const under=decalMesh(new THREE.MeshBasicMaterial(),1);
 const TILT=.14;let stroll=0,scuff=0,lastStep=0,zoom=0,lines=0;
 let snore=0;
 function draw(dt,now=performance.now()){
-  const racing=playing||!!net,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
-  const dressing=stage.on,posing=!racing&&(!moved||finished||dressing), k=racing?acc/DT:1, mv=racing||posing?dt:0, tp=hypot(p.x-p.ox,p.y-p.oy,p.z-p.oz)>2, L=(a,b)=>tp?b:a+(b-a)*k;
-  const x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2],sp=posing?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
+  const fin=!!party,racing=(playing||!!net)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
+  const dressing=stage.on,posing=!racing&&(!moved||finished||dressing||fin), k=racing||net?acc/DT:1, mv=racing||posing?dt:0, tp=hypot(p.x-p.ox,p.y-p.oy,p.z-p.oz)>2, L=(a,b)=>tp?b:a+(b-a)*k;
+  const x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2],sp=posing&&!fin?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
   // lean toward the wall while wall running, seen from the runner's own facing
   const side=p.wallrun?Math.sign(p.wall.nx*cos(p.yaw)-p.wall.nz*sin(p.yaw)):0;
   const ahead=[x-sin(yaw)*20*cos(pitch),y+1.3-sin(pitch)*20,z-cos(yaw)*20*cos(pitch)];
-  if(posing&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
+  if(posing&&!net&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
   if(me.rag&&p.down<=0){me.rag.remove();me.rag=null}
   if(emote&&(!racing&&!posing||!p.ground||p.down>0||hypot(p.vx,p.vz)>1.5))emote=null;
-  emoteT+=mv;const doing=show?.emote||(emote&&!dressing?EMOTES[emote]:null);
+  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES.celebrate:null:emote&&!dressing?EMOTES[emote]:null);
   if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:stage.t,look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z]};animate(me,s,mv)}
   else if(me.rag){me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
-  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:emoteT,pose:doing?7:posing?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
+  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:fin?party.t:emoteT,pose:doing?7:posing&&!fin?0:p.down>0?5:p.slide?2:p.dive?3:p.wslide?6:p.wallrun?4:p.ground?0:1,speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
   clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=p.yaw+(show?stage.yaw:0);
   wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
   for(const q in me.props)me.props[q].visible=doing?.[2].prop===q;
@@ -2910,18 +2958,19 @@ function draw(dt,now=performance.now()){
     if(!dressing)drawBottle(mv);jar.visible=!dressing&&!(net&&on_.watch);
   }
   if(phys&&mv){if(p.down<=0)phys.push(x,y+.88,z,mv);phys.step(mv);drawProps()}
-  drawMovers(racing?k:1);
+  drawMovers(k);
   drawTown(mv,net?k:racing?((beat%4)+k)/4:posing?stroll:1);
   { // a soft dark disc straight below, so you can judge landings while the sun is low
     const h=groundAt(x,z,y+.3);if(h>-90)decal(under,13,x,h+.03,z,[1,0,0],[0,1,0],1.5,1.5,[0,0,0,clamp(.75-(y-h)*.03,.25,.75)]);under.visible=h>-90;
   }
   // camera, pulled in when a box is in the way
   // The view tilts a little below the aim, so the runner stays in frame and a level aim puts the crosshair on the horizon
-  const tilt=pitch+TILT,orbit=posing?.12:tilt<0?tilt*.55:tilt,turn=posing?p.yaw+(dressing?3.14:2.75):yaw;
-  const tall=dressing&&cam.aspect<=1,cp_=cos(orbit),dx=sin(turn)*cp_,dy=sin(orbit),dz=cos(turn)*cp_,ty=y+(posing?1.1:2.2),rush=racing?clamp((sp-6)/24,0,1):0;
-  zoom+=((calm?0:rush)-zoom)*min(1,dt*5);const back=dressing?(tall?5.4:4.1):posing?3.8:6.5-zoom*1.3;let dist=back;
+  const g=fin?calm?1:smooth(.15,1.9,party.t):posing?1:0,mix=(a,b)=>a+(b-a)*g,round=p.yaw+(dressing?3.14:2.75)-yaw;            // g: from behind the runner (0) to in front (1)
+  const tilt=pitch+TILT,orbit=mix(tilt<0?tilt*.55:tilt,.12),turn=yaw+Math.atan2(sin(round),cos(round))*g;if(!fin||party.t>.4)aside=min(1,aside+dt*.7);
+  const tall=dressing&&cam.aspect<=1,cp_=cos(orbit),dx=sin(turn)*cp_,dy=sin(orbit),dz=cos(turn)*cp_,ty=y+mix(2.2,1.1),rush=racing?clamp((sp-6)/24,0,1):0;
+  zoom+=((calm?0:rush)-zoom)*min(1,dt*5);const back=dressing?(tall?5.4:4.1):mix(6.5-zoom*1.3,3.8);let dist=back;
   for(let s=.5;s<=back;s+=.25)if(boxes.some(b=>b.y1-b.y0>1.4&&b.kind!=='gate'&&b.kind!=='car'&&b.kind!=='van'&&b.kind!=='counter'&&b.kind!=='tunnel'&&b.kind!=='bus'&&x+dx*s>b.x0-.2&&x+dx*s<b.x1+.2&&ty+dy*s>b.y0-.2&&ty+dy*s<b.y1+.2&&z+dz*s>b.z0-.2&&z+dz*s<b.z1+.2)){dist=max(.8,s-.3);break}
-  shake=max(0,shake-dt*1.6);const jolt_=calm?0:shake*shake*.35;cam.position.set(x+dx*dist+(Math.random()-.5)*jolt_,ty+dy*dist+(Math.random()-.5)*jolt_,z+dz*dist);cam.rotation.set(-(posing?orbit+(tall?.3:0):tilt),turn+(posing?(dressing?(tall?0:Math.atan($('wardrobe').getBoundingClientRect().right/innerWidth*Math.tan(cam.fov*Math.PI/360)*cam.aspect)):clamp((cam.aspect-1)*.42,0,.4)):0),0,'YXZ');
+  shake=max(0,shake-dt*1.6);const jolt_=calm?0:shake*shake*.35;cam.position.set(x+dx*dist+(Math.random()-.5)*jolt_,ty+dy*dist+(Math.random()-.5)*jolt_,z+dz*dist);cam.rotation.set(-(mix(tilt,.12)+(tall?.3:0)),turn+(posing?(dressing?(tall?0:Math.atan($('wardrobe').getBoundingClientRect().right/innerWidth*Math.tan(cam.fov*Math.PI/360)*cam.aspect)):clamp((cam.aspect-1)*.42,0,.4)*smooth(0,1,aside)):0),0,'YXZ');
   cam.fov=min(125,set.fov+zoom*56);cam.updateProjectionMatrix();
   lines+=((racing&&!calm?clamp((hypot(sp,p.vy)-6)/16,0,1):0)-lines)*min(1,dt*8);mixM.uniforms.rush.value=lines;
   $('aim').style.top=50-50*Math.tan(TILT)/Math.tan(cam.fov*Math.PI/360)+'%';
@@ -2956,10 +3005,14 @@ function connect(){
   let key;try{key=localStorage.getItem('ghost-route-online')}catch{}
   const ws=on_.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
   ws.onopen=()=>{on_.tries=0;send_({k:'hello',key,name:myName(),wear:fit().wear})};
-  ws.onmessage=e=>{const m=JSON.parse(e.data);HEAR[m.k]?.(m)};
-  ws.onclose=e=>{on_.you=null;if(e.code===4001){leaveRace();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(on_.held&&m.k!=='pong')return on_.held.push(m);
+    if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,PARTY-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
+  ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){leaveRace();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
     if(net){on_.link.on=false;toast('Connection lost')}setTimeout(connect,min(1e4,500*2**on_.tries++));say_('Not connected. Trying again.');drawPage()};
 }
+const hear=m=>HEAR[m.k]?.(m);
+function release(){clearTimeout(on_.heldT);if(!on_.held||on_.closing)return;on_.closing=true;wipe('Results',flush)}
+function flush(){clearTimeout(on_.heldT);const l=on_.held||[];on_.held=null;on_.closing=false;l.forEach(hear)}      // what the server said meanwhile, in order
 const HEAR={
   welcome(m){if(on_.v&&on_.v!==m.v)return location.reload();on_.v=m.v;                          // the site was updated while this page was open
     try{localStorage.setItem('ghost-route-online',m.key)}catch{}on_.courses=m.courses;on_.link=makeLink(send_);for(let i=0;i<6;i++)setTimeout(on_.link.ping,i*120);clearInterval(on_.pinger);on_.pinger=setInterval(on_.link.ping,1000);say_('');if(net)leaveRace();on_.room=null;$('toOnline').disabled=false},
@@ -2981,7 +3034,7 @@ const HEAR={
   back(m){const h=on_.phantoms.find(h=>h.id===m.id);if(h)h.back=m.back},
   out(m){on_.names.delete(m.id);dropActor(m.id)},
   emote(m){if(m.id!==on_.race?.id&&Object.hasOwn(EMOTES,m.e))on_.emotes.set(m.id,{e:EMOTES[m.e],t:performance.now()})},
-  fin(m){if(!net)return;on_.done.set(m.id,m);if(m.id===on_.race.id){toast(`${ordinal(m.place)} place, ${fmt(m.t)}`);on_.freeAt=performance.now()+2500}else toast(`${nameOf(m.id)} finished`)},
+  fin(m){if(!net)return;on_.done.set(m.id,m);if(m.id===on_.race.id){$('finaleTime').textContent=fmt(m.t);$('finaleNote').textContent=`${ordinal(m.place)} place`}else toast(`${nameOf(m.id)} finished`)},
   results(m){say_('');on_.results=m;on_.asked=null;const q=m.list.find(q=>q.pid===on_.you?.id);
     if(net&&on_.link.me&&q&&q.t!==null&&m.mode!=='hunt'){bumps=on_.link.me.bumps;on_.news=finished_(q.t,q.old,q.best)}else on_.news=unlocked();on_.room=null;leaveRace();on_.tab='Play';show('online');$('menu').hidden=false;drawPage()},
   board(m){on_.list=m;drawPage()}, marks(m){on_.marks=m;drawPage()}, live(m){on_.live=m;drawPage()}, friends(m){on_.friends=m.list;on_.asked=null;drawPage()},
@@ -2997,18 +3050,18 @@ function enterCourse(m){                              // build the course the se
   setTimeout(()=>{
     if(cityKey()!==c.level+':'+c.seed+(c.rain?':rain':''))loadCity(c.seed,c.level);
     if(courseSum()!==c.sum){$('load').hidden=true;send_({k:'leave'});say_('This browser builds the course slightly differently from the server, so it cannot race on it. Try Chrome or Edge.');return}
-    play(true,()=>{if(on_.after)return enterCourse(on_.after);$('load').hidden=true;send_({k:'ready'});if($('menu').hidden)return;$('menu').hidden=false;show('online');say_('Ready. Waiting for the others.')});$('loadCity').textContent=c.name;
+    play(true,()=>{if(on_.after)return enterCourse(on_.after);loaded();send_({k:'ready'});if($('menu').hidden)return;$('menu').hidden=false;show('online');say_('Ready. Waiting for the others.')});$('loadCity').textContent=c.name;
   },40);
 }
 function beginRace(m){
   if(loading||!on_.link||cityKey().split(':')[1]!=on_.courses[m.course].seed)return;     // not built yet: the server sends this again when we say we are ready
   clearBodies();emote=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.spares.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
-  on_.link.begin(m);m.bottles.forEach((b,i)=>(i?on_.spares:on_.bottles).set(m.id,{by:m.id,...b}));on_.watch=m.id?0:(m.players[0]?.id||0);on_.freeAt=0;yaw=pitch=0;on_.said=null;
+  on_.link.begin(m);m.bottles.forEach((b,i)=>(i?on_.spares:on_.bottles).set(m.id,{by:m.id,...b}));on_.watch=m.id?0:(m.players[0]?.id||0);on_.partied=false;on_.vel=new Map();if(on_.done.has(m.id)){on_.partied=true;NEXT(1)}yaw=pitch=0;on_.said=null;
   openCloset(false);audio();$('menu').hidden=true;playing=true;last=performance.now();document.activeElement?.blur();grabMouse();
   dots[1].hidden=true;
 }
 function leaveRace(){                                 // back to the solo game on the same course
-  if(!net)return;on_.link.on=false;closeWorld();for(const id of [...crew.keys()])dropActor(id);$('tags').textContent='';$('racers').textContent='';$('count').textContent='';$('flask').hidden=true;huntPad.visible=false;for(const q of glassPool)q.visible=false;
+  if(!net)return;noParty();$('spect').hidden=true;on_.link.on=false;closeWorld();for(const id of [...crew.keys()])dropActor(id);$('tags').textContent='';$('racers').textContent='';$('count').textContent='';$('flask').hidden=true;huntPad.visible=false;for(const q of glassPool)q.visible=false;
   document.querySelectorAll('#track .other').forEach(e=>e.remove());playing=false;document.exitPointerLock?.();newRun();yaw=pitch=0;
 }
 function onlinePause(){                               // the race does not wait: only the keys are let go
@@ -3018,14 +3071,20 @@ function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
   let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k])b|=KEYBITS[k]}}for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
 }
-const NEXT=d=>{const l=[...on_.names.values()].filter(q=>q.pid&&q.id!==on_.race.id&&!on_.done.has(q.id));if(!l.length)return;const i=l.findIndex(q=>q.id===on_.watch);on_.watch=l[(i+d+l.length)%l.length].id};
+const racing_=()=>[...on_.names.values()].filter(q=>q.pid&&q.id!==on_.race.id&&!on_.done.has(q.id));
+const NEXT=d=>{const l=racing_();if(!l.length)return;const i=l.findIndex(q=>q.id===on_.watch);on_.watch=l[(i+d+l.length)%l.length].id};
 function netFrame(dt){                                // called before drawing: move the race on, then choose whom the camera follows
   const K=on_.link;if(!K.on)return;
   if(playing&&on_.watch){if(edge.tr||edge.jump||edge.dash)NEXT(1);if(edge.tl)NEXT(-1)}
-  acc=K.frame(readOnline,dt)*DT;on_.at=K.others();if(on_.freeAt&&performance.now()>on_.freeAt){on_.freeAt=0;NEXT(1)}
-  if(on_.watch){let a=on_.at.get(on_.watch);if(!a||on_.done.has(on_.watch)&&performance.now()-(on_.left??=performance.now())>1500){on_.left=undefined;NEXT(1);a=on_.at.get(on_.watch)}
-    if(a){const q=spawn();p=Object.assign(q,{x:a.x,y:a.y,z:a.z,vx:a.vx,vy:a.vy,vz:a.vz,yaw:a.yaw,ground:a.pose===0||a.pose===2,slide:a.pose===2,dive:a.pose===3});q.ox=q.x;q.oy=q.y;q.oz=q.z}}
-  else if(K.me)p=K.me.p;
+  acc=K.frame(readOnline,dt)*DT;on_.at=K.others();
+  for(const [id,a] of on_.at){const d=on_.done.get(id);if(!a.fin||!d){on_.vel.set(id,[a.vx,a.vz]);continue}        // finishers run on a little and cheer. Only drawn: for the server they stand at the line
+    const v=net.mode==='hunt'?[0,0]:on_.vel.get(id)||[0,0];if(!d.at){d.at=performance.now();if(id!==on_.race.id&&on_.vel.has(id))confetti(a.x*.5,a.y,a.z-3,60)}
+    const t=(performance.now()-d.at)/1000,far=1-Math.exp(-2.2*t),h=groundAt(a.x+v[0]/2.2*far,a.z+v[1]/2.2*far,a.y+.6);Object.assign(a,{x:a.x+v[0]/2.2*far,z:a.z+v[1]/2.2*far,vx:v[0]*(1-far),vz:v[1]*(1-far),vy:0});a.y=max(h,a.y-14*t*t);a.pose=a.y>h+.05?1:0;if(!a.pose&&hypot(a.vx,a.vz)<2)Object.assign(a,{emote:EMOTES.celebrate,et:t})}
+  if(K.me&&!on_.watch){if(K.me.finished&&!on_.partied&&!on_.held){on_.partied=true;p=K.me.p;if(net.mode==='hunt')p={...p,vx:0,vz:0};celebrate(fmt(net.T*DT),'')}
+    else if(party&&!K.me.finished){on_.partied=false;noParty()}}                   // the server saw it differently
+  if(on_.watch){let a=on_.at.get(on_.watch);if(!a||on_.done.has(on_.watch)&&!on_.held&&performance.now()-(on_.left??=performance.now())>2500){on_.left=undefined;NEXT(1);a=on_.at.get(on_.watch)}
+    if(a){[yaw,pitch]=a.look;const q=spawn();p=Object.assign(q,{x:a.x,y:a.y,z:a.z,vx:a.vx,vy:a.vy,vz:a.vz,yaw:a.yaw,ground:a.pose===0||a.pose===2,slide:a.pose===2,dive:a.pose===3});q.ox=q.x;q.oy=q.y;q.oz=q.z}}
+  else if(K.me)p=party?party.p:K.me.p;
 }
 function whereIs(id){
   if(id===on_.race?.id&&on_.link.me){const q=on_.link.me.p;return {x:q.x,y:q.y,z:q.z,yaw:q.yaw,pose:poseOf(q),vx:q.vx,vy:q.vy,vz:q.vz}}
@@ -3071,12 +3130,13 @@ function drawOnline(mv){
   hudOnline(now);
 }
 function hudOnline(now){
-  const K=on_.link,R=on_.race,s=K.server(),c=s<0?Math.ceil(-s/120):s<90?'GO!':'';if(c!==on_.said){on_.said=c;$('count').textContent=c===''?'':c===4?'':c}
+  const K=on_.link,R=on_.race,s=K.server(),c=on_.held&&K.me&&!on_.watch&&!party?'Race over':s<0?Math.ceil(-s/120):s<90?'GO!':'';if(c!==on_.said){on_.said=c;$('count').textContent=c===''?'':c===4?'':c}
   const mine=on_.done.get(R.id),all=[...on_.names.values()].filter(q=>q.pid).map(q=>{const a=q.id===R.id&&K.me?{z:K.me.p.z,frags:on_.at?.get(q.id)?.frags}:on_.at?.get(q.id);return {...q,z:a?.z??0,frags:a?.frags||0,t:on_.done.get(q.id)?.t}}).sort((a,b)=>(a.t??1e9)-(b.t??1e9)||(net.mode==='hunt'?b.frags-a.frags:0)||a.z-b.z);
   $('time').textContent=fmt(mine?mine.t:max(0,net.T)*DT);const at_=all.findIndex(q=>q.id===R.id),b=on_.bottles.get(on_.watch||R.id);
   $('sub').textContent=on_.watch?`Watching ${nameOf(on_.watch)}`:net.mode==='hunt'?`${min(R.goal,all[at_]?.frags||0)} of ${R.goal} fragments`:`${ordinal(at_+1)} of ${all.length}`;
   $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':': Q to throw'}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
-  $('speed').textContent=on_.watch?'Left and right: next player':`${hypot(p.vx,p.vz).toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`;
+  $('spect').hidden=!on_.watch;if(on_.watch){const n=racing_().length;$('spectName').textContent=(n>1?'◀ ':'')+nameOf(on_.watch)+(n>1?' ▶':'');$('spectHow').textContent=n>1?'Left and right: next player':'Watching'}
+  $('speed').textContent=on_.watch?'':`${hypot(p.vx,p.vz).toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`;
   $('hint').textContent=net.mode==='hunt'?((all[at_]?.frags||0)>=R.goal?'You have the fragments. Get a ghost to the light beam at the end and bounce up onto the platform.':'Run into ghosts to bottle them. Each gives a fragment, rare ones two. Your bottle holds one ghost, so throw it (Q) before you catch the next.'):hints.findLast(h=>-p.z>=h[0])?.[1].replace(/Your ghost can open its gate: step/,'A thrown ghost can open its gate: aim it');
   dots[0].style.left=pct(p.z);if(now-(on_.drawn||0)<200)return;on_.drawn=now;
   const [t0,t1]=[$('racers'),$('track')];t0.replaceChildren(...all.map((q,i)=>el('li',{className:q.id===R.id?'me':''},el('span',{},String(i+1)),el('span',{},q.name),el('span',{},q.t!==undefined?fmt(q.t):net.mode==='hunt'?`${q.frags}`:q.pb?`PB ${fmt(q.pb)}`:'no PB'))));
@@ -3092,7 +3152,7 @@ const marksOf=c=>{                                    // your best, your friends
 const pickRun=id=>{const on=on_.picked.has(id),b=act_(on?'Added':'Add',()=>{if(on)on_.picked.delete(id);else if(on_.picked.size<3)on_.picked.add(id);else return say_('Three ghosts at most.');say_('');drawPage()});b.setAttribute('aria-pressed',on);return b};
 const PAGES={
   Play(){
-    const R=on_.room,out=()=>{send_({k:'leave'});leaveRace();on_.room=on_.wait=null;drawPage()};
+    const R=on_.room,out=()=>{if(on_.held)flush();send_({k:'leave'});leaveRace();on_.room=on_.wait=null;drawPage()};
     if(net)return [el('p',{},`${MODENAME[net.mode]} on ${courseName(on_.race.course)}. The race goes on while this menu is open.`),el('div',{className:'row'},act_(on_.watch?'Back to watching':'Back to the race',backToRace,'go'),act_('Leave',out))];
     if(on_.wait)return [el('h3',{},`Looking for a ${MODENAME[on_.wait.mode].toLowerCase()}`),el('p',{role:'status'},`${on_.wait.since} s. ${on_.wait.n===1?'You are the only one waiting right now':on_.wait.n+' players waiting'}. A race starts with 2 to 8 players.`),el('div',{className:'row'},act_('Stop looking',out))];
     const res=on_.results,l=[];
