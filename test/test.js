@@ -14,7 +14,7 @@ const {chromium}=require('playwright'),assert=require('assert');
     for(let s=1;s<=SEEDS;s++)for(const l in G.LEVELS){G.generate(s,l);const c=G.chunks;out.gen.cities++;seen.add(c.map(q=>q.type+q.s+q.L.toFixed(1)).join());
       c.forEach((q,i)=>{if(i&&c[i-1].to!==q.from||i&&Math.abs(c[i-1].d0+c[i-1].L-q.d0)>1e-6&&i>1)out.gen.ports++;if(i&&i<c.length-1){out.gen.sections++;if(!q.fair)out.gen.unfair.push([s,l,q.type])}
         for(const w of q.walkers)for(let k=0;k<=8;k++){const x=w.x0+(w.x1-w.x0)*k/8,z=w.z0+(w.z1-w.z0)*k/8;if(Math.abs(x)>12.5||q.boxes.some(b=>b.y0<1.6&&b.y1>.3&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1))out.gen.blocked++}});
-      const n=c.reduce((a,q)=>a+q.walkers.length,0);out.gen.people=[Math.min(out.gen.people[0],n),Math.max(out.gen.people[1],n)]}
+      const n=c.reduce((a,q)=>a+q.walkers.length,0);if(l!=='sky')out.gen.people=[Math.min(out.gen.people[0],n),Math.max(out.gen.people[1],n)]}
     out.gen.distinct=seen.size;G.generate(5,'busy');const g1=sig();G.generate(6,'busy');G.generate(5,'busy');out.gen.repeats=g1===sig();
     // ---- whole cities, start to finish, one route throughout
     const go=(route,crowd)=>{const plan=G.chunks.flatMap(c=>c.plans[route].slice());plan.unshift([-50,0,'']);const step=G.pilot(plan);if(!crowd)G.crowd.length=0;

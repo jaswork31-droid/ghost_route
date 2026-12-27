@@ -117,10 +117,10 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <div id="sliders"></div>
     <h3>City</h3>
     <p id="where"><label>Seed <input id="seed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label>
-      <label>Pace <select id="level"><option value="calm">Calm</option><option value="busy">Busy</option><option value="rush">Rush hour</option></select></label>
+      <label>Style <select id="level"><option value="calm">Calm</option><option value="busy">Busy</option><option value="rush">Rush hour</option><option value="sky">Floating islands</option></select></label>
       <button id="new" class="quiet">Random seed</button></p>
     <p id="route"></p>
-    <p class="note">A new seed or pace builds another city and ends the run you are in. <button id="clear" class="quiet">Delete this city's best run</button></p>
+    <p class="note">A new seed or style builds another city and ends the run you are in. <button id="clear" class="quiet">Delete this city's best run</button></p>
     <button id="settingsBack">Done</button>
   </section>
   <section id="wardrobe" class="card" aria-labelledby="wardrobeTop" hidden>
@@ -181,7 +181,7 @@ const WATER=-9, EDGE=13, BACK=36, ROOF=6, PACE=16;            // buildings line 
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 let boxes=[], movers=[], drives=[], plates=[], walkers=[], streets=[], checkpoints=[[0,0,0]], hints=[], chunks=[], FINISH=1e9, quiet=false;
 const CRASHES=.3;                                    // chance that a bad driver causes a pile-up as you go by
-const LEVELS={calm:[0,.4],busy:[.2,.75],rush:[.5,1]};
+const LEVELS={calm:[0,.4],busy:[.2,.75],rush:[.5,1],sky:[.15,.85]};
 const FABRIC=12, awnings=[];                         // how fast an awning throws you back up; the awnings on shop fronts, which catch you only from above
 const air=dh=>PACE*(11+Math.sqrt(max(0,121-56*dh)))/28;   // ground covered by a full jump that lands dh higher
 
@@ -280,6 +280,51 @@ const CHUNKS={
       if(C.to){const e=climb(C,90,{a:63,b:85.3,y:0},['street','high','cut']);C.L=e+4;C.box(0,10,-12,ROOF,e,C.L,'roof')}else C.road(86,100)},
     hint:s=>`Construction zone. Jump the pit and slide under the gate, ride the crane on the ${side(s)}, or wall-run the ${side(-s)} side. Watch the swinging load.`},
 };
+/* Floating islands: the same three lines through every section, over nothing but cloud */
+const isle=(C,x,w,y,a,b,o)=>C.box(x,w,y-1.6,y,a,b,'isle',o), shore=(C,a)=>isle(C,0,20,0,a,a+12);     // shore: the wide island that ends a section
+function string(C,route,y,x,w,end,len,gap,o){         // evenly spaced small islands from the first shore to the last
+  const n=Math.max(2,Math.round((end-14-gap)/(len+gap))),g=gap,l=(end-14-g*(n+1))/n,q=[];
+  for(let k=0;k<n;k++)q.push(isle(C,x,w,y[min(k,y.length-1)],14+g+k*(l+g),14+g+k*(l+g)+l,o));
+  C.way(route,[1,x]);C.hops(route,[...q,{x:3,a:end,b:end+12,y:0}],{a:0,b:14,y:0});
+}
+function ruin(C,end){                                 // slide along a hanging wall, then under the arches of what is left of a bridge
+  C.box(-7.5,.8,-2,6.5,18,54,'wall');C.way('cut',[2,-5.2],[12.5,-5.6,'jJ'],[15,-9,'J'],[36,-9,'sS'],[49,-6.4,'jJ'],[57,-6.4]);
+  isle(C,-6.4,4,0,57,end-5.5);for(let a=73;a<end-12;a+=17){C.box(-6.4,4.4,1.12,2.6,a,a+4,'tunnel');C.way('cut',[a-4,-6.4,'sS'],[a+4.6,-6.4])}
+  C.way('cut',[end-6.4,-5,'jJ'],[end+1,-3]);
+}
+const ISLES={
+  steps:{name:'Stepping islands',
+    build(C){const {r,h}=C,l=[];isle(C,0,20,0,0,14);let b=14;C.way('street',[1,0]);
+      for(let k=0;k<5;k++){const a=b+4.5+h*3,y=pick(r,[0,.5,1]);l.push(isle(C,k%2?4:0,6.4-h,y,a,a+10));b=a+10}
+      const end=b+5;C.L=end+12;C.hops('street',[...l,shore(C,end)],{a:0,b:14,y:0});
+      string(C,'high',[1.8,3.2,4,3.2],9.8,3.2,end,8,3.5+h*2,{hi:true});ruin(C,end);
+      C.box(2,4,7.45,7.7,l[1].a+4,l[3].b,'high')},    // over the middle of the islands, out of reach from below without a ghost
+    hint:s=>`Stepping islands. Hop across the middle, climb the small yellow-edged islands on the ${side(s)}, or slide along the hanging wall on the ${side(-s)}. The ice-blue deck is a ghost bounce away.`},
+  bridge:{name:'Broken bridge',
+    build(C){const {h}=C,l=[];isle(C,0,20,0,0,14);let b=14;C.way('street',[1,2.5]);
+      for(let k=0;k<4;k++){const a=b+5+h*3,n=k%2?21:12;l.push(C.box(2.5,6,-1.2,k%2?.6:0,a,a+n,'span'));b=a+n}
+      const end=b+5.5;C.L=end+12;C.hops('street',[...l,{x:0,a:end,b:end+12,y:0}],{a:0,b:14,y:0});shore(C,end);
+      l.forEach((q,k)=>{if(k%2){C.box(2.5,6.2,q.y,q.y+.9,q.a+8.6,q.a+9.2,'barrier');C.way('street',[q.a+5.8,2.5,'jJ'],[q.a+11,2.5])}});C.plans.street.sort((a,b)=>a[0]-b[0]);
+      string(C,'high',[2,3.6,4.4,3.4],9.8,2.8,end,7,4+h*2,{hi:true});ruin(C,end)},
+    hint:s=>`Broken bridge. Leap the gaps, take the pillars on the ${side(s)}, or slide along the hanging wall on the ${side(-s)}.`},
+  drift:{name:'Drifting islands',
+    build(C){const {r,h}=C,l=[],sw=.6+h;isle(C,0,20,0,0,14);let b=14;C.way('street',[1,0]);
+      for(let k=0;k<5;k++){const a=b+5+h*3;l.push(isle(C,k%2?4.6:-1,5.6,[.6,1.2,1.8,1.2,.4][k],a,a+9));b=a+9}
+      const end=b+5;C.L=end+12;C.hops('street',[...l,shore(C,end)],{a:0,b:14,y:0});
+      const up=[isle(C,9.8,3.2,1.8,18,26,{hi:true})];for(let a=30,k=0;a+9<end-3;a+=13,k++)if(k%2)up.push(isle(C,9.8,3.2,3,a,a+9,{hi:true}));else{C.mover('raft',9.8,2,2.4,a+4.5,3.4,9,{sway:['z',sw,4,r()*6]});up.push({x:9.8,a:a+sw,b:a+9-sw,y:2.4})}
+      C.way('high',[1,9.8]);C.hops('high',[...up,{x:3,a:end,b:end+12,y:0}],{a:0,b:14,y:0});
+      const f=[];for(let at=24;at<end-7;at+=PACE*FABRIC*2/28)f.push(C.box(-7,4.6,.4,.8,at-4.2,at+3.6,'canopy',{cloud:true}));     // each spring lands in the middle of the next cloud
+      C.way('cut',[1,-7]);C.hops('cut',[...f,{x:-5,a:end,b:end+12,y:0}],{a:0,b:14,y:0})},
+    hint:s=>`Drifting islands. Zigzag across, ride the moving islands on the ${side(s)}, or bounce from cloud to cloud on the ${side(-s)}.`},
+  spire:{name:'The spire',
+    build(C){const {h}=C,l=[];isle(C,0,20,0,0,14);let b=14;C.way('street',[1,0]);
+      for(const [k,y] of [1.5,3,4.4,5.2,3.6,1.6].entries()){const a=b+3.6+h*2.4;l.push(isle(C,k%2?4:.4,6,y,a,a+8.5));b=a+8.5}
+      const end=b+5;C.L=end+12;C.hops('street',[...l,shore(C,end)],{a:0,b:14,y:0});
+      string(C,'high',[1.8,3.6,5.4,7,6,4],9.8,3.2,end,7.5,3.2+h*1.6,{hi:true});ruin(C,end)},
+    hint:s=>`The spire. Climb over the top, higher still on the ${side(s)}, or stay low along the hanging wall on the ${side(-s)}.`},
+};
+const kindOf=type=>CHUNKS[type]||ISLES[type];
+function voyage(r){const l=[];while(l.length<5){const k=pick(r,Object.keys(ISLES));if(l.at(-1)!==k&&l.filter(q=>q===k).length<2)l.push(k)}return l.map(k=>[k,0,0])}
 function climb(C,a,cur,routes){                      // three blocks up from the street to roof height
   C.steps=[1.6,3.2,4.7].map((y,i)=>C.box(i%2?-1.5:1.5,8,-12,y,a+i*12,a+i*12+7,'roof'));
   for(const q of routes||[]){C.hops(q,C.steps,cur);C.hops(q,[{x:0,a:a+36,b:a+42,y:ROOF}],C.steps[2])}
@@ -413,23 +458,23 @@ function layout(r){                                  // walk through the chunks,
 let rain=false;
 const rainy=seed=>rng(seed*6271+99)()<.35;            // the city's number also decides its weather
 function generate(seed,level='busy'){
-  awnings.length=0;rain=rainy(seed);                                  // set first: routes are proven on the ground they will be run on
-  const r=rng(seed*7919+Object.keys(LEVELS).indexOf(level)*104729),[lo,hi]=LEVELS[level],plan=layout(r),out=[];let d=24;
-  const plaza=(type,d0,a,b)=>{const C=chunk(type,d0,1,0,1,0,0);C.L=b;C.road(a,b);for(const k in C.plans)C.way(k,[0,0]);return C};
+  const sky=level==='sky';awnings.length=0;rain=!sky&&rainy(seed);                                  // set first: routes are proven on the ground they will be run on
+  const r=rng(seed*7919+Object.keys(LEVELS).indexOf(level)*104729),[lo,hi]=LEVELS[level],plan=sky?voyage(r):layout(r),out=[];let d=24;
+  const plaza=(type,d0,a,b)=>{const C=chunk(type,d0,1,0,1,0,0);C.L=b;if(sky)isle(C,0,22,0,a,b);else C.road(a,b);for(const k in C.plans)C.way(k,[0,0]);return C};
   out.push(plaza('start',0,-34,24));
   plan.forEach(([type,from,to],i)=>{
     const h=(lo+(hi-lo)*i/5)*(i===3?.7:1),s=r()<.5?-1:1,base=r()*1e9|0;let C;   // harder toward the end, with a breather in the middle
-    for(let t=0;t<30;t++){C=chunk(type,d,s,h*max(0,1-t*.08),base+t,from,to);CHUNKS[type].build(C);C.tries=t;C.times={};
+    for(let t=0;t<30;t++){C=chunk(type,d,s,h*max(0,1-t*.08),base+t,from,to);kindOf(type).build(C);C.tries=t;C.times={};
       for(const k in C.plans){const at=C.movers.some(m=>m.sway)?[0,1,2,3]:[0];C.times[k]=Math.max(...at.map(t=>playable(C,k,t).t||1e9));if(C.times[k]>1e8)C.times[k]=0}   // moving platforms: whenever you arrive
       C.fair=C.times.street&&C.times.high&&C.times.cut&&C.times.cut<C.times.street;if(C.fair)break}   // every route must work, and the risky one must pay off
-    populate(C,CHUNKS[type].crowd);thin(C);out.push(C);d+=C.L});
-  const F=plaza('finish',d,0,74);populate(F,{stand:3,show:1});out.push(F);
+    if(!sky){populate(C,CHUNKS[type].crowd);thin(C)}out.push(C);d+=C.L});
+  const F=plaza('finish',d,0,74);if(!sky)populate(F,{stand:3,show:1});out.push(F);
   chunks=out;boxes=out.flatMap(C=>C.boxes);movers=out.flatMap(C=>C.movers);drives=out.flatMap(C=>C.drive);plates=out.flatMap(C=>C.plates);streets=out.flatMap(C=>C.roads);
   walkers=out.flatMap(C=>C.walkers).slice(0,MAXN);
   FINISH=d+28;checkpoints=out.slice(0,-1).map((C,i)=>i?[0,C.from,C.d0+2]:[0,0,0]);
   skyStars=out.flatMap(C=>C.line?[['high',.45],['cut',.55]].map(([k,u])=>{const q=C.line[k]?.find(q=>-q[2]>=C.d0+C.L*u);return q&&[q[0],q[1]+1.1,q[2]]}).filter(Boolean):[]).slice(0,16);
-  hints=[[-99,'Follow the street. Every section has a safe line, a high line and a shortcut.'],...out.slice(1,-1).map(C=>[C.d0-10,CHUNKS[C.type].hint(C.s)]),[d-6,'Sprint for the arch!']];
-  for(const C of out)for(const t of [-1,1])for(let a=C.type==='start'?-40:0;a<C.L-2;){     // buildings go up last, around the finished route
+  hints=[[-99,sky?'Hop from island to island. Every section has a safe line, a high line and a shortcut.':'Follow the street. Every section has a safe line, a high line and a shortcut.'],...out.slice(1,-1).map(C=>[C.d0-10,kindOf(C.type).hint(C.s)]),[d-6,'Sprint for the arch!']];
+  if(!sky)for(const C of out)for(const t of [-1,1])for(let a=C.type==='start'?-40:0;a<C.L-2;){     // buildings go up last, around the finished route
     const l=min(8+r()*8|0,C.L-a),gap=C.open.find(q=>(!q[2]||q[2]===t)&&a<q[1]&&a+l>q[0]);if(gap){if(a<gap[0]-4)boxes.push({x0:t>0?EDGE:-EDGE-14,x1:t>0?EDGE+14:-EDGE,y0:-12,y1:C.houses+r()*8,z0:-C.d0-gap[0],z1:-C.d0-a,kind:'house'});a=gap[1];continue}
     boxes.push({x0:t>0?EDGE:-EDGE-14,x1:t>0?EDGE+14:-EDGE,y0:-12,y1:C.houses+r()*(C.houses>5?r()*22:2),z0:-C.d0-a-l,z1:-C.d0-a,kind:'house'});a+=l}
   for(const C of out)for(const [a,b,w] of C.open)for(const t of w?[w]:[-1,1])boxes.push({x0:t>0?54:-74,x1:t>0?74:-54,y0:-12,y1:20,z0:-C.d0-b-6,z1:-C.d0-a+6,kind:'house'});   // cross streets end behind these
@@ -999,6 +1044,7 @@ const KIT={
   cone:[merge([new THREE.ConeGeometry(.2,.62,8).translate(0,.36,0),bx(.46,.06,.46,0,.03,0)]),mat('#ff7a2e',{roughness:.6}),1],
   crane:[merge([bx(1.2,46,1.2,0,23,0),bx(1.1,1.1,34,0,44,-8),bx(2.4,1.8,2.4,0,41.5,0),bx(2,2.4,3,0,43,8)]),mat('#ffc23d',{roughness:.5}),1],
   pot:[merge([bx(1.5,.62,1.5,0,.31,0),bx(1.6,.12,1.6,0,.68,0),new THREE.CylinderGeometry(.07,.11,2.2,7).translate(0,1.7,0)]),mat('#fff',{roughness:.8}),1],
+  cloud:[new THREE.SphereGeometry(1,16,12),mat('#fff',{roughness:1,emissive:'#ffd9d0',emissiveIntensity:.35}),1],
   leaf:[new THREE.IcosahedronGeometry(1,1),mat('#fff',{roughness:.8,flatShading:true}),1],
   lamp:[merge([new THREE.CylinderGeometry(.06,.1,4.6,8).translate(0,2.3,0),bx(.08,.08,1.1,0,4.55,.5),new THREE.CylinderGeometry(.16,.2,.4,8).translate(0,.2,0)]),mat('#1f2a2e',{roughness:.4,metalness:.5}),1],
   bulb:[new THREE.SphereGeometry(1,10,8),new THREE.MeshBasicMaterial(),0],
@@ -1279,6 +1325,16 @@ function dressChunk(C,r){                            // loose decoration that ne
     if(C.type==='market')put('umbrella',at(x,.15,z,r()*3),TOY[r()*7|0]);else if(C.type==='works')put('cone',at(x-s,.15,z));
     else{put('pot',at(x,.15,z,0,.75),'#e9c9a4');for(let i=0;i<4;i++)put('leaf',at(x+(r()-.5)*.9,2.3+r()*.8,z+(r()-.5)*.9,r()*6,.45+r()*.35),['#7cc24e','#a6d65a','#5fb573','#ffb04a'][r()*4|0])}}
 }
+function crag(b,r,deep){                             // the rock an island stands on: rings of points that close in on a tip
+  const q=bucket.plaster??={p:[],n:[],u:[],c:[]},cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,w=(b.x1-b.x0)/2,l=(b.z1-b.z0)/2,N=16,ring=(k,y,j)=>[...Array(N)].map((_,i)=>{const a=i/N*6.283,c=cos(a),s=sin(a),m=k/max(abs(c),abs(s))**(1-j);return [cx+c*w*m*(1-j*r()*.3),y-j*r()*1.2,cz+s*l*m*(1-j*r()*.3)]});
+  const R=[ring(1,b.y0,0),ring(.86,b.y0-deep*.3,.6),ring(.5,b.y0-deep*.65,1),ring(.06,b.y0-deep,1)],tri=(A,B,C,c)=>{const n=new THREE.Vector3(B[0]-A[0],B[1]-A[1],B[2]-A[2]).cross(new THREE.Vector3(C[0]-A[0],C[1]-A[1],C[2]-A[2])).normalize();for(const P of [A,B,C]){q.p.push(...P);q.n.push(n.x,n.y,n.z);q.u.push((P[0]+P[2])/3,P[1]/3);q.c.push(...c)}};
+  for(let k=0;k<3;k++)for(let i=0;i<N;i++){const j=(i+1)%N,c=rgb(['#b98a63','#a2745a','#86606a'][k]).map(v=>v*(.85+r()*.3));tri(R[k][i],R[k][j],R[k+1][i],c);tri(R[k][j],R[k+1][j],R[k+1][i],c)}
+}
+function grow(b,r){                                   // grass on top, earth below, and a few plants along the edges that nothing collides with
+  const w=b.x1-b.x0,l=b.z1-b.z0,y=b.y1;slab({...b,y0:y-.4},['#7fae5c','#8ab765','#74a656'][r()*3|0]);slab({...b,x0:b.x0+.08,x1:b.x1-.08,z0:b.z0+.08,z1:b.z1-.08,y1:y-.4},'#b98a63');crag({...b,x0:b.x0+.08,x1:b.x1-.08,z0:b.z0+.08,z1:b.z1-.08},r,2+min(w,l)*.55);if(b.hi)rimOf(b);
+  for(let i=0,n=w*l/16|0;i<n;i++){const x=(r()<.5?b.x0+.3:b.x1-.3),z=b.z0+.4+r()*(l-.8);put('leaf',at(x,y+.05,z,r()*6,.16+r()*.2),['#6fb04a','#a6d65a','#ffb7c5','#ffd36b'][r()*4|0])}
+  if(w>18)for(let i=0;i<4+l/12;i++){const s=i%2?1:-1,x=(b.x0+b.x1)/2+s*(w/2-1.1),z=b.z0+1.5+r()*(l-3);put('pot',at(x,y,z,0,.8),'#e9c9a4');for(let k=0;k<5;k++)put('leaf',at(x+(r()-.5)*1.3,y+2.4+r()*1,z+(r()-.5)*1.3,r()*6,.5+r()*.45),['#7cc24e','#a6d65a','#ffb7c5','#ffcf9a'][(i+k%2)%4])}
+}
 function dressBox(b,r){
   const k=b.kind,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,w=b.x1-b.x0,l=b.z1-b.z0,toy=()=>TOY[r()*TOY.length|0],deep=['#ff5a43','#2fb9b0','#4f8ff0','#ff7fa6','#ff9a2e'][r()*5|0];
   if(k==='road'||k==='walk'){block(k,b,k==='road'?4:2.2,'#fff','Y');block('brick',b,3,'#c9a890',k==='road'?'zZxX':'xXzZ')}
@@ -1287,6 +1343,9 @@ function dressBox(b,r){
     facade(b,(cx<0?'X':'x')+'zZ',0,r,b.y1>4);const q=r();if(b.y1>8&&q<.35)put('tank',at(cx+(cx<0?3:-3),b.y1,cz));else if(q<.8)put('duct',at(cx+(cx<0?4:-4),b.y1,cz,r()*3))}
   else if(k==='block')facade(b,'xXzZ',0,r,true);
   else if(k==='roof'){facade(b,'xXzZ',WATER+.6,r,false);rimOf(b)}
+  else if(k==='isle')grow(b,r);
+  else if(k==='span'){slab(b,'#e6d3b8');stripes({...b,y0:b.y1-.02,y1:b.y1+.01,x0:b.x0+.4,x1:b.x1-.4},'#d8bf9f','#efe0c8',1.5);if(b.hi)rimOf(b);for(const z of [b.z0+1.2,b.z1-1.2])slab({x0:cx-.8,x1:cx+.8,y0:WATER-1,y1:b.y0,z0:z-.7,z1:z+.7},'#cbb394')}
+  else if(b.cloud)for(let i=0;i<12;i++)put('cloud',at(b.x0+.7+(i%3)*(w-1.4)/2,b.y1-.95-r()*.3,b.z0+.8+(i/3|0)*(l-1.6)/3,r()*6,1+r()*.25),'#fff4ee')
   else if(k==='high'){slab(b,'#3b6f8f');rimOf(b,'edgeIce')}
   else if(k==='car'){const m=at(cx,b.y0,cz,cx>0?0:Math.PI),c=toy();put('car',m,c);put('carDark',m);put('carLamp',m,'#ff2a1a',2.2)}
   else if(k==='van'){const m=new M4().makeScale(w/2.2,(b.y1-b.y0)/1.95,l/5).setPosition(cx,b.y0,cz);put('van',m,toy());put('vanDark',m);put('vanLamp',m,'#ff2a1a',2.2)}
@@ -1309,6 +1368,7 @@ function moverMesh(m,i){
   const G=new THREE.Group(),h=m.by1-m.by0,add=(g,mt,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{const o=new THREE.Mesh(g,mt);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=o.receiveShadow=true;G.add(o);return o};
   if(m.kind==='car'){const c=carPaint.clone(),glow=()=>new THREE.MeshBasicMaterial();c.onBeforeCompile=carPaint.onBeforeCompile;c.customProgramCacheKey=carPaint.customProgramCacheKey;c.color.set(m.rude?'#ff2415':TOY[1+i%(TOY.length-1)]);if(m.rude)c.defines={...c.defines,STRIPED:''};   // racing stripes warn you in daylight
     const hi=new THREE.Group(),lo=new THREE.Group();hi.add(add(carBody,c),add(...HI.carDark));lo.add(add(carLow[0],c),add(carLow[1],trimM));G.add(lo,hi);lods.push(G.lod=[lo,hi,0]);G.tail=add(carTail,glow()).material;G.head=add(frontLamp,glow()).material;}
+  else if(m.kind==='raft'){add(geoBox,mat('#8ab765'),0,h/2,0,m.w,h,m.l);add(new THREE.ConeGeometry(1,1,9).rotateX(Math.PI),mat('#a2745a',{flatShading:true}),0,-1.5,0,m.w*.62,3,m.l*.55);add(geoBox,mat('#ffc23d',{emissive:'#ff8a1c',emissiveIntensity:1}),0,h-.1,0,m.w+.12,.14,m.l+.12)}
   else if(m.kind==='platform'){add(geoBox,mat('#ff8a2e'),0,h/2,0,m.w,h,m.l);add(geoBox,mat('#ffc23d',{emissive:'#ff8a1c',emissiveIntensity:1}),0,h-.1,0,m.w+.12,.14,m.l+.12);add(geoBox,ropeM,0,15,0,.08,29,.08)}
   else if(m.kind==='ball'){add(new THREE.IcosahedronGeometry(1,1),mat('#e2553f',{roughness:.35,flatShading:true}),0,h/2,0);add(geoBox,ropeM,0,15,0,.08,29,.08)}
   else add(geoBox,echoM,0,h/2,0,m.w,h,m.l);
@@ -1396,7 +1456,8 @@ function buildCity(seed){
   const r=rng(seed*31+23);
   for(const b of boxes)dressBox(b,r);
   for(const C of chunks)dressChunk(C,r);
-  for(let i=0;i<150;i++){const s=i%2?1:-1,x=s*(40+r()*120),z=60-r()*(FINISH+440),w=8+r()*12,h=22+r()*r()*85;block('tower',{x0:x-w,x1:x+w,y0:-12,y1:h,z0:z-w,z1:z+w},16,['#b8d4e0','#f2c0b0','#cdbfe6','#f7dba8'][r()*4|0],'xXzZY')}
+  if(level==='sky')for(let i=0;i<80;i++){const s=i%2?1:-1,w=4+r()*16,l=4+r()*16,x=s*(26+w+r()*130),y=-5+r()*r()*60,z=40-r()*(FINISH+400);grow({x0:x-w,x1:x+w,y0:y-1.6,y1:y,z0:z-l,z1:z+l},r)}
+  else for(let i=0;i<150;i++){const s=i%2?1:-1,x=s*(40+r()*120),z=60-r()*(FINISH+440),w=8+r()*12,h=22+r()*r()*85;block('tower',{x0:x-w,x1:x+w,y0:-12,y1:h,z0:z-w,z1:z+w},16,['#b8d4e0','#f2c0b0','#cdbfe6','#f7dba8'][r()*4|0],'xXzZY')}
   for(const b of boxes)if(b.kind==='walk'){const x=b.x0+b.x1>0?b.x0+.1:b.x1-.1;for(let z=b.z0+.75;z<b.z1-.6;z+=1.5)put('kerb',at(x,0,z),(z|0)%2?'#fff':'#e6ddd0')}
   for(const C of chunks)for(const [d0,d1] of C.roads){
     for(let d=d0+6,i=0;d<d1-2;d+=13,i++){const s=i%2?1:-1;if(C.drive.some(q=>inside(q,s*7.4,-d,1))||C.boxes.some(b=>b.y1>1&&s*7.4>b.x0-.6&&s*7.4<b.x1+.6&&-d>b.z0-1&&-d<b.z1+1))continue;put('lamp',at(s*7.4,.15,-d,s>0?-Math.PI/2:Math.PI/2));put('bulb',at(s*6.4,4.6,-d,0,.17),'#ffc36a',4);lamps.push([s*6.4,4.5,-d])}
@@ -1507,6 +1568,10 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(700,1700).rotateX(-Math.PI/2)
     vec3 col=mix(vec3(.02,.13,.15),refl,f)+vec3(1.,.75,.4)*pow(max(dot(n,normalize(v+sunDir)),0.),260.)*3.;
     gl_FragColor=vec4(mix(col,haze,smoothstep(110.,430.,length(eye-w))),1.);
   }`}));
+// Under the floating islands there is a sea of cloud in its place
+const clouds=new THREE.Mesh(water.geometry,new THREE.ShaderMaterial({uniforms:{n:{value:noiseTex},t:water.material.uniforms.t,eye:{value:cam.position},haze:{value:HAZE}},vertexShader:`varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform sampler2D n;uniform float t;uniform vec3 eye,haze;varying vec3 w;void main(){vec2 q=w.xz*.006;float a=texture2D(n,q+vec2(t*.002,t*.004)).r*.6+texture2D(n,q*2.7-vec2(t*.005,0.)).r*.4;
+    gl_FragColor=vec4(mix(mix(vec3(.62,.46,.56),vec3(1.12,.95,.88),smoothstep(.36,.62,a)),haze,smoothstep(90.,420.,length(eye-w))),1.);}`}));clouds.visible=false;scene.add(clouds);
 scene.add(water);wet.mirror.value=mirrorRT.texture;
 const arch=new THREE.Group();scene.add(arch);
 { // finish arch
@@ -2165,7 +2230,7 @@ function track(on){                                  // called at the end of eve
   if(on&&on!==feat.on){
     if(on.r&&(feat.plats=(feat.plats||0)+1)===3)mark('chal','plat');
     if(on.kind==='canopy'){if((feat.awn=(feat.awn||0)+1)===3)mark('secrets','awn')}else if(!on.r)feat.awn=0;
-    if(on.kind==='high'){mark('chal','deck');mark('areas','deck')}
+    if(on.kind==='high'&&level!=='sky'){mark('chal','deck');mark('areas','deck')}
   }
   feat.on=on;
   const C=chunks.findLast(C=>-p.z>=C.d0);
@@ -2560,14 +2625,14 @@ async function play(restart,go=start){
   const say=(name,k)=>{$('loadStep').textContent=name;$('loadBar').value=k},nextFrame=()=>new Promise(f=>setTimeout(f,30));     // a timer, not a frame: it also runs in a hidden tab
   const from=d=>{const C=chunks.findLast(C=>d>=C.d0)||chunks[0],keep=p;p={...p,z:-d,oz:-d};cam.position.set(0,(C.from||0)+3,-d);cam.rotation.set(-.05,0,0,'YXZ');render(performance.now());p=keep};
   const jobs=[['Starting physics',()=>joltDone],['Loading lettering',()=>document.fonts?.ready],['Preparing materials',()=>{gl.setRenderTarget(sceneRT);return gl.compileAsync(scene,cam)}],
-    ...chunks.map(C=>['Building '+(CHUNKS[C.type]?.name||'the streets').toLowerCase(),()=>from(C.d0+4)]),['Polishing reflections',()=>{stale=true;from(4)}]];
+    ...chunks.map(C=>['Building '+(kindOf(C.type)?.name||'the streets').toLowerCase(),()=>from(C.d0+4)]),['Polishing reflections',()=>{stale=true;from(4)}]];
   for(let i=0;i<jobs.length&&!skipped;i++){say(jobs[i][0],i/jobs.length);await nextFrame();
     if(!skipped)try{await Promise.race([jobs[i][1](),out])}catch(e){console.warn('Loading step failed:',jobs[i][0],e)}}   // whatever failed or was skipped loads when it is first seen
   clearTimeout(late);say('Ready',1);warm=chunks;loading=false;$('menu').inert=false;$('load').hidden=true;go(restart);
 }
 $('play').onclick=()=>play(false);$('quit').onclick=()=>{newRun();yaw=pitch=0;home()};
 $('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>show('main');
-const describe=()=>{$('seed').value=seed;$('level').value=level;$('route').textContent=(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>CHUNKS[C.type].name).join(', ')+'.';
+const describe=()=>{$('seed').value=seed;$('level').value=level;$('route').textContent=(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${seed}, ${$('level').selectedOptions[0].text.toLowerCase()}, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`;$('clear').hidden=!save.runs.length};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
   s=clamp(Math.round(+s)||1,1,999999);$('route').textContent='Building the city';$('play').disabled=true;
@@ -2773,8 +2838,10 @@ function render(now){
   mirrorCam.position.set(cam.position.x,2*plane-cam.position.y,cam.position.z);
   const f=cam.getWorldDirection(new THREE.Vector3());mirrorCam.lookAt(mirrorCam.position.x+f.x,mirrorCam.position.y-f.y,mirrorCam.position.z+f.z);
   mirrorCam.projectionMatrix.copy(cam.projectionMatrix);mirrorCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-  if(road)road.visible=false;water.visible=false;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;live.boxed.value=+street;gl.setRenderTarget(mirrorRT);wet.mirror.value=null;plainly(()=>gl.render(scene,mirrorCam));wet.mirror.value=mirrorRT.texture;
-  if(road)road.visible=true;water.visible=true;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];mirrors();drizzle.material.uniforms.rush.value.set(p.vx,p.vy,p.vz);gl.setRenderTarget(sceneRT);gl.render(scene,cam);
+  const sky=level==='sky';clouds.visible=sky;water.visible=false;
+  if(!sky){if(road)road.visible=false;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;live.boxed.value=+street;gl.setRenderTarget(mirrorRT);wet.mirror.value=null;plainly(()=>gl.render(scene,mirrorCam));wet.mirror.value=mirrorRT.texture;
+  if(road)road.visible=true;water.visible=true;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];mirrors()}
+  drizzle.material.uniforms.rush.value.set(p.vx,p.vy,p.vz);gl.setRenderTarget(sceneRT);gl.render(scene,cam);
   wet.on.value=w_;
   airM.uniforms.sunDir.value.copy(water.material.uniforms.sunDir.value);
   [...lamps].sort((a,b)=>abs(a[2]-p.z+9)-abs(b[2]-p.z+9)).slice(0,8).forEach((l,i)=>airM.uniforms.lamp.value[i].set(...l));
@@ -3017,7 +3084,7 @@ function hudOnline(now){
 }
 
 /* Menu pages */
-const act_=(text,f,cls='item')=>el('button',{className:cls,type:'button',onclick:f},text), pickCourse=(f)=>{const s=el('select',{'aria-label':'Course'},...on_.courses.map((c,i)=>el('option',{value:i},`${c.name} (${c.level==='rush'?'rush hour':c.level}${c.rain?', rain':''})`)));s.value=on_.course;s.onchange=()=>{on_.course=+s.value;f?.();drawPage()};return s};
+const act_=(text,f,cls='item')=>el('button',{className:cls,type:'button',onclick:f},text), pickCourse=(f)=>{const s=el('select',{'aria-label':'Course'},...on_.courses.map((c,i)=>el('option',{value:i},`${c.name} (${c.level==='rush'?'rush hour':c.level==='sky'?'floating islands':c.level}${c.rain?', rain':''})`)));s.value=on_.course;s.onchange=()=>{on_.course=+s.value;f?.();drawPage()};return s};
 const askBoard=()=>send_({k:'board',course:on_.course,tab:on_.board,help:on_.help===''?null:+on_.help}), medalsOf=i=>on_.you?.medals.find(m=>m.course===i)?.medals||0;
 const marksOf=c=>{                                    // your best, your friends' and the record, wherever a course is chosen
   if(on_.asked!==c){on_.asked=c;send_({k:'marks',course:c})}const m=on_.marks;if(m?.course!==c)return el('p',{className:'small'},'Loading records');

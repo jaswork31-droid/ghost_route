@@ -43,6 +43,10 @@ function rules(){
   const pad=6-R.S.finish,climb=(ghost,at,fy)=>{const Q=room(1,{mode:'hunt'});Q.go(3);Q.S.crowd.length=0;const s=Q.seats[0];s.frags=3;if(ghost){const l=[];for(let i=0;i<90;i++)l.push(0,0,pad+5,0,0);Q.S.addGhost({id:1,kind:'run',t0:Q.T,r:l})}Q.put(0,{x:0,y:ghost?3:0,z:pad+(ghost?5:9),ground:!ghost});
     let k=0;Q.go(200,()=>{k++;return [(ghost&&!s.r.springs?0:1)|16|(!ghost&&k===3?64:0)|(!ghost&&k===at?128:0),0,fy]});return Q.saved.length===1};
   assert(climb(true),'a ghost gets you onto the platform');for(const at of [12,24,36,45])for(const fy of [-6000,-9000,-3000])assert(!climb(false,at,fy),'nothing else does');
+  // floating islands: every route of every one can be run to the end by the server's own rules, without a fall, and the hunt platform stands there too
+  const sky=COURSES.map((c,i)=>i).filter(i=>COURSES[i].level==='sky');assert.equal(sky.length,4);for(const i of sky)for(const k of ['street','high','cut']){const Q=room(1,{course:i}),s=Q.seats[0],go=Q.S.pilot([[-50,0,''],...COURSES[i].plans[k]]);
+    Q.go(120*60,()=>{Q.S.p=s.r.p;const w=go();return Q.S.packIn(1|(w.jump?16:0)|(w.slide?32:0)|(w.jumpP?64:0)|(w.slideP?256:0),Math.atan2(-w.wx,-w.wz),0)});assert(Q.saved.length===1&&s.r.falls===0,`${COURSES[i].name}, ${k}: ${s.r.falls} falls`)}
+  assert(room(2,{mode:'hunt',course:sky[0]}).phantoms.length>=8);
   // a line that drops holds the seat; the world put back after a drift is the server's
   R=room(1);R.go(200);const X=openSim(0),K=X.makeLink(()=>{},()=>0);X.openWorld({seed:COURSES[0].seed,mode:'race'});K.pong({c:0,s:0});R.P[0].got.length=0;R.sync(R.P[0],R.seats[0]);const m=JSON.parse(JSON.stringify(R.P[0].got[0]));m.start=-R.T/.12;K.begin(m);assert.deepEqual(X.carState(),R.S.carState(),'joining halfway gives the same traffic');assert.deepEqual(X.wire(K.me),R.S.wire(R.seats[0].r));
   R.go(100);for(let i=0;i<100;i++)X.worldStep();assert.deepEqual(X.carState(),R.S.carState(),'and it stays the same');

@@ -1,6 +1,6 @@
 # Ghost Route
 
-A 3D parkour racing game for the browser. Run through a generated city, race recorded ghosts, bottle them, and use them to reach places you otherwise could not. Up to 8 players race live.
+A 3D parkour racing game for the browser. Run through generated cities and floating islands, race recorded ghosts, bottle them, and use them to reach places you otherwise could not. Up to 8 players race live.
 
 ## Run it
 
@@ -34,7 +34,7 @@ Run a single instance: races and matchmaking live in its memory.
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `sim.js`: takes the race rules out of `index.html`, so the server and the page run the same code.
-- `courses.json`: the online courses. Run `node build_courses.js` after changing the city generator.
+- `courses.json`: the online courses. Run `node build_courses.js` after changing the course generator. Add new courses only at the end of its list: records are kept by position.
 - `bot.js`: scripted players, for example `node bot.js ws://localhost:8080/ws 3`.
 
 ## Tests
