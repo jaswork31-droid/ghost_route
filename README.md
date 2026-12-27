@@ -1,6 +1,6 @@
 # Ghost Route
 
-A 3D parkour racing game for the browser. Run through generated cities and floating islands, race recorded ghosts, bottle them, and use them to reach places you otherwise could not. Up to 8 players race live.
+A 3D parkour racing game for the browser. Run through generated cities and floating islands, race recorded ghosts, bottle them, and use them to reach places you otherwise could not. Up to 8 players race live. The music is one piece whose instruments come and go with what you do.
 
 ## Run it
 

@@ -783,7 +783,7 @@ function step(inp){
     }else if(on.r&&(inp.jump||p.jbuf>0||p.dive)){             // ghost bounce, higher out of a dive
       if(wasRide){p.vx+=wasRide.vx;p.vz+=wasRide.vz}
       if(net){helped=true;springs++;if(on.push){const l=hypot(on.vx,on.vz);if(l>1){p.vx+=on.vx/l*on.push;p.vz+=on.vz/l*on.push}}}
-      jumped(p.dive?20:on.up||16.5);p.dash=1;p.wrT=WALLTIME;p.lastWall=null;p.dive=false;toast('Bounce!');fx('bounce');
+      jumped(p.dive?20:on.up||16.5);p.dash=1;p.wrT=WALLTIME;p.lastWall=null;p.dive=false;toast('Bounce!');fx('bounce',2);
     }else{
       if(!wasGround&&fall>3)fx('land',min(1,fall/22));
       p.vy=0;p.ground=true;p.wallrun=false;p.ride=g;
@@ -2519,42 +2519,49 @@ function moveParticles(dt){
   });pPos.needsUpdate=pCol.needsUpdate=pLook.needsUpdate=true;
 }
 
-/* ---------- Sound: synthesised, only ever for the player's own runner ---------- */
 /* ---------- Settings: kept on this device ---------- */
-const SLIDERS=[['blur','Motion blur',0,100,calm?0:100,'%'],['fov','Field of view',50,95,62,'°'],['all','All sound',0,100,100,'%'],['moves','Steps and jumps',0,100,100,'%'],['powers','Dashes and ghost',0,100,100,'%'],['air','Wind and sliding',0,100,100,'%']];
+const SLIDERS=[['blur','Motion blur',0,100,calm?0:100,'%'],['fov','Field of view',50,95,62,'°'],['all','All sound',0,100,100,'%'],['music','Music',0,100,70,'%'],['moves','Steps and jumps',0,100,100,'%'],['powers','Dashes and ghosts',0,100,100,'%'],['air','Wind, scarf and sliding',0,100,100,'%'],['world','Birds, chimes and water',0,100,100,'%']];
 const set=(()=>{let old={};try{old=JSON.parse(localStorage.getItem('ghost-route-settings'))||{}}catch{}return Object.fromEntries(SLIDERS.map(([k,,a,b,d])=>[k,Number.isFinite(old[k])?clamp(old[k],a,b):d]))})();
-let ac,master,buses={},outTo,wind,windF,scrape,noiseBuf,muted=false;
-function audio(){                                    // browsers only allow this after a click or key press
-  if(ac){ac.resume();return}
+/* ---------- Sound: synthesised, only ever for the player's own runner ---------- */
+let ac,master,buses={},outTo,wind,windF,scrape,grass,falls_,whistle,whistleF,noiseBuf,muted=false;
+function audio(){                                    // browsers only allow this right after a click or key press, and may stop it again at any time: so every one of them asks
+  if(ac){if(ac.state!=='running')ac.resume().catch(()=>{});return}
   try{ac=new AudioContext()}catch{return}
-  master=ac.createGain();for(const k of ['moves','powers','air']){buses[k]=ac.createGain();buses[k].connect(master)}setVolumes();const lim=ac.createDynamicsCompressor();master.connect(lim).connect(ac.destination);
+  master=ac.createGain();for(const k of ['music','moves','powers','air','world']){buses[k]=ac.createGain();buses[k].connect(master)}setVolumes();const lim=ac.createDynamicsCompressor();lim.threshold.value=-14;lim.ratio.value=6;master.connect(lim).connect(ac.destination);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const loop=(type,f,q)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(buses.air);s.start();return [g.gain,b.frequency]};
-  [wind,windF]=loop('bandpass',300,.7);[scrape]=loop('bandpass',2600,.8);
+  const loop=(type,f,q,to=buses.air)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=noiseBuf;s.loop=true;b.type=type;b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b).connect(g).connect(to);s.start(0,Math.random());return [g.gain,b.frequency]};
+  [wind,windF]=loop('bandpass',300,.7);[scrape]=loop('bandpass',2600,.8);[grass]=loop('bandpass',1500,.5,buses.world);[falls_]=loop('lowpass',420,.3,buses.world);
+  const o=ac.createOscillator(),g=ac.createGain();g.gain.value=0;o.connect(g).connect(buses.moves);o.start();whistle=g.gain;whistleF=o.frequency;whistleF.value=1700;
+  echo=ac.createDelay(1);echo.delayTime.value=BEAT*2;const back=ac.createGain();back.gain.value=.34;echo.connect(back).connect(echo);back.connect(buses.powers);
+  baking=bake().catch(e=>console.warn('No music:',e));
 }
+for(const e of ['pointerdown','click','touchend','keydown'])addEventListener(e,audio,true);
+let echo;
 const env=(node,vol,dur,at)=>{const g=ac.createGain();g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(vol,at+.008);g.gain.exponentialRampToValueAtTime(.0001,at+dur);node.connect(g).connect(outTo)};
 function tone(type,f0,f1,dur,vol,delay=0){const at=ac.currentTime+delay,o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f0,at);o.frequency.exponentialRampToValueAtTime(f1,at+dur);env(o,vol,dur,at);o.start(at);o.stop(at+dur)}
 function hiss(f0,f1,dur,vol){const at=ac.currentTime,s=ac.createBufferSource(),b=ac.createBiquadFilter();s.buffer=noiseBuf;b.type='bandpass';b.Q.value=1;b.frequency.setValueAtTime(f0,at);b.frequency.exponentialRampToValueAtTime(f1,at+dur);s.connect(b);env(b,vol,dur,at);s.start(at,Math.random());s.stop(at+dur)}
-const POWERS=['dash','dive','bounce','bottle','summon'];
+const POWERS=['dash','dive','bounce','pop','bottle','summon'];
 function setVolumes(){if(!ac)return;master.gain.value=muted?0:.6*set.all/100;for(const k in buses)buses[k].gain.value=set[k]/100}
-function sound(name,k=1,r=1){if(!ac)return;outTo=buses[POWERS.includes(name)?'powers':'moves'];SOUND[name](k,r)}
-const SAMPLE={all:()=>sound('jump'),moves:()=>sound('land',.6),powers:()=>sound('dash'),air:()=>{outTo=buses.air;hiss(300,1400,.8,.9)}};
+function sound(name,k=1,r=1){if(ac?.state!=='running')return;outTo=buses[POWERS.includes(name)?'powers':'moves'];SOUND[name](k,r)}
+const SAMPLE={all:()=>sound('jump'),moves:()=>sound('land',.6),powers:()=>sound('dash'),air:()=>{outTo=buses.air;hiss(300,1400,.8,.9)},world:()=>chirp()};
 const SOUND={                                        // k = strength, r = small random pitch so repeats differ
   jump:(k,r)=>{tone('triangle',230*r,560*r,.17,.4);hiss(700,2600,.16,.3)},
   slidejump:(k,r)=>{tone('triangle',190*r,720*r,.24,.45);hiss(500,3600,.26,.45)},
   walljump:(k,r)=>{tone('square',150*r,90*r,.06,.18);tone('triangle',300*r,740*r,.18,.4,.02);hiss(900,3000,.15,.35)},
   bounce:(k,r)=>{tone('sine',140*r,820*r,.34,.6);tone('triangle',420*r,1250*r,.26,.22,.05)},
+  pop:(k,r)=>{for(const to of [buses.powers,echo]){outTo=to;const q=to===echo?.45:1;tone('sine',260*r,720*r,.07,.5*q);tone('sine',140*r,620*r,.3,.4*q);hiss(1800,600,.05,.25*q)}},
+  perfect:()=>{if(SCORE.ready)note(buses.moves,'glock',deg(SCORE.chord%7+4,74),ac.currentTime,.13)},
   land:(k,r)=>{tone('sine',150*r,48,.12+k*.1,.25+k*.6);hiss(700,160,.1+k*.12,.2+k*.5)},
   dash:(k,r)=>{hiss(500*r,5200,.3,.9);tone('sawtooth',120*r,340*r,.14,.12)},
   dive:(k,r)=>{hiss(3800,500,.38,.7);tone('sine',520*r,130,.32,.25)},
   fall:()=>{tone('triangle',420,70,.5,.3);hiss(1800,300,.5,.5)},
   bump:(k,r)=>{tone('sine',210*r,60,.16,.3+k*.5);hiss(900,220,.14,.3+k*.4)},
-  bottle:(k,r)=>{tone('sine',900*r,180*r,.3,.45);hiss(4200,600,.32,.6);tone('triangle',520*r,1300*r,.09,.4,.32)},
-  summon:(k,r)=>{tone('triangle',330*r,990*r,.22,.4);tone('sine',660*r,1320*r,.3,.22,.06);hiss(900,4200,.2,.3)},
-  check:(k,r)=>{tone('triangle',523,530,.14,.22);tone('triangle',784,790,.22,.22,.09)},
+  bottle:(k,r)=>{tone('sine',900*r,180*r,.3,.45);hiss(4200,600,.32,.5);for(const [f,at] of [[2093,.3],[3140,.34],[2640,.42]])tone('sine',f*r,f*r*.998,.35,.07,at)},
+  summon:(k,r)=>{tone('triangle',330*r,990*r,.22,.4);tone('sine',660*r,1320*r,.3,.22,.06);hiss(900,4200,.2,.3);for(let i=0;i<7;i++)tone('sine',pitchOf(deg(i*2,74)),pitchOf(deg(i*2,74)),.3,.05,i*.045)},
+  check:(k,r)=>{tone('triangle',587,590,.14,.22);tone('triangle',880,884,.22,.22,.09)},
   star:(k,r)=>{tone('sine',988*r,1000*r,.12,.3);tone('sine',1319*r,1330*r,.3,.3,.08)},
-  finish:()=>{[523,659,784,1047].forEach((f,i)=>{tone('triangle',f,f*1.005,.24,.34,i*.12);tone('square',f/2,f/2,.16,.07,i*.12)});for(const f of [523,659,784,1047])tone('triangle',f,f,1.3,.17,.5);tone('sine',131,65,.5,.5,.5);hiss(900,3200,1.6,.35)},
-  step:(k,r)=>{hiss(1300*r,420,.05,.22);tone('sine',120*r,70,.05,.2)},
+  finish:()=>{for(const f of [587,740,880,1175])tone('triangle',f,f,1.3,.1,.5);tone('sine',147,73,.5,.4,.5);hiss(900,3200,1.6,.3)},
+  step:(k,r)=>{const [a,b,d,v,f,w]=STEPS[underfoot()];hiss(a*r,b,d,v);tone('sine',f*r,f*.6,.05,w);if(rain&&p.y<1)hiss(3600,1700,.07,.08)},
 };
 const FX={check:[24,[2.2,1.4,.4],4,4,.7],bump:[14,[.9,.85,.75],3,3,.4],jump:[14,DUST,3.5,1.5,.5],slidejump:[26,DUST,5,2.5,.6],walljump:[20,SPARK,4,3,.45],bounce:[40,ICE,7,3,.7],dash:[26,ICE,1.8,1.5,.5],dive:[16,ICE,2,3,.4]};
 const PICKED={dash:'dash',dive:'dash',jump:'jump',slidejump:'jump',walljump:'wall',land:'land',check:'check'};
@@ -2564,10 +2571,145 @@ function burst(name,k,x,y,z,vx,vz,w=me.wear){                  // the particles 
   else if(FX[name]){const [n,c,o,u,m]=FX[name];puff(x,y+(name==='dash'||name==='bump'||name==='check'?.9:0),z,st?n*.7|0:n,st||c,o,u,st?.85:m,vx,vz)}
 }
 function fx(name,k=1){if(quiet)return;                               // one thing the player just did
-  sound(name,k,.94+Math.random()*.12);
+  const now=(net?net.T:tick)*DT,ghostly=name==='bounce'&&k===2;sound(ghostly?'pop':name,k,.94+Math.random()*.12);
+  if(name==='land'){touched=now;if(underfoot()==='wood')creak(1+k)}else if((name==='jump'||name==='slidejump')&&abs(now-(.13-p.jbuf)-touched)<=.05){touched=-9;sound('perfect')}     // jump pressed within 0.05 s of touching down
+  if(CUES[name])cue(name);
   if(name==='land'&&!p.ride)decal(marks,14,p.x,p.y+.02,p.z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.9+k,.9+k,DARK);
   burst(name,k,p.x,p.y,p.z,-p.vx*.15,-p.vz*.15);
   if(name==='jump'||name==='slidejump'||name==='walljump')me.low=true;
+}
+
+/* ---------- Instruments: worked out once, on the loading screen, and then only played back ---------- */
+const RATE=32000, BANK={}, pitchOf=m=>440*2**((m-69)/12);
+// partials that ring and die away: [Hz, loudness, seconds to fade]. Returned at full scale
+function ringing(sec,parts,rise=.002,air=0){
+  const n=sec*RATE|0,d=new Float32Array(n);
+  for(const [f,a,t] of parts){if(f>RATE*.45)continue;const w=2*Math.PI*f/RATE,r=Math.exp(-1/(t*RATE)),c=2*r*cos(w),q=r*r;let y1=-a*sin(w)/r,y2=-a*sin(2*w)/q;for(let i=0;i<n;i++){const y=c*y1-q*y2;y2=y1;y1=y;d[i]+=y}}
+  if(air)for(let i=0,l=0;i<n;i++){l+=(Math.random()*2-1-l)*.35;d[i]+=l*air*Math.exp(-i/RATE/.02)}
+  return level_(d,rise);
+}
+const level_=(d,rise=.002,tail=.04)=>{const n=d.length,a=rise*RATE,b=tail*RATE;let top=1e-9;for(let i=0;i<n;i++){if(rise)d[i]*=min(1,i/a,(n-1-i)/b);top=max(top,abs(d[i]))}for(let i=0;i<n;i++)d[i]/=top;return d};
+const noisy=(sec,fade,low,high)=>{const d=new Float32Array(sec*RATE|0);let a=0,b=0;for(let i=0;i<d.length;i++){a+=(Math.random()*2-1-a)*low;b+=(a-b)*high;d[i]=(a-b)*Math.exp(-i/RATE/fade)}return level_(d,.004,.01)};      // low: how much treble is kept, high: how much bass is cut
+const thump=(sec,f0,f1,fade)=>{const d=new Float32Array(sec*RATE|0);let ph=0;for(let i=0;i<d.length;i++){const t=i/RATE;ph+=2*Math.PI*(f1+(f0-f1)*Math.exp(-t/.03))/RATE;d[i]=sin(ph)*Math.exp(-t/fade)}return level_(d,.003,.02)};
+const RECIPES=[
+  ...[45,57,69,81].map(m=>['piano',m,()=>{const f=pitchOf(m),l=(81-m)/36;return ringing(3.2,[...Array(9)].map((_,i)=>{const k=i+1;return [f*k*Math.sqrt(1+.0004*k*k),Math.exp(-i*(.62-.2*l))*(k===7?.3:1),(1.5+l*.7)/(1+i*.55)]}),.005,.03)}]),
+  ...[45,57,69].map(m=>['guitar',m,()=>{const f=pitchOf(m);return ringing(2.4,[...Array(12)].map((_,i)=>{const k=i+1;return [f*k*(1+.00012*k*k),abs(sin(k*Math.PI*.19))/k**1.02,.95/(1+i*.42)]}),.003,.1)}]),
+  ...[62,74].map(m=>['marimba',m,()=>{const f=pitchOf(m);return ringing(.9,[[f,1,.22],[f*3.98,.2,.06],[f*9.2,.05,.02]],.003,.08)}]),
+  ...[74,86].map(m=>['glock',m,()=>{const f=pitchOf(m);return ringing(2.6,[[f,1,.8],[f*2.76,.22,.3],[f*5.4,.06,.1]],.003)}]),
+  ...[62,74].map(m=>['synth',m,()=>{const f=pitchOf(m);return ringing(.7,[[f,1,.16],[f*1.004,.7,.18],[f*2,.25,.09],[f*3,.12,.05]],.006)}]),
+  ...[38].map(m=>['bass',m,()=>{const f=pitchOf(m);return ringing(1.6,[[f,1,.6],[f*2,.5,.35],[f*3,.16,.16],[f*4,.05,.1]],.008)}]),
+  ...[67,79].map(m=>['flute',m,()=>{const f=pitchOf(m),d=new Float32Array(2.9*RATE|0);let ph=0,l=0;for(let i=0;i<d.length;i++){const t=i/RATE,v=min(1,max(0,t-.25)*2.2)*sin(t*31)*.0045;ph+=2*Math.PI*f*(1+v)/RATE;l+=(Math.random()*2-1-l)*.3;d[i]=(sin(ph)+.24*sin(2*ph)+.09*sin(3*ph)+l*.09)*(1+v*14)}return level_(d,.07,.1)}]),
+  ...[50,62].map(m=>['pad',m,()=>{const f=pitchOf(m),q=v=>Math.round(v*4)/4;return ringing(4,[.9965,1,1.0038].flatMap(k=>[...Array(7)].map((_,i)=>[q(f*k*(i+1)),1/(i+1)**1.9,1e9])),0)}]),   // whole turns in 4 s, so it loops without a seam
+  ['kick',60,()=>thump(.32,135,50,.09)],['tom',60,()=>thump(.3,190,104,.09)],['shaker',60,()=>noisy(.09,.022,.9,.5)],['brush',60,()=>noisy(.24,.06,.5,.12)],['block',60,()=>ringing(.12,[[840,1,.02],[1310,.5,.012]],.001)],
+];
+let baking=null;
+async function bake(){                                // a piece at a time, so the page never freezes
+  for(const [name,m,make] of RECIPES){const d=make(),b=ac.createBuffer(1,d.length,RATE);b.copyToChannel(d,0);(BANK[name]??=[]).push({m,b});await after_(0)}
+  BANK.rev=BANK.piano.map(({m,b})=>{const d=b.getChannelData(0).slice(0,1.4*RATE).reverse(),r=ac.createBuffer(1,d.length,RATE);r.copyToChannel(level_(d,.2,.03),0);return {m,b:r}});
+  const R=ac.sampleRate,n=2.4*R|0,room=ac.createBuffer(2,n,R);for(let c=0;c<2;c++){const d=room.getChannelData(c);let l=0;for(let i=0;i<n;i++){l+=(Math.random()*2-1-l)*(.5*Math.exp(-i/n*2)+.06);d[i]=l*Math.exp(-i/R/.55)*min(1,i/500)}}
+  const hall=ac.createConvolver();hall.buffer=room;hall.connect(buses.music);
+  for(const [name,[loud,wet]] of Object.entries(LAYERS)){const g=ac.createGain(),w=ac.createGain();g.gain.value=0;w.gain.value=wet;g.connect(buses.music);g.connect(w).connect(hall);SCORE.on[name]={g,now:0,loud}}
+  SCORE.on.accent.g.gain.value=LAYERS.accent[0];SCORE.ready=true;
+}
+const awake=()=>ac.state==='running'?null:Promise.race([new Promise(f=>ac.addEventListener('statechange',f,{once:true})),after_(2000)]);     // a device without sound must not stop the game
+function note(to,name,m,at,vol,{len=0,rise=0,fade=.12,pan=0}={}){
+  const b=BANK[name].reduce((a,q)=>abs(q.m-m)<abs(a.m-m)?q:a),s=ac.createBufferSource(),g=ac.createGain(),r=2**((m-b.m)/12);s.buffer=b.b;s.playbackRate.value=r;s.loop=name==='pad';
+  if(rise){g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+rise)}else g.gain.setValueAtTime(vol,at);if(len)g.gain.setTargetAtTime(0,at+max(len,rise),fade);
+  let out=s.connect(g);if(pan){const q=ac.createStereoPanner();q.pan.value=pan;out=out.connect(q)}out.connect(to);s.start(at);s.stop(at+(len?max(len,rise)+fade*6:b.b.duration/r));return g;
+}
+
+/* ---------- Music: one composition in D, written bar by bar while you play ----------
+   Every instrument is a layer of the same piece. What you do decides which layers are heard; chance decides the arrangement, the picking and how the tune is varied.
+   A tune is 16 bars (36 s) and is never followed by the same arrangement. After every second one comes a quieter stretch */
+const BEAT=60/108/4, SCALE=[0,2,4,5,7,9,11], deg=(d,base=62)=>base+SCALE[(d%7+7)%7]+12*Math.floor(d/7), oneOf=l=>l[Math.random()*l.length|0], chance=k=>Math.random()<k;
+const LAYERS={pad:[.15,.5],keys:[.3,.35],guitar:[.26,.2],lead:[.2,.5],bass:[.42,0],drums:[.42,.06],drive:[.16,.25],wall:[.3,.35],rival:[.24,.15],final:[.2,.3],accent:[.3,.6]};      // loudness, and how much of it echoes in the hall
+// songs: a chord for each bar as a step of the scale (0 = D), the instrument with the tune, the picking. theme: phrases of 4 bars, [sixteenth, steps above the chord, length]
+const REGIONS={
+  city:{songs:[['0055334400253314','guitar',0],['3344225533441144','flute',1],['5533004455331144','piano',2]],theme:[
+    [[[0,4,5],[6,2,2],[8,1,2],[10,2,6]],[[4,4,4],[8,5,2],[10,4,6]],[[0,2,6],[6,4,2],[8,7,8]],[[0,4,8]]],[[[0,7,6],[6,6,2],[8,4,8]],[[2,4,2],[4,5,2],[6,4,2],[8,2,8]],[[0,0,4],[4,2,4],[8,4,6],[14,5,2]],[[0,7,10]]]]},
+  rain:{half:true,songs:[['5533114455223344','piano',1],['1155330411553344','guitar',2],['3355442233001144','flute',0]],theme:[
+    [[[0,2,8],[8,4,6]],[[0,1,4],[4,0,10]],[[2,2,4],[6,4,4],[10,2,6]],[]],[[[0,4,10],[10,5,2],[12,4,4]],[[0,2,12]],[[0,0,4],[4,1,4],[8,2,8]],[[0,0,12]]]]},
+  sky:{songs:[['3344335533442244','flute',2],['3300334411553344','piano',0],['5544333311223344','flute',1]],theme:[
+    [[[0,4,6],[6,7,10]],[[0,8,4],[4,7,4],[8,4,8]],[[0,2,4],[4,4,4],[8,7,4],[12,8,4]],[[0,4,14]]],[[[0,7,12],[12,6,2],[14,4,2]],[[0,4,6],[6,2,10]],[[0,1,2],[2,2,2],[4,4,8],[12,7,4]],[[0,8,12]]]]}};
+const PICKING=[[0,4,7,4,9,7,4,7],[0,7,4,9,7,11,9,4],[0,4,9,4,7,4,11,7]];
+// what the runner is doing, 0 to 1. rivals: how many others are close
+const feel={move:0,energy:0,wall:0,rivals:0,final:0};
+const SCORE={on:{},at:0,n:0,bar:0,chord:0,songs:0,last:9,ready:false,region:'',song:null,rest:false};
+const regionNow=()=>level==='sky'?'sky':rain?'rain':'city';
+function newSong(end){                                // end: after crossing the line, home to D and rest there
+  const S=SCORE,R=REGIONS[S.region=regionNow()];S.bar=0;S.rest=!!end||S.songs%3===2;S.songs=end?0:S.songs+1;
+  const pick=oneOf(R.songs.filter(s=>s!==S.song));S.song=pick;S.chords=end?'0033004400335544':S.rest?pick[0].slice(0,8):pick[0];S.half=R.half;
+  S.form=[0,1,0,1].map(i=>chance(S.rest?.7:.2)?[[],[],[],[]]:R.theme[i].map((bar,k)=>bar.filter(()=>chance(k?.85:1))));            // now and then a phrase stays silent, or loses a note
+}
+function sixteenth(at){                               // write the next sixteenth of the piece
+  const S=SCORE,F=feel,st=S.n++%16,on=S.on;
+  if(!st){if(!S.song||S.bar>=S.chords.length||S.region!==regionNow())newSong();S.old=S.chord;S.chord=+S.chords[S.bar++]}
+  const c=S.chord,m=F.move,e=F.energy,fin=F.final,calm_=max(S.rest?.45:1,fin),close=min(2,F.rivals),bar=S.bar-1;
+  const want={pad:1-.3*e+.3*fin,keys:1-.35*e,guitar:m,lead:.35+.65*m,bass:m*(.6+.25*e+.2*fin+.15*(close>1))*calm_,drums:m*(.45+.4*e+.25*fin)*calm_,drive:max(e,fin,close>1?.4:0)*calm_,wall:F.wall,rival:close*.5*max(m,.4),final:fin};
+  for(const k in want){const l=on[k],d=want[k]-l.now;l.now+=d*(k==='wall'||k==='final'?.3:d>0?.14:.045);l.g.gain.setTargetAtTime(l.now*l.loud,at,.07)}
+  const has=k=>on[k].now>.04,put=(k,name,note_,vol,o)=>note(on[k].g,name,note_,at+Math.random()*.007,vol*(.85+Math.random()*.3),o),L=BEAT*.95,low=deg(c,38)>45?deg(c,26):deg(c,38);
+  if(!st&&(S.chord!==S.old||bar%2===0)){              // soft synthesizers hold the harmony until it changes
+    let bars=1;while(bars<2&&S.chords[bar+bars]===S.chords[bar])bars++;S.pads=[0,2,4,8].map((d,i)=>put('pad','pad',deg((c+d)%7+(i===3?7:0),50),i===3?.4:.6,{len:bars*16*BEAT-.2,rise:.7,fade:.5,pan:[-.4,.4,-.15,.2][i]}));
+    if(chance(.12))put('keys','glock',deg(c+4,74),.16,{pan:.3})}
+  if(m<.4){if([0,3,6,8,11,14].includes(st)&&chance(st?.27:.75))put('keys','piano',deg(c+oneOf(st?[2,4,7,8,9]:[0,2,4]),62),st?.42:.55,{pan:.1})}     // standing still: single notes with room around them
+  else{if(st===0)for(const d of [0,2,4])put('keys','piano',deg((c+d)%7,62),.42);if(st===(S.half?8:6))for(const d of [2,4])put('keys','piano',deg((c+d)%7,62),.32);if(st===11&&chance(.4))put('keys','piano',deg(c%7+7,62),.25)}
+  if(has('guitar')&&(st%2===0||e>.6&&chance(.25))){const d=PICKING[S.song[2]][st>>1];if(st%4===0||!S.rest||chance(.6))put('guitar','guitar',deg((c%7)+d,50),st%8?.5:.72,{pan:-.25})}
+  if(!st){const l=S.form[bar>>2]?.[bar%4]||[],near=l.length?Math.round((S.last-c-l[0][1])/7)*7:0;S.tune=l.map(([s,d,len])=>[s,c+d+near,len]);const top=max(...S.tune.map(q=>q[1])),bot=min(...S.tune.map(q=>q[1])),fix=top>14?-7:bot<2?7:0;for(const q of S.tune)q[1]+=fix}
+  for(const [s,d,len] of S.tune)if(s===st){S.last=d;const w=S.song[1];if(m>.4||bar%4<2)put('lead',w,deg(d,w==='guitar'?50:62),w==='flute'?.5:w==='guitar'?1:.9,w==='flute'?{len:len*L,pan:.2}:{pan:.2})}
+  if(has('bass')&&(st===0||st===10||st===6&&!S.half&&chance(.5)||(e>.5||close>1||fin>.4)&&st%2===0))put('bass','bass',st===10&&chance(.5)?low+7:low,st?.6:.9,{len:st%4?L*2:L*3,fade:.06});
+  if(has('drums')){
+    if(st===0||!S.half&&st===8||fin>.4&&st%4===0||e>.6&&st===10&&chance(.4))put('drums','kick',60,.85);
+    if((e>.25||fin>.3)&&(S.half?st===8:st===4||st===12))put('drums','brush',60,.8,{pan:.08});
+    if(st%2===0?chance(.92):e>.55&&chance(.6))put('drums','shaker',st%4===2?62:60,st%4===2?.75:.45,{pan:.3})}
+  if(has('drive')&&(st%2===0||e>.7||fin>.5))put('drive','synth',deg(c%7+[0,4,7,2,9,4,7,11][(st+bar*3)%8],62),st%4?.45:.7,{pan:st%4<2?-.35:.35});
+  if(has('wall')&&st%2===0)put('wall','marimba',deg(c%7+[0,2,4,7,9,7,4,2][st>>1],62),.6,{pan:-.1});
+  if(has('rival')){if([3,6,11,14].includes(st))put('rival','block',st%8===3?57:60,.45,{pan:st<8?-.5:.5});if(close>1&&[0,3,8,10,13].includes(st))put('rival','tom',st===13?64:60,.6,{pan:-.2})}
+  if(has('final')&&st%2===0){put('final','piano',deg(c%7+(st%4?4:0),74),.5);if(st%8===0)put('final','piano',deg(c,50),.6)}
+}
+function compose(until){while(SCORE.at<until){sixteenth(SCORE.at);SCORE.at+=BEAT}}
+setInterval(()=>{                                     // a little ahead of what is heard, so a slow frame never leaves a gap
+  if(!SCORE.ready||ac.state!=='running'||document.hidden||muted||!set.music||!set.all)return;
+  const t=ac.currentTime;if(SCORE.at<t+.02)SCORE.at=t+.06;compose(t+.3)},60);
+const CUES={                                          // accents: on the next sixteenth, in the chord being played
+  dash:(t,c)=>{[4,7].forEach((d,i)=>note(SCORE.on.accent.g,'guitar',deg(c+d,62),t+i*BEAT/2,.55,{pan:.2}));note(SCORE.on.accent.g,'shaker',55,t,.5)},
+  bottle:(t,c)=>[0,2,4,7,9].forEach((d,i)=>note(SCORE.on.accent.g,'glock',deg(c%7+d,74),t+i*BEAT/2,.5-i*.05,{pan:i*.2-.4})),
+  clash:(t,c)=>{note(SCORE.on.accent.g,'tom',55,t,.8);for(const d of [0,1])note(SCORE.on.accent.g,'marimba',deg(c%7+d,62),t,.4)},
+  win:t=>{for(const g of SCORE.pads||[]){g.gain.cancelScheduledValues(t);g.gain.setTargetAtTime(0,t,.1)}newSong(true);SCORE.n=0;SCORE.at=t;feel.move=feel.energy=feel.wall=feel.final=0;
+    [0,2,4,7,9,11,14].forEach((d,i)=>{note(SCORE.on.accent.g,'piano',deg(d,62),t+i*BEAT/2,.8);if(i>2)note(SCORE.on.accent.g,'glock',deg(d,74),t+i*BEAT/2,.22)});for(const d of [0,4,7])note(SCORE.on.accent.g,'flute',deg(d,62),t+4*BEAT,.4,{len:1.6,fade:.3});note(SCORE.on.accent.g,'bass',38,t+4*BEAT,.9)}};
+const cued={};
+function cue(name){
+  if(!SCORE.ready||ac.state!=='running')return;const now=ac.currentTime;if(now-(cued[name]??-9)<.6)return;cued[name]=now;
+  let t=SCORE.at;while(t-BEAT>now+.005)t-=BEAT;CUES[name](max(t,now+.005),SCORE.chord);
+}
+
+/* ---------- What the world and the clothes sound like. Quiet, and never on a fixed beat ---------- */
+const WOOD=['span','crate','scaffold','deck','counter'],METAL=['car','van','bus','high','platform','shelter','sign'],SOFT=['canopy','tunnel','laundry'];
+function underfoot(){                                 // what is underfoot
+  if(p.ride?.r)return 'cloud';const k=p.ride?.kind||[...boxes,...shelves].reduce((a,b)=>p.x>b.x0-HW&&p.x<b.x1+HW&&p.z>b.z0-HW&&p.z<b.z1+HW&&abs(b.y1-p.y)<.12&&(!a||b.y1>a.y1)?b:a,null);
+  const kind=k?.kind||k;return kind==='isle'||kind==='raft'?'grass':WOOD.includes(kind)?'wood':METAL.includes(kind)?'metal':SOFT.includes(kind)?'cloth':k?.cloud||k?.shelf?'cloud':'stone';
+}
+// a step: hiss from, to, length, loudness; thud pitch, loudness
+const STEPS={stone:[1300,420,.05,.22,120,.2],wood:[700,260,.05,.16,205,.34],grass:[3300,1500,.085,.17,90,.1],metal:[2100,900,.04,.13,330,.13],cloth:[600,240,.08,.24,80,.14],cloud:[1700,700,.12,.12,260,.06]};
+const chirp=()=>{const f=2300+Math.random()*1300,n=2+Math.random()*4|0,up=chance(.5)?1.25:.8;outTo=buses.world;for(let i=0;i<n;i++)tone('sine',f*(1+Math.random()*.1),f*up,.07+Math.random()*.06,.035,i*(.11+Math.random()*.03))};
+const creak=(k=1)=>{if(ac?.state!=='running')return;outTo=buses.world;const f=95+Math.random()*50;for(let i=0;i<5;i++)tone('triangle',f*(4+i*.25),f*(3.6+i*.3),.035,.05*k,i*(.028+Math.random()*.02))};
+const chimes=()=>{const at=ac.currentTime+.02,l=[0,1,2,4,5,7,8,9].sort(()=>Math.random()-.5);let t=0;for(let i=0,n=3+Math.random()*4|0;i<n;i++){note(buses.world,'glock',deg(l[i],74),at+t,.07+Math.random()*.05,{pan:Math.random()*1.4-.7});t+=.12+Math.random()*.38}};
+const due={chimes:3,birds:4,creak:3,gear:0,flap:0,ghost:3,look:0}, hem=[0,0,0];let loudest=0,aloft=0,touched=-9;
+function ambience(dt,sp,going){                       // every frame: what the music should know, and the small sounds that are due
+  if(!SCORE.ready||ac.state!=='running'||!dt)return;
+  const t=ac.currentTime,sky=level==='sky',every=(k,a,b)=>{if((due[k]-=dt)>0)return false;due[k]=a+Math.random()*(b-a);return true};
+  const seen=net&&on_.watch?whereIs(on_.watch):null,q=seen||p,v=seen?hypot(q.vx,q.vz):sp,air=seen?false:!p.ground;
+  feel.move=going&&(v>3||air)?1:0;feel.energy=going?clamp((v-13)/11,0,1):0;feel.wall=going&&!seen&&p.wallrun?1:0;feel.final=going?smooth(FINISH-190,FINISH-50,-q.z):0;
+  const away=a=>hypot(a.x-q.x,(a.y||0)-q.y,a.z-q.z);
+  if(every('look',.2,.2)){const l=net?[...on_.at||[]].filter(([id])=>id!==(on_.watch||on_.race?.id)).map(a=>a[1]):ghosts.filter(g=>!g.gone);feel.rivals=going?l.filter(a=>away(a)<18).length:0;
+    const spirits=net?[...net.rel,...on_.phantoms.map(h=>phantomAt(h,net.T))].filter(Boolean):l;loudest=going?max(0,...spirits.map(a=>1-away(a)/28)):0;
+    const m=movers.filter(m=>!m.path&&m.kind!=='gate').reduce((a,m)=>max(a,1-hypot(m.cx-q.x,m.cz-q.z)/24),0);due.near=m}
+  grass.setTargetAtTime(sky?.05+.05*sin(t*.31)*sin(t*.17):0,t,.5);falls_.setTargetAtTime(sky?.09+.03*sin(t*.13):0,t,1);
+  if(sky&&every('chimes',6,16))chimes();if(!rain&&every('birds',7,20))chirp();
+  if(going&&p.ground&&every('creak',2,6)&&underfoot()==='wood')creak(p.ride?1.3:.8);
+  if(due.near>0&&every('gear',.42,.5)){outTo=buses.world;tone('triangle',410,300,.03,.05*due.near);if(chance(.3))tone('sine',150,120,.2,.05*due.near,.05)}      // the works that move platforms and rafts
+  if(loudest>0&&every('ghost',2.5,6))note(buses.powers,'rev',deg(SCORE.chord+oneOf([0,2,4]),62),t+.02,.16*loudest,{pan:Math.random()-.5});                      // a ghost close by: notes played backwards
+  const f=!(net&&on_.watch)&&me.flows[0];if(f){const i=f.N*3-3,d=hypot(f.p[i]-hem[0],f.p[i+1]-hem[1],f.p[i+2]-hem[2])/dt;hem[0]=f.p[i];hem[1]=f.p[i+1];hem[2]=f.p[i+2];if(going&&d>1.2&&every('flap',.16,.5)){outTo=buses.air;hiss(420+Math.random()*250,900,.11,min(.3,.05+d*.03))}}   // the end of the scarf really moved
+  aloft=going&&!seen&&!p.ground&&p.vy<-15?aloft+dt:0;const k=aloft>.12?clamp((-p.vy-15)/14,0,1):0;whistle.setTargetAtTime(k*.05,t,.08);if(k)whistleF.setTargetAtTime(1750-k*650,t,.1);
 }
 
 /* ---------- Input ---------- */
@@ -2679,7 +2821,7 @@ function finish(){if(net)return;
 const PARTY=3.2;let party=null, aside=1;
 function celebrate(time,note,after){
   party={t:0,shots:0,after,p:Object.assign(spawn(),{x:p.x,y:p.y,z:p.z,vx:p.vx,vy:p.vy,vz:p.vz,yaw:p.yaw,ground:p.ground})};p=party.p;aside=0;
-  $('finaleTime').textContent=time;$('finaleNote').textContent=note;$('finale').hidden=false;sound('finish');
+  $('finaleTime').textContent=time;$('finaleNote').textContent=note;$('finale').hidden=false;sound('finish');cue('win');
 }
 function noParty(){party=null;$('finale').hidden=true}
 function partyStep(dt){
@@ -2719,7 +2861,7 @@ async function play(restart,go=start){
   let skipped=false,skip;const out=new Promise(done=>skip=()=>{skipped=true;done()}),late=setTimeout(()=>{$('skip').hidden=false;$('skip').focus()},5000);$('skip').onclick=skip;
   const say=(name,k)=>{$('loadStep').textContent=name;$('loadBar').value=k},nextFrame=()=>new Promise(f=>setTimeout(f,30));     // a timer, not a frame: it also runs in a hidden tab
   const from=d=>{const C=chunks.findLast(C=>d>=C.d0)||chunks[0],keep=p;p={...p,z:-d,oz:-d};cam.position.set(0,(C.from||0)+3,-d);cam.rotation.set(-.05,0,0,'YXZ');render(performance.now());p=keep};
-  const jobs=[['Starting physics',()=>joltDone],['Loading lettering',()=>document.fonts?.ready],['Preparing materials',()=>{gl.setRenderTarget(sceneRT);return gl.compileAsync(scene,cam)}],
+  const jobs=[['Tuning the instruments',()=>{audio();return ac&&Promise.all([baking,awake()])}],['Starting physics',()=>joltDone],['Loading lettering',()=>document.fonts?.ready],['Preparing materials',()=>{gl.setRenderTarget(sceneRT);return gl.compileAsync(scene,cam)}],
     ...chunks.map(C=>['Building '+(kindOf(C.type)?.name||'the streets').toLowerCase(),()=>from(C.d0+4)]),['Polishing reflections',()=>{stale=true;from(4)}]];
   for(let i=0;i<jobs.length&&!skipped;i++){say(jobs[i][0],i/jobs.length);await nextFrame();
     if(!skipped)try{await Promise.race([jobs[i][1](),out])}catch(e){console.warn('Loading step failed:',jobs[i][0],e)}}   // whatever failed or was skipped loads when it is first seen
@@ -3029,7 +3171,7 @@ function draw(dt,now=performance.now()){
   const scraping=racing&&sp>4&&(p.slide&&p.ground||p.wallrun);
   if(scraping&&(scuff-=mv)<0){scuff=.05;p.wallrun?decal(marks,14,x-p.wall.nx*(HW-.02),y+.35,z-p.wall.nz*(HW-.02),[p.wall.nz,0,-p.wall.nx],[p.wall.nx,0,p.wall.nz],.5,.8,DARK):decal(marks,14,x,groundAt(x,z,y+.3)+.02,z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.7,1.1,DARK)}
   if(scraping&&!(p.wallrun&&trailing('wall',x-p.wall.nx*.4,y+.2,z-p.wall.nz*.4,p.vx*.3,p.vz*.3,mv)))puff(x-(p.wallrun?p.wall.nx*.4:0),y+(p.wallrun?.2:0),z,p.wslide?5:2,rain&&!p.wallrun?ICE:SPARK,1.5,3,.35,p.vx*.3,p.vz*.3);
-  if(ac){const gust=racing?clamp((hypot(sp,p.vy)-7)/25,0,1):0,at=ac.currentTime;wind.setTargetAtTime(gust**1.5*.9,at,.12);windF.setTargetAtTime(260+gust*1100,at,.12);scrape.setTargetAtTime(scraping?p.wslide?.34:.22:0,at,.03)}
+  if(ac){const gust=racing?clamp((hypot(sp,p.vy)-7)/25,0,1):0,at=ac.currentTime;wind.setTargetAtTime(gust**1.5*.9,at,.12);windF.setTargetAtTime(260+gust*1100,at,.12);scrape.setTargetAtTime(scraping?p.wslide?.34:.22:0,at,.03);ambience(dt,sp,racing)}
   moveParticles(mv);at0=[x,y,z];
   sun.target.position.set(x,y,z-12);sun.position.set(x+38,y+92,z-104);
   if(net)drawOnline(mv);else{
@@ -3079,7 +3221,7 @@ const HEAR={
     if(!net)return;(on_.bottles.has(m.by)?on_.spares:on_.bottles).set(m.by,m);const a=whereIs(m.of);if(a)on_.effects.push({is:'catch',at:performance.now(),x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.pose,of:m.of,by:m.by});
     if(m.by===on_.race.id){fx('bottle');toast(`${KINDS[m.kind][0]} ghost caught: ${m.name}`)}else if(m.of===on_.race.id)toast(`${nameOf(m.by)} bottled your ghost`)},
   empty(m){if(m.by===on_.race?.id&&on_.bottles.has(m.by))toast('The bottled ghost faded');uncork(m.by)},
-  bump(m){if(!net)return;const a=whereIs(m.a),b=whereIs(m.b);if(a&&b)puff((a.x+b.x)/2,max(a.y,b.y)+.9,(a.z+b.z)/2,22,SPARK,5,2.5,.4);if([m.a,m.b].includes(on_.race.id)){sound('bump',.7);shake=max(shake,.35)}},
+  bump(m){if(!net)return;const a=whereIs(m.a),b=whereIs(m.b);if(a&&b)puff((a.x+b.x)/2,max(a.y,b.y)+.9,(a.z+b.z)/2,22,SPARK,5,2.5,.4);if([m.a,m.b].includes(on_.race.id)){sound('bump',.4);cue('clash');shake=max(shake,.35)}},
   back(m){const h=on_.phantoms.find(h=>h.id===m.id);if(h)h.back=m.back},
   out(m){on_.names.delete(m.id);dropActor(m.id)},
   emote(m){if(m.id!==on_.race?.id&&Object.hasOwn(EMOTES,m.e))on_.emotes.set(m.id,{e:EMOTES[m.e],t:performance.now()})},
@@ -3247,7 +3389,7 @@ $('onTabs').append(...Object.keys(PAGES).map(k=>act_(k,()=>{on_.tab=k;on_.asked=
 $('toOnline').onclick=()=>{on_.tab='Play';show('online');drawPage()};$('onlineBack').onclick=()=>net?backToRace():show('main');
 if(ONLINE){$('toOnline').hidden=false;connect()}
 requestAnimationFrame(frame);
-window.game={packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={get ac(){return ac},SOUND,sound,CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">/*JOLT*/
