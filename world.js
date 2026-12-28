@@ -16,7 +16,7 @@ class World extends Room{
   get full(){return this.seats.length>=this.size}
   add(pl,at){                                         // at: where to stand, if that is still a good place; otherwise the first shrine
     const old=this.seat(pl);if(old){old.pl=pl;old.here=false;pl.world=this;return old}if(this.full)return null;
-    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won},get pid(){return this.pl.id}};
+    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),at:this.T,last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won},get pid(){return this.pl.id}};
     if(at&&this.S.stands(at))this.put(s,at);else{const p=s.r.p,a=Math.random()*6.283,q={x:p.x+Math.cos(a)*3,y:p.y,z:p.z+Math.sin(a)*3,yaw:0};if(this.S.stands(q))this.put(s,q)}
     s.safe=this.whereOf(s);this.seats.push(s);pl.world=this;return s}
   put(s,q){const p=s.r.p;Object.assign(p,{x:q.x,y:q.y,z:q.z,ox:q.x,oy:q.y,oz:q.z,vx:0,vy:0,vz:0,yaw:q.yaw||0,ground:true});if(this.S.goodCp(q.cp))s.r.cp=q.cp}
@@ -24,7 +24,7 @@ class World extends Room{
   placeOf(s){return this.host&&this.host.pid!==s.pl.id?null:s.safe}      // a visit is not where you live
   who(s){return {id:s.id,pid:s.pl.id,name:s.pl.name,wear:s.pl.wear}}
   sync(pl,s){                                         // the browser has built the island: everything it needs to join in, whenever that is
-    if(!s)return;const first=!s.here;Object.assign(s,{here:true,lost:0,heard:this.T,moved:false,mine:''});s.seen.clear();s.q.clear();
+    if(!s)return;const first=!s.here;Object.assign(s,{here:true,lost:0,heard:this.T,at:this.T,moved:false,mine:''});s.seen.clear();s.q.clear();
     pl.send({k:'home',mode:'world',region:this.region,seed:1,start:this.start,t:this.T,me:this.S.wire(s.r),id:s.id,players:this.seats.filter(q=>q.here).map(q=>this.who(q)),phantoms:[],rel:[],hits:[],cars:[],gates:[],done:[],bottles:[],host:this.host,pieces:this.S.net.pieces.map(o=>[o,this.S.net.built.find(b=>b.built===o.id)?.from||0]),names:this.names(),life:this.life.state(s)});
     if(first)for(const q of this.seats)if(q!==s)q.pl.send({k:'who',who:this.who(s)})}
   names(){return Object.fromEntries([...new Set(this.S.net.pieces.map(o=>o.by))].map(id=>[id,this.hub.D.player(id)?.name||'Somebody']))}
@@ -43,8 +43,8 @@ class World extends Room{
     for(const s of [...this.seats]){
       if(s.lost){if(Date.now()-s.lost>HOLD){this.leave(s.pl);if(!this.live)return;continue}}
       if(!s.here)continue;
-      let i=s.q.get(T);if(i){s.q.delete(T);s.last=i}else i=s.lost||T-s.heard>IDLE?[s.last[0]&15<<ARMAT,s.last[1],0]:[s.last[0]&this.held,s.last[1],s.last[2]];       // silence lets go of the keys: nobody runs off an island on a dead line
-      if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}const arm=i[0]>>ARMAT;if(arm&&!this.holds(s,arm))i=[i[0]&(1<<ARMAT)-1,i[1],i[2]];S.runStep(s.r,i);this.life.one(s);
+      this.turn(s,i=>{const arm=i[0]>>ARMAT;if(arm&&!this.holds(s,arm))i=[i[0]&(1<<ARMAT)-1,i[1],i[2]];S.runStep(s.r,i);this.life.one(s)},
+        ()=>s.lost||T-s.heard>IDLE?[s.last[0]&15<<ARMAT,s.last[1],0]:[s.last[0]&this.held,s.last[1],s.last[2]]);       // silence lets go of the keys: nobody runs off an island on a dead line
       { const q=s.r.p,h=q.arm+16*q.mv+(q.hold>8?256:0)+(s.formed?512:0);if(h!==s.hand||q.mv&&q.mvT<s.handN){s.hand=h;s.handT=T}s.handN=q.mvT;if(s.formed&&!ARMS[q.arm]?.startsWith('wand')&&T-s.handT>FORMED)s.formed=false }
       const p=s.r.p;if(s.act&&(!p.ground||p.punch||p.mv||hypot(p.vx,p.vz)>1.5))s.act='';
       if(T%12===0){if(p.ground&&S.stands(p))s.safe=this.whereOf(s)}}
@@ -72,7 +72,7 @@ class World extends Room{
         const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
       for(const id of s.seen.keys())if(!here.has(id))gone.push(id);      // far off, or gone for good like the guests of an event that is over
       const now=[p.x,p.y,p.z,p.vx,p.vy,p.vz,p.dash,p.down,p.arm,p.mv,s.r.cp].join(),mine=now!==s.mine||T%120===0||s.moved;if(!mine&&!ps.length&&!gone.length&&T%24)continue;
-      const head=`{"k":"w","t":${T}`+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"me":${JSON.stringify(S.wire(s.r))}`:'');
+      const head=`{"k":"w","t":${T}`+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"mt":${s.at},"me":${JSON.stringify(S.wire(s.r))}`:'');
       if(!s.pl.send(s.pl.bin&&ps.length&&S.packSnap(head+'}',ps)||head+(ps.length?`,"ps":${JSON.stringify(ps)}`:'')+'}',true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}}
 }
 module.exports={World};

@@ -22,7 +22,7 @@ function talk(){
   const b={id:2};let h;for(let i=0;i<5;i++)h=C.take(b,'shit '+i,t+=5e3);assert(h.hush,'so does swearing');assert.deepEqual(C.said(1,2),['three','back'])}
 
 function feats(){                                     // done in a race the server runs, by the same rules as at home
-  const got=[],hub={rooms:new Set(),pb:()=>null,caps:()=>0,earn:(pl,k,id)=>got.push(k+':'+id),saveRun:()=>({}),settle(){}},pl={id:1,name:'P',wear:{},on:true,won:none,send(){}},R=new Room(hub,{mode:'ghost',course:0,solo:true});R.add(pl);R.load();R.ready(pl);R.T=0;const p=R.seats[0].r.p,go=n=>{for(let i=0;i<n;i++){R.T++;R.tick()}},put=(x,y,z)=>Object.assign(p,{x,y,z,ox:x,oy:y,oz:z,vx:0,vy:0,vz:0,ground:false});
+  const got=[],hub={rooms:new Set(),pb:()=>null,caps:()=>0,earn:(pl,k,id)=>got.push(k+':'+id),saveRun:()=>({}),settle(){}},pl={id:1,name:'P',wear:{},on:true,won:none,send(){}},R=new Room(hub,{mode:'ghost',course:0,solo:true});R.add(pl);R.load();R.ready(pl);R.T=0;const p=R.seats[0].r.p,go=n=>{for(let i=0;i<n;i++){R.T++;R.seats[0].q.set(R.T,[0,0,0]);R.tick()}},put=(x,y,z)=>Object.assign(p,{x,y,z,ox:x,oy:y,oz:z,vx:0,vy:0,vz:0,ground:false});
   go(12);assert.deepEqual(got,[]);const [x,y,z]=COURSES[0].stars[3];put(x,y-1,z);go(1);assert(got.includes('stars:0:3'),got.join());pl.won={...none,sky:{0:8}};got.length=0;put(x,y-1,z);go(1);assert(!got.some(k=>k.startsWith('stars')),'found already');
   put(0,.02,31);go(2);assert(got.includes('areas:back'));const d=COURSES[0].geo.boxes.find(b=>b.kind==='high');put((d.x0+d.x1)/2,d.y1+.05,(d.z0+d.z1)/2);go(40);assert(got.includes('chal:deck')&&got.includes('areas:deck'))}
 

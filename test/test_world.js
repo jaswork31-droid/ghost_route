@@ -26,7 +26,7 @@ function bytes(){                                    // a snapshot comes out of 
   const b=packSnap(JSON.stringify(head),rows);assert.equal(b[0],1);assert.deepEqual(JSON.parse(JSON.stringify(openSnap(b))),{...head,ps:rows});assert(b.length<JSON.stringify({...head,ps:rows}).length*.65,'smaller');
   for(const r of [[1,.5,0,0,0,0,'',0,0,0,6],['boss',0,0,0,0,0,1,0,6],[1,0,0,0,0,0,'é',0,0,0,6],[1,null,0,0,0,0,'',0,0,0,6]])assert.equal(packSnap('{}',[r]),null)}
 function cheats(){                                   // a browser that lies. It may say which keys are down, once for each tick of the server's clock, and nothing else
-  const W=world(2),[a,b]=W.seats,[A,B]=W.P,on=k=>{for(let i=0;i<k;i++){W.T++;W.tick()}},far=s=>Math.hypot(s.r.p.x-s.x0,s.r.p.z-s.z0);W.at(0,0,0,14);W.at(1,3,0,14);W.T=600;for(const s of [a,b])Object.assign(s,{x0:s.r.p.x,z0:s.r.p.z});
+  const W=world(2),[a,b]=W.seats,[A,B]=W.P,on=k=>{for(let i=0;i<k;i++){W.T++;W.tick()}},far=s=>Math.hypot(s.r.p.x-s.x0,s.r.p.z-s.z0);W.at(0,0,0,14);W.at(1,3,0,14);W.T=600;for(const s of [a,b])Object.assign(s,{at:W.T,x0:s.r.p.x,z0:s.r.p.z});
   for(let k=0;k<20;k++){const t=W.T+1,i=[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0];W.input(A,{t,i});for(let j=0;j<40;j++){W.input(B,{t,i});W.input(B,{t:t-300,i});W.input(B,{t:t-6,i});W.input(B,{t:t+1e6,i})}
     for(const bad of [{t:NaN,i},{t,i:[1,0]},{t,i:[1,.5,0]},{t,i:['1',0,0]},{t,i:Array(363).fill(1)},{t,i:null},{t:'5',i}])W.input(B,bad);W.input(B,{t,i,x:500,p:{x:500},vx:99,me:[1]});on(6)}
   near(far(b),far(a),.6,'sent forty times over, replayed, dated ahead: no faster');assert(far(a)>5);assert(b.q.size<=130,'and no pile of them in memory');
@@ -61,7 +61,7 @@ function rules(){
   // silence lets go of the keys
   const L=world(1);L.at(0,0,0,30);L.go(30,()=>[1,0,0]);const z=L.seats[0].r.p.z;for(let i=0;i<360;i++){L.T++;L.tick()}assert(L.seats[0].r.p.z>-20&&L.seats[0].r.p.z<z,'nobody runs on for ever');
   // a stalled server: the clock moves and everybody is told
-  const T=world(1);T.start=performance.now()-5000;T.T=0;T.run(performance.now());T.run(performance.now()+60);assert(T.P[0].got.some(m=>m.start===T.start),'the new clock is sent');
+  const T=world(1);T.start=performance.now()-5000;T.T=0;T.run(performance.now());T.run(performance.now()+50);assert(T.P[0].got.some(m=>m.start===T.start),'the new clock is sent');
 }
 async function live(){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gr-'));let srv=await serve({port:0,data:dir,WORLD_SIZE:3,MAX_WORLDS:3,NEW_PER_HOUR:1000});const url=()=>`ws://localhost:${srv.port}/ws`,made=[],make=o=>{const b=bot(url(),o);made.push(b);return b};

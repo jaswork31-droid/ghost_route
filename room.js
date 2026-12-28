@@ -1,6 +1,6 @@
 // One race. The server's word is final: it runs everybody's physics from their key presses, decides every clash, ghost and finish.
 const {openSim,COURSES}=require('./sim'),{STAGES}=require('./progress');
-const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=130, SNAP=6, GOAL=3, BUMP=5, SPARE=10, {hypot}=Math;
+const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=480, WAIT=60, SNAP=6, GOAL=3, BUMP=5, SPARE=10, {hypot}=Math;
 const STYLE={jump:1,slidejump:3,walljump:3,dash:2,dive:2,bounce:5};
 const cm=v=>Math.round(v*100);
 class Room{
@@ -27,14 +27,14 @@ class Room{
     const c=COURSES[this.course];this.S=openSim(this.course,{fx:n=>this.style(n),track:on=>this.feats(on)});this.S.openWorld({seed:c.seed,mode:this.mode});this.state='race';this.T=-420;this.start=performance.now()+3500;this.nextId=1;this.first=0;this.finishers=[];
     this.S.net.auth=true;this.S.net.onHit=(n,vx,vz)=>this.all({k:'hit',h:[n.id,n.k.t,n.k.x,n.k.z,vx,vz]});
     this.phantoms=this.mode==='hunt'?this.hunted(c):this.phantomsFrom.map((h,i)=>({id:101+i,...h}));
-    this.seats.forEach((s,i)=>Object.assign(s,{r:this.S.newRunner((i-(this.seats.length-1)/2)*LANE),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:20,past:[],bottle:null,spare:null,slots:this.two&&this.earned(s)?2:1,shield:0,caps:0,frags:0,style:0,chain:0,trickAt:-999,trickIs:'',lost:s.pl.on?0:Date.now(),out:false,t:null,apart:new Set()}));
+    this.seats.forEach((s,i)=>Object.assign(s,{r:this.S.newRunner((i-(this.seats.length-1)/2)*LANE),q:new Map(),at:0,last:[0,0,0],carry:0,margin:null,lag:20,past:[],bottle:null,spare:null,slots:this.two&&this.earned(s)?2:1,shield:0,caps:0,frags:0,style:0,chain:0,trickAt:-999,trickIs:'',lost:s.pl.on?0:Date.now(),out:false,t:null,apart:new Set()}));
     for(const s of this.seats)this.sync(s.pl,s);for(const v of this.viewers)this.sync(v,null);
   }
   hunted(c){                                          // loops cut from the house runs: two in every section, the shortcut ones rare
     const o=[];c.starts.forEach((d,i)=>['high','cut'].forEach((route,j)=>{const r=c.bots[route];if(!r)return;let a=0;while(-r[a*5+2]<d+14+j*22&&a<r.length/5-80)a++;o.push({id:101+o.length,name:j?'Rare ghost':'Wild ghost',rare:!!j,loop:true,off:i*37,back:0,r:r.slice(a*5,(a+70)*5)})}));
     return o}
   sync(pl,s){                                         // everything needed to join in, at the start or halfway
-    const n=this.S.net,on=this.T>0;
+    const n=this.S.net,on=this.T>0;if(s)s.at=Math.max(0,this.T);
     pl.send({k:'race',mode:this.mode,course:this.course,seed:n.seed,start:this.start,t:Math.max(0,this.T),me:s&&this.S.wire(s.r),id:s?s.id:0,goal:GOAL,code:this.code,
       players:this.seats.filter(q=>!q.out).map(q=>({id:q.id,pid:q.pl.id,name:q.pl.name,wear:q.pl.wear,pb:this.hub.pb(q.pl.id,this.course)})),phantoms:this.phantoms,
       rel:n.rel.map(g=>this.ghostOf(g)),hits:this.S.crowd.filter(q=>q.k&&this.T-q.k.t<900).map(q=>[q.id,q.k.t,q.k.x,q.k.z,0,0]),cars:on?this.S.carState():null,gates:this.S.gateState(),done:this.finishers.map(q=>[q.id,q.t]),bottles:s?[s.bottle,s.spare].filter(Boolean).map(b=>({kind:b.kind,name:b.name,until:b.until})):[]});
@@ -43,16 +43,23 @@ class Room{
   input(pl,m){
     const s=this.seat(pl),T=this.T;if(!this.live||!s||s.out||!Number.isInteger(m.t)||!Array.isArray(m.i)||m.i.length%3||m.i.length>360||!m.i.every(Number.isInteger))return;
     const n=m.i.length/3,end=m.t+n-1;for(let j=0;j<n;j++){const t=m.t+j,i=[m.i[j*3]&this.mask,m.i[j*3+1]&65535,Math.max(-15e3,Math.min(15e3,m.i[j*3+2]))];
-      if(t>T){if(t<=T+BACKLOG)s.q.set(t,i)}else if(t>T-60)s.carry|=i[0]&~this.held}       // too late for its own tick: a press still counts, one tick later
+      if(t>s.at){if(t<=T+BACKLOG)s.q.set(t,i)}else if(t>T-2*WAIT)s.carry|=i[0]&~this.held}       // too late for its own tick: a press still counts, one tick later
     s.margin=Math.min(s.margin??999,m.t-T);if(Number.isInteger(m.v))s.lag=Math.max(0,Math.min(LAGMAX,end-m.v))}      // how far behind their own runner this player sees the others
+  /* A runner only moves on keys their player really pressed. If those are late, the runner waits for them, up to WAIT ticks, and then catches up tick by tick in the world as it was.
+     Guessing instead means taking it back later, and the player sees that as being flung about. f runs one tick; idle says what to press once waiting is over */
+  turn(s,f,idle){
+    const {S,T}=this;let back=false;while(s.at<T&&this.live){const t=s.at+1;let i=s.q.get(t);if(i){s.q.delete(t);s.last=i}else if(!s.lost&&T-t<WAIT)break;else i=idle();
+      if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}if(t<T){S.worldAt(t);back=true}s.at=t;f(i,t)}
+    if(back)S.worldAt(T)}
   run(now){
     if(this.state==='load')return this.checkReady();if(!this.live)return;
+    const stood=now-this.ran>60;this.ran=now;if(stood)return;      // the whole server stood still: read what arrived meanwhile before going on
     const to=Math.floor((now-this.start)*.12);for(let n=0;this.T<to&&this.live;n++){if(n>BACKLOG){this.start+=(to-this.T)/.12;for(const s of this.seats)s.moved=true;for(const v of this.viewers)v.moved=true;break}this.T++;if(this.T>0)this.tick()}}   // a stalled server slows the race down rather than skipping it, and tells everybody the new clock: without that they stay ahead of it for good, and nothing they press counts
   tick(){
     const {S,T}=this;S.worldStep();
     for(const s of this.seats){if(s.out)continue;if(s.lost&&Date.now()-s.lost>2e4){this.leave(s.pl);if(!this.live)return;continue}
-      const q=s.r;if(!q.finished){let i=s.q.get(T);if(i){s.q.delete(T);s.last=i}else i=[s.last[0]&S.HELD,s.last[1],s.last[2]];if(s.lost)i=[0,s.last[1],0];if(s.carry){i=[i[0]|s.carry,i[1],i[2]];s.carry=0}
-        this.cur=s;S.runStep(q,i);this.cur=null;if(s.bottle&&T>s.bottle.until){s.bottle=s.spare;s.spare=null;this.all({k:'empty',by:s.id})}if(i[0]&S.KEYBITS.ghostP&&s.bottle&&q.p.down<=0)this.release(s,i[1]/65536*Math.PI*2)}
+      const q=s.r;if(q.finished)s.at=T;else this.turn(s,(i,t)=>{if(q.finished)return;
+        this.cur=s;S.runStep(q,i);this.cur=null;if(s.bottle&&T>s.bottle.until){s.bottle=s.spare;s.spare=null;this.all({k:'empty',by:s.id})}if(i[0]&S.KEYBITS.ghostP&&s.bottle&&q.p.down<=0)this.release(s,i[1]/65536*Math.PI*2);if(q.finished)s.end=t},()=>s.lost?[0,s.last[1],0]:[s.last[0]&S.HELD,s.last[1],s.last[2]]);
       const p=q.p;s.past[T%128]=[p.x,p.y,p.z,p.vx,p.vz,p.h];
       if(q.finished&&s.t===null)this.finish(s);
       if(this.mode==='hunt'&&s.t===null&&s.frags>=GOAL&&p.ground&&Math.abs(p.y-6.6)<.05&&Math.abs(p.x)<3.4&&Math.abs(p.z-(6-S.finish))<3.4){q.finished=true;this.finish(s)}}
@@ -87,12 +94,12 @@ class Room{
     const s=this.cur,c=this.course;if(!s||!this.hub.earn)return;const G=s.G??={...STAGES[c],mark:(kind,k)=>this.hub.earn(s.pl,kind,k),star:i=>this.hub.earn(s.pl,'stars',c+':'+i)};G.got=s.pl.won?.sky[c]||0;this.S.feats(on,G)}
   style(name){const s=this.cur,v=STYLE[name];if(!s||!v)return;const T=this.T;if(name===s.trickIs&&T-s.trickAt<200)s.chain=1;else s.chain=T-s.trickAt<200?Math.min(10,s.chain+1):1;s.trickAt=T;s.trickIs=name;s.style+=v*s.chain}   // different moves in quick succession multiply
   finish(s){
-    s.t=+(this.T/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;
-    s.won=this.hub.saveRun(this,s);this.all({k:'fin',id:s.id,t:s.t,place:this.finishers.length})}                 // no snapshot here: the others have not taken this tick yet
+    s.t=+((s.end||this.T)/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;
+    s.won=this.hub.saveRun(this,s);this.all({k:'fin',id:s.id,t:s.t,place:1+this.finishers.filter(q=>q.t<s.t).length})}                 // no snapshot here: the others have not taken this tick yet
   snapshot(){
     const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1,s.last[1],s.last[2]]});
     const cars=T%120===0?`,"cars":${JSON.stringify(S.carState())},"gates":${JSON.stringify(S.gateState())}`:'',head=`{"k":"s","t":${T},"ps":${JSON.stringify(ps)}${cars}`;
-    for(const s of this.seats)if(!s.out&&!s.lost){if(s.pl.send(head+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin},"me":${JSON.stringify(S.wire(s.r))}}`,true)!==false)s.moved=false;s.margin=null}
+    for(const s of this.seats)if(!s.out&&!s.lost){if(s.pl.send(head+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin},"mt":${s.at},"me":${JSON.stringify(S.wire(s.r))}}`,true)!==false)s.moved=false;s.margin=null}
     for(const v of this.viewers)if(v.send(head+(v.moved?`,"start":${this.start}}`:'}'),true)!==false)v.moved=false}
   end(){
     const l=this.seats.filter(s=>!s.out),far=s=>this.mode==='hunt'?s.frags*1000:-s.r.p.z;l.sort((a,b)=>(a.t??1e9)-(b.t??1e9)||far(b)-far(a));

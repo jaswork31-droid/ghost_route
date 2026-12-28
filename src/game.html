@@ -931,7 +931,7 @@ function feats(on,G){
    The server runs this very file (it cuts the code between WATER and "Scene" out of the page), so the rules cannot drift apart.
    In an online race people, cars and released ghosts depend on the race clock alone. Any recent moment can be brought back with worldAt(),
    which is what replaying a corrected prediction needs. Only the runners themselves depend on what somebody pressed */
-const RING=256, SPT=20, BURST=30, HOLDS=720, FADES=96, CLIPN=70, PLAT={x0:-3,x1:3,y0:6.35,y1:6.6,kind:'high'};      // ticks kept; samples a second; a thrown bottle flies 30 ticks, its ghost is solid 6 s, then fades
+const RING=512, SPT=20, BURST=30, HOLDS=720, FADES=96, CLIPN=70, PLAT={x0:-3,x1:3,y0:6.35,y1:6.6,kind:'high'};      // ticks kept; samples a second; a thrown bottle flies 30 ticks, its ghost is solid 6 s, then fades
 const KINDS={run:['Running',{}],jump:['Jump',{up:17.5}],walljump:['Wall-jump',{up:18.5}],bounce:['Bounce',{up:19}],dash:['Dash',{push:9}],slide:['Slide',{push:5}],dive:['Dive',{push:5}],wallrun:['Wall-run',{push:4}]};
 let net=null, helped=false, springs=0;                // the online world, null in a solo run; whether this runner has used a ghost, and how many times one sprang them
 const carsOf=()=>movers.filter(m=>m.path);
@@ -1073,22 +1073,22 @@ function makeLink(send,clock=()=>performance.now()){
     if(!K.me||!m.me)return;
     if(m.m!==null)K.want=clamp(K.want+clamp((4-m.m)*.2,-.05,4),6,min(120,K.lead+10));          // inputs should reach the server a few ticks before it needs them, and no earlier
     for(const n of crowd)if(n.k?.guess&&n.k.t<m.t-6)n.k=null;                     // we thought we hit them; the server did not
-    const h=K.hist[m.t%RING];
-    if(h?.t===m.t&&!K.fresh){const s={p:{}};unwire(s,m.me);if(same(h.s,sum(s))){return}}
+    const mt=m.mt??m.t,h=K.hist[mt%RING];          // the tick our own runner has got to: it waits for keys that are late
+    if(h?.t===mt&&!K.fresh){const s={p:{}};unwire(s,m.me);if(same(h.s,sum(s))){return}}
     // the server saw it differently: take its word, then run again through everything pressed since
-    const b=K.me.p,at=[b.x,b.y,b.z];K.fixes++;quiet=true;const head=max(K.T,m.t);while(net.T<head)worldStep();unwire(K.me,m.me);if(m.t<head-RING+4||head===m.t)K.T=m.t;
-    if(K.T>m.t)for(let t=m.t+1;t<=K.T;t++){if(!worldAt(t))break;const q=K.hist[t%RING],i=q?.t===t?q.i:[0,0,0];if(!K.me.finished)runStep(K.me,i);K.hist[t%RING]={t,i,s:sum(K.me)}}
+    const b=K.me.p,at=[b.x,b.y,b.z];K.fixes++;quiet=true;const head=max(K.T,mt);while(net.T<head)worldStep();unwire(K.me,m.me);if(mt<head-RING+4||head===mt)K.T=mt;
+    if(K.T>mt)for(let t=mt+1;t<=K.T;t++){if(!worldAt(t))break;const q=K.hist[t%RING],i=q?.t===t?q.i:[0,0,0];if(!K.me.finished)runStep(K.me,i);K.hist[t%RING]={t,i,s:sum(K.me)}}
     worldAt(net.T);quiet=false;K.fresh=false;
     const a=K.me.p,d=[at[0]-a.x,at[1]-a.y,at[2]-a.z];if(hypot(...d)<4)K.err=K.err.map((v,i)=>v+d[i]);else K.err=[0,0,0]};       // small corrections are glided over, never shown as a jump
   K.frame=(read,dt=0)=>{                              // run our own runner ahead of the server by just enough. Both clocks are bent, never moved at once: a step in either shows as a jump
     K.lead+=clamp(K.want-K.lead,-6*dt,24*dt);K.behind+=clamp(clamp(K.late+8,8,140)-K.behind,-12*dt,24*dt);
     const to=K.viewer?K.view():K.server()+K.lead;let n=floor_(to);for(let i=0;i<3;i++)K.err[i]*=Math.exp(-dt*12);
-    if(n-K.T>90&&n>90){quiet=true;while(net.T<n)worldStep();quiet=false;K.T=n;K.fresh=!!K.me}            // the tab was asleep
+    if(n-K.T>240&&n>240){quiet=true;while(net.T<n)worldStep();quiet=false;K.T=n;K.fresh=!!K.me}            // the tab was asleep
     while(K.T<n){
       K.T++;if(K.T<1)continue;while(net.T<K.T)worldStep();if(!K.me)continue;
       const i=read();if(!K.me.finished)runStep(K.me,i);else{K.me.p.ox=K.me.p.x;K.me.p.oy=K.me.p.y;K.me.p.oz=K.me.p.z}K.hist[K.T%RING]={t:K.T,i,s:sum(K.me)};if(!K.out.length)K.outT=K.T;K.out.push(...i);
     }
-    if(K.out?.length>=12){send({k:'i',t:K.outT,i:K.out,v:Math.round(K.view())});K.out=[]}
+    if(K.out?.length>=12){for(let i=0;i<K.out.length;i+=360)send({k:'i',t:K.outT+i/3,i:K.out.slice(i,i+360),v:Math.round(K.view())});K.out=[]}      // the server reads 120 ticks at a time
     return clamp(to-n,0,1)};                          // how far into the next tick
   /* In the shared world a snapshot holds only the players near you whose row changed, and distant ones come less often.
      So each player has a timeline of their own. every: ticks between their updates; the slower they come, the further in the past they are shown */
