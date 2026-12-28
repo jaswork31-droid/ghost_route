@@ -53,7 +53,7 @@ class Room{
     if(back)S.worldAt(T)}
   run(now){
     if(this.state==='load')return this.checkReady();if(!this.live)return;
-    const stood=now-this.ran>60;this.ran=now;if(stood)return;      // the whole server stood still: read what arrived meanwhile before going on
+    const stood=!this.stood&&now-this.ran>60;this.ran=now;this.stood=stood;if(stood)return;      // the whole server stood still: read what arrived meanwhile before going on. Never twice in a row, or a server that is always slow would never go on
     const to=Math.floor((now-this.start)*.12);for(let n=0;this.T<to&&this.live;n++){if(n>BACKLOG){this.start+=(to-this.T)/.12;for(const s of this.seats)s.moved=true;for(const v of this.viewers)v.moved=true;break}this.T++;if(this.T>0)this.tick()}}   // a stalled server slows the race down rather than skipping it, and tells everybody the new clock: without that they stay ahead of it for good, and nothing they press counts
   tick(){
     const {S,T}=this;S.worldStep();

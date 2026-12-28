@@ -61,7 +61,9 @@ function rules(){
   // silence lets go of the keys
   const L=world(1);L.at(0,0,0,30);L.go(30,()=>[1,0,0]);const z=L.seats[0].r.p.z;for(let i=0;i<360;i++){L.T++;L.tick()}assert(L.seats[0].r.p.z>-20&&L.seats[0].r.p.z<z,'nobody runs on for ever');
   // a stalled server: the clock moves and everybody is told
-  const T=world(1);T.start=performance.now()-5000;T.T=0;T.run(performance.now());T.run(performance.now()+50);assert(T.P[0].got.some(m=>m.start===T.start),'the new clock is sent');
+  const T=world(1);T.start=performance.now()-5000;T.T=0;const now=performance.now();T.run(now);T.run(now+50);assert(T.P[0].got.some(m=>m.start===T.start),'the new clock is sent');
+  // a server that is slow all the time still goes on
+  const U=world(1),t0=performance.now();U.start=t0;U.T=0;for(let i=1;i<=20;i++)U.run(t0+i*100);assert(U.T>200,'the world stands still at '+U.T);
 }
 async function live(){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gr-'));let srv=await serve({port:0,data:dir,WORLD_SIZE:3,MAX_WORLDS:3,NEW_PER_HOUR:1000});const url=()=>`ws://localhost:${srv.port}/ws`,made=[],make=o=>{const b=bot(url(),o);made.push(b);return b};
