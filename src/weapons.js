@@ -5,9 +5,11 @@
 
    A new weapon is a new entry. need: what makes it yours, in the same words as clothes use ('lights:5', 'made:katana', 'beat:golem', 'chests:1', 'done:crabs' for a quest). a|b: either will do.
    hit: the attacks that follow each other on the main button; alt: the second button; charge: the main button held for `secs` after the first blow, then let go; spec: the special. draw: seconds to draw fully; such a weapon shoots when you let go
+   auto: the button can be held. tool: one of TOOLS in items.js, always yours, with no charged attack.
    An attack: name, a (its animation), secs, at [when it lands], hit (damage), reach, cone (cosine of half its width, -1 is all around), push.
      step, dash, leap, kick: how it moves you: a pace when you are slow, a rush ahead, a jump off the ground, a jump from anywhere. land: it waits until you are down
      area: a blast around you that wide instead of a blow. shot: what flies: kind, speed, g (how it falls), r, n and spread, splash (a blast where it lands), back (seconds until it turns round), pierce, rain; hit grows with the draw where grow is set
+     dig: how many blows of the pickaxe it counts for, wide: how much wider its hole is. cast: throws the line
      cool: seconds until it can be used again. One special at a time: its rest is shared by all weapons */
 const EQUIP=36, LINGER=84;                             // ticks: taking a weapon in hand; how long a row of blows waits for the next
 const WEAPONS={
@@ -51,6 +53,14 @@ const WEAPONS={
     hit:[{name:'Star bolt',a:'cast',secs:.36,at:[.12],hit:2,push:5,shot:{kind:'star',speed:25,r:.35}},{name:'Moon bolt',a:'castL',secs:.36,at:[.12],hit:2,push:5,shot:{kind:'moon',speed:25,r:.35}},{name:'Heart bolt',a:'cast',secs:.44,at:[.14],hit:3,push:7,shot:{kind:'heart',speed:25,r:.45}}],
     alt:{name:'Sparkle burst',a:'twirlUp',secs:.5,at:[.18],hit:3,area:3,push:14,fx:'sparkle',cool:3}, charge:{secs:.7,name:'Comet',a:'cast',at:[.12],len:.55,hit:6,push:14,shot:{kind:'comet',speed:21,r:.6,splash:2.6}},
     spec:{name:'Starburst',a:'starburst',secs:1.4,at:[.8],hit:9,area:7,push:15,fx:'starburst',cool:14}},
+  pickaxe:{name:'Pickaxe',kind:'Tool',need:'',tool:true,auto:true,text:'Digs through rock and fells whatever stands. Hold the button to keep going. Better ones are made at a workbench.',
+    hit:[{name:'Dig',a:'over',secs:.4,at:[.17],hit:1,reach:2.8,cone:.3,push:4,dig:1},{name:'Dig',a:'sweepR',secs:.4,at:[.17],hit:1,reach:2.8,cone:.3,push:4,dig:1}],
+    alt:{name:'Heavy blow',a:'over',secs:.8,at:[.4],hit:2,reach:3,cone:.3,push:9,dig:2.2,wide:1.4,cool:1.4},
+    spec:{name:'Rock breaker',a:'slam',secs:1,at:[.5],hit:3,reach:3.4,cone:0,push:12,dig:6,wide:2,leap:8,land:true,fx:'slam',cool:9}},
+  rod:{name:'Fishing rod',kind:'Tool',need:'',tool:true,text:'Cast it beside water and pull when something bites. Better ones are made at a workbench.',
+    hit:[{name:'Cast',a:'throw_',secs:.5,at:[.2],hit:1,reach:2.6,cone:.6,push:4,cast:true}],
+    alt:{name:'Whip',a:'cutL',secs:.4,at:[.17],hit:1,reach:4.6,cone:.6,push:12,cool:.8},
+    spec:{name:'Hook and pull',a:'thrust',secs:.6,at:[.22],hit:1,reach:8,cone:.86,push:-15,cool:6}},
 };
 const ARMS=[null,...Object.keys(WEAPONS)];           // the number a weapon has on the wire. New ones go at the end
 /* Every attack of a weapon in one row, times in ticks: the blows, then the second button, the charged one and the special */
@@ -62,7 +72,7 @@ function wield(inp){                                 // one tick. p.mv is the at
   const n=ARMS[inp.arm]?inp.arm:0;p.look=Math.atan2(-inp.fx,-inp.fz);p.fy=inp.fy;
   if(p.arm!==n)Object.assign(p,{arm:n,mv:0,mvT:0,combo:0,comboT:0,hold:0,was:1,queue:0,prep:n?EQUIP:0,altT:p.altT|0,cool:p.cool|0,pow:0});      // was: a button held while you switch does not count
   if(p.cool)p.cool--;if(p.altT)p.altT--;if(p.prep)p.prep--;if(p.comboT&&!--p.comboT)p.combo=0;if(!n)return;
-  const W=WEAPONS[ARMS[n]],l=ATTACKS[ARMS[n]],N=W.hit.length,press=inp.atk&&!p.was;p.was=inp.atk?1:0;
+  const W=WEAPONS[ARMS[n]],l=ATTACKS[ARMS[n]],N=W.hit.length,press=inp.atk&&(!p.was||W.auto&&!p.mv);p.was=inp.atk?1:0;
   if(p.down>0||p.climb||p.swim){p.mv=p.mvT=p.hold=p.queue=0;return}      // these take both hands
   if(inp.spec)p.queue=3;else if(inp.alt)p.queue=2;else if(press&&!W.draw)p.queue=1;
   if(p.mv){const M=l[p.mv];if(M.land&&p.mvT===M.at[0]-1&&!p.ground){p.vy=min(p.vy,-30);return}if(++p.mvT<M.secs)return;p.mv=p.mvT=0}
@@ -73,5 +83,5 @@ function wield(inp){                                 // one tick. p.mv is the at
   if(q===2&&!p.altT){p.altT=l[N+1].cool;return go(N+1)}
   if(W.draw){if(inp.atk)p.hold=min(p.hold+1,W.draw*120);else if(p.hold){p.pow=p.hold/(W.draw*120);go(1)}return}
   if(q===1){const i=p.combo;p.combo=(i+1)%N;p.comboT=l[i+1].secs+LINGER;return go(i+1)}
-  const full=W.charge.secs*120;if(inp.atk)p.hold=min(p.hold+1,full);else if(p.hold){if(p.hold>=full)return go(N+2);p.hold=0}
+  if(W.tool)return;const full=W.charge.secs*120;if(inp.atk)p.hold=min(p.hold+1,full);else if(p.hold){if(p.hold>=full)return go(N+2);p.hold=0}
 }

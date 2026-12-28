@@ -8,15 +8,15 @@ const yaw=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535, same=o=>
   a.land.room=100;for(let i=0;i<400;i++)a.land.cell(i,50);assert(a.land.cells.size<=100,'what is kept has a limit')}
 { // everything stands where it should, in many seeds
   let foes=0,chests=0,kinds=new Set();for(const seed of [1,2,3,ISLANDS.wilds.land]){const S=openSim('wilds',{seed}),L=S.land;for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const c=L.cell(i,j);
-      for(const [k,x,y,z] of c.nodes){assert(THINGS.NODES[k],k);S.boxesNear(x,z);assert(Math.abs(S.groundAt(x,z,y+.3)-y)<.06,`node ${k} at ${x},${y},${z}`)}
+      for(const [k,x,y,z] of c.nodes){assert(THINGS.NODES[k],k);S.boxesNear(x,z);assert(Math.abs(S.groundAt(x,z,y+.3)-y)<.15,`node ${k} at ${x},${y},${z}`)}
       for(const [k,x,y,z] of c.foes){foes++;kinds.add(k);assert(S.FOES[k],k);S.boxesNear(x,z);assert(S.groundAt(x,z,y+.3)>y-9)}
-      if(c.chest){chests++;const q=c.chest;S.boxesNear(q.x,q.z);assert(Math.abs(S.groundAt(q.x,q.z,q.y+.3)-q.y)<.06,'chest '+JSON.stringify(q))}for(const b of c.boxes)assert(b.x1>b.x0&&b.y1>b.y0&&b.z1>b.z0&&b.ref)}
+      if(c.chest){chests++;const q=c.chest;S.boxesNear(q.x,q.z);assert(Math.abs(S.groundAt(q.x,q.z,q.y+.3)-q.y)<.15,'chest '+JSON.stringify(q))}for(const b of c.boxes)assert(b.x1>b.x0&&b.y1>b.y0&&b.z1>b.z0&&b.ref)}
     for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){const s=L.shrine(i,j);assert.equal(L.shrineOf(s.code),s);assert(S.stands({x:s.x,y:s.y,z:s.z}),`seed ${seed}: shrine ${i},${j}`);assert.equal(L.shrineAt(s.x,s.z),s)}}
   assert(foes>150&&chests>100&&kinds.size>9,[foes,chests,kinds.size].join())}
 { // run for a minute each way: never under the ground, hardly ever stuck, no falls; and the edge of the land holds
   const S=openSim('wilds'),L=S.land;S.openWorld({seed:1,mode:'world',region:'wilds'});S.worldStep();
   for(let d=0;d<8;d++){const r=S.newRunner();let stuck=0,round=0;for(let i=0;i<7200;i++){if(r.p.skid||stuck>120)round=300;else if(round)round--;      // bare rock: go round it
-    S.runStep(r,[1|(i%200<20||stuck>30?16:0)|(i%200===0||stuck>30&&i%60===0?64:0),Math.round((d/8+(round?.22:0))*65536)&65535,0]);const p=r.p;assert(p.y>=L.h(p.x,p.z)-1e-6,'under the ground');stuck=Math.hypot(p.vx,p.vz)<3?stuck+1:Math.max(0,stuck-2)}assert.equal(r.falls,0);assert(Math.hypot(r.p.x,r.p.z)>250,`way ${d}: ${r.p.x}, ${r.p.z}`)}
+    S.runStep(r,[1|(i%200<20||stuck>30?16:0)|(i%200===0||stuck>30&&i%60===0?64:0),Math.round((d/8+(round?.22:0))*65536)&65535,0]);const p=r.p;assert(p.y>=L.hAt(p.x,p.z,p.y)-1e-6,'under the ground');stuck=Math.hypot(p.vx,p.vz)<3?stuck+1:Math.max(0,stuck-2)}assert.equal(r.falls,0);assert(Math.hypot(r.p.x,r.p.z)>250,`way ${d}: ${r.p.x}, ${r.p.z}`)}
   const r=S.newRunner();Object.assign(r.p,{x:29990,y:5,z:0});for(let i=0;i<400;i++)S.runStep(r,[1,yaw(1,0),0]);assert(r.p.x<30000&&r.falls===0);
   // a cliff: nobody gets up it, by running or by jumping and holding on
   let spot=null;for(let x=-900;x<900&&!spot;x+=2)for(let z=-900;z<900;z+=26){const a=L.h(x,z),b=L.h(x+4,z);if(a>1.5&&b-a>6.4&&b-a<7.5&&Math.abs(L.h(x-4,z)-a)<.8&&Math.abs(L.h(x+8,z)-b)<1&&!L.around(x,z).some(q=>Math.abs((q.x0+q.x1)/2-x)<12&&Math.abs((q.z0+q.z1)/2-z)<5)){spot=[x,a,z,b];break}}

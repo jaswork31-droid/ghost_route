@@ -16,13 +16,21 @@ const MODEL={
   bow:()=>({l:[[rod_(-.11,.11,.052),3],...two(s=>[[plane_([[.05,.1*s],[.13,.34*s],[.02,.68*s],[-.24,.94*s],[-.1,.66*s],[.0,.34*s],[-.05,.1*s]],.07),2],[rod_(.1*s-.025,.1*s+.025,.066),4],[plane_([[-.24,.94*s],[-.1,1.02*s],[-.17,.9*s]],.05),3],[plane_([[.05,.3*s],[.2,.46*s],[.06,.56*s]],.03),6]])]}),
   bazooka:()=>({l:[[lathe([[.17,-.62],[.13,-.5],[.13,.34],[.17,.5],[.33,.78],[.29,.78],[.12,.46]],9).translate(0,0,-.2),4],...[-.42,-.05,.3].map(y=>[torus(.145,.035,0,0,0,9).rotateX(Math.PI/2).translate(0,y,-.2),3]),[bx(.08,.12,.18,0,0,-.02),2],[bx(.08,.1,.16,0,.32,-.03),2],[lathe([[0,-.64],[.15,-.6]],8).translate(0,0,-.2),5],[bx(.04,.2,.1,0,.1,-.38),0],[torus(.07,.018,0,0,0,8).rotateX(Math.PI/2).translate(0,.2,-.46),3]],glow:[[starG(.09,.03).rotateY(Math.PI/2).translate(.16,.12,-.2),'#bff3ff'],[starG(.09,.03).rotateY(Math.PI/2).translate(-.16,.12,-.2),'#bff3ff']]}),
   boomerang:()=>({l:[[plane_([[-.07,-.12],[.09,-.1],[.13,.34],[.5,.62],[.44,.78],[-.02,.5],[-.1,.3]],.075),0],[plane_([[-.075,-.12],[.095,-.1],[.1,.04],[-.08,.04]],.09),2],[plane_([[.42,.56],[.5,.62],[.44,.78],[.34,.72]],.09),3],[plane_([[-.03,.34],[.14,.38],[.07,.52],[-.05,.47]],.09),4]],glow:[[gemO(.045,.045,.42,.05,1),'#ffc24a'],[gemO(.045,-.045,.42,.05,1),'#ffc24a']]}),
+  pickaxe:()=>({l:[[limb([0,-.58,0],[0,.98,0],.048,.058,7),2],[rod_(-.64,-.55,.075),5],...[-.3,-.16].map(y=>[rod_(y-.05,y+.05,.066),3]),[bx(.2,.26,.24,0,.92,0),5],[bx(.23,.07,.27,0,1.03,0),4],[bx(.23,.07,.27,0,.81,0),4],
+      ...two(s=>[[plane_([[.1*s,.84],[.1*s,1.03],[.42*s,1.02],[.86*s,.72],[.4*s,.82]],.13),0],[plane_([[.3*s,.83],[.3*s,1.04],[.52*s,.99],[.93*s,.66],[.45*s,.79]],.05),1]])],glow:[[gemO(.05,.12,.92,0,1),'#ffb45a'],[gemO(.05,-.12,.92,0,1),'#ffb45a']]}),
+  rod:()=>({l:[[limb([0,-.5,0],[0,.1,0],.05,.045,7),2],[limb([0,.1,0],[0,1.1,.05],.034,.024,6),0],[limb([0,1.1,.05],[0,1.95,.2],.024,.01,5),0],[rod_(-.56,-.48,.065),4],[rod_(-.02,.06,.056),3],[rod_(.1,.14,.048),4],[new THREE.CylinderGeometry(.095,.095,.1,9).rotateZ(Math.PI/2).translate(0,-.12,.11),5],[new THREE.CylinderGeometry(.06,.06,.13,9).rotateZ(Math.PI/2).translate(0,-.12,.11),6],[bx(.16,.025,.03,.11,-.12,.17),4],
+      ...[[.5,.02],[1.05,.05],[1.55,.13],[1.93,.2]].map(([y,z])=>[torus(.035,.009,0,0,0,6).rotateX(Math.PI/2).translate(0,y,z+.04),4])]}),
   wand:()=>({l:[[limb([0,-.24,0],[0,.36,0],.03,.036,6),6],[ico(.05,0,-.27,0,1,1,1,0),4],...[-.12,.08,.24].map(y=>[torus(.042,.014,0,0,0,7).rotateX(Math.PI/2).translate(0,y,0),4]),[starG(.27,.07).rotateY(Math.PI/2).translate(0,.64,0),4],[moonG(.33,.05).rotateY(Math.PI/2).rotateX(1.2).translate(0,.62,0),0],...two(s=>[[plane_([[0,.38],[.19*s,.5],[.22*s,.34],[.05*s,.34]],.045),3],[plane_([[.02*s,.37],[.12*s,.2],[.2*s,.04],[.09*s,.08],[0,.3]],.02),1]]),[gemO(.05,0,.36,0,1),3]],glow:[[gemO(.095,0,.64,0,1.15),'#ff9fd8'],[gemO(.03,0,.95,0),'#fff0b0']]}),
 };
 /* Colours: metal, edge, handle, accent, gold, dark, light, and the trail. `classic` is each weapon's own; the others fit all of them and change nothing but the look */
 const CLASSIC={katana:['#cfd8de','#ffffff','#3a2b3e','#e2452b','#f0b84a','#2b2a3a','#f4e6cd','#dff6ff'],daggers:['#b9c6d0','#ffffff','#5a3a34','#e2452b','#f0b84a','#2b2a3a','#f4e6cd','#ffb98a'],scythe:['#6a5a86','#d9c9ff','#3a2b3e','#e2452b','#d9a441','#3b2f4a','#f4e6cd','#c49bff'],nunchucks:['#cfd8de','#ffffff','#3a2b3e','#e2452b','#f0b84a','#2b2a3a','#f4e6cd','#ffd08a'],spear:['#bcd6d2','#ffffff','#8a5a38','#e2452b','#f0b84a','#3a2b3e','#f4e6cd','#bff3e0'],hammer:['#9d93ad','#d8d0dc','#6e4636','#e2452b','#f0b84a','#3a2b3e','#f4e6cd','#ffd08a'],
   bow:['#cfd8de','#ffffff','#b0683a','#e2452b','#f0b84a','#3a2b3e','#91b99a','#ffe2a0'],bazooka:['#a9c9e9','#ffffff','#6e4636','#e2452b','#e0a83e','#3a2b3e','#f4e6cd','#ffd08a'],boomerang:['#f0dfc2','#ffffff','#6e4636','#e2452b','#f5a64c','#3a2b3e','#91b99a','#ffd08a'],wand:['#c9b6f2','#ffd9ee','#f3c6e0','#ff6a5a','#ffd36b','#8f7ac0','#fff3fa','#ff9fd8']};
+/* A tool looks like what it was last made of. Everybody else's is drawn plain: which one they have is not sent. */
+const TOOL_LOOK={pickaxe:[['#b98a56','#d9b27c','#8a5a38','#e2452b','#6e4636','#5a3a2c','#f4e6cd','#ffd9a0'],['#a9a0a8','#d5ccd2','#8a5a38','#e2452b','#8a5a38','#6b626e','#f4e6cd','#e9e2ee'],['#c3d2dc','#ffffff','#5a3a34','#e2452b','#f0b84a','#3a3f52','#f4e6cd','#dff6ff'],['#8a5cf0','#d9c6ff','#3a2b52','#e2452b','#f5cf7a','#4a2f86','#f4e6cd','#b98aff']],
+  rod:[['#b98a56','#d9b27c','#6e4636','#e2452b','#a5733f','#5a3a2c','#f4e6cd','#ffd9a0'],['#c79a5e','#e8c890','#4a6a5a','#e2452b','#f0b84a','#3a4a44','#f4e6cd','#ffe2a0'],['#b9cbd8','#ffffff','#3a2b3e','#e2452b','#f0b84a','#2f3850','#f4e6cd','#dff6ff'],['#a98aff','#e6dcff','#2e2f5a','#e2452b','#ffe08a','#1d1f3e','#f4e6cd','#c9a8ff']]};
+for(const [id,l] of Object.entries(TOOL_LOOK))CLASSIC[id]=l[0];
 const COATS={ember:['#5a2a2a','#ff9a4a','#2b1a1c','#ff5a2a','#ffb14a','#2b1a1c','#ffd9a8','#ff8a3a'],frost:['#a9dcf0','#f4ffff','#3d5a80','#e85b3f','#dff6ff','#2e3f5e','#cfe9f7','#bff3ff'],rose:['#f2b8c6','#fff0f4','#8a4a5a','#e2452b','#f5cf9a','#5a2f3e','#ffe0e8','#ffb7c5'],moon:['#8f9fd0','#f4f0ff','#2e2f5a','#e8894a','#e6e0ff','#1d1f3e','#c9c6f0','#d0c9ff'],obsidian:['#2b2538','#b06bff','#1a1622','#e2452b','#8f62b0','#120f18','#5a4a78','#b06bff']};
-const GEAR=new Map(), gearOf=(id,coat)=>{const k=id+coat;if(!GEAR.has(k)){const L=(GEAR.get(id)||GEAR.set(id,(()=>{const q=MODEL[id]();return {g:mergeT(q.l),glow:q.glow&&mergeC(q.glow)}})()).get(id)),c=COATS[coat]||CLASSIC[id];
+const GEAR=new Map(), gearOf=(id,coat)=>{const k=id+coat;if(!GEAR.has(k)){const L=(GEAR.get(id)||GEAR.set(id,(()=>{const q=MODEL[id]();return {g:mergeT(q.l),glow:q.glow&&mergeC(q.glow)}})()).get(id)),c=COATS[coat]||TOOL_LOOK[id]?.[coat]||CLASSIC[id];
   GEAR.set(k,{...L,c,trail:new THREE.Color(c[7]),m:mat('#fff',{map:hide_(c.slice(0,7),ARMS.indexOf(id)+40),flatShading:true,roughness:.6,envMapIntensity:.7,side:THREE.DoubleSide})})}return GEAR.get(k)};
 const piece=(G,shade=true)=>{const g=new THREE.Group(),b=new THREE.Mesh(G.g,G.m);b.castShadow=b.receiveShadow=shade;g.add(b);if(G.glow)g.add(new THREE.Mesh(G.glow,eyeM));return g};
 const chainG=new THREE.TorusGeometry(.032,.012,4,7), chainM=mat('#8a93a0',{metalness:.6,roughness:.4}), stringM=new THREE.MeshBasicMaterial({color:'#fff3df'}), stringG=new THREE.CylinderGeometry(.008,.008,1,4).rotateX(Math.PI/2).translate(0,0,.5);
@@ -55,6 +63,7 @@ const SWINGS={
 const HOLD={
   katana:{k:[.3,-.3,.22,-.1,.62,.8,-.2,.05],e:[0,-1,.6]}, daggers:{k:[.3,-.26,.26,-.25,.35,.9,-.1,.12],e:[0,-1,.3]}, scythe:{k:[.3,-.18,.16,-.35,.95,.1,-.25,.04],e:[-.2,0,1],two:-.36}, nunchucks:{k:[.36,-.2,.2,.1,.75,.5,-.2,.05],e:[0,0,1]},
   spear:{k:[.32,-.22,.1,-.25,.45,.9,-.4,.04],e:[0,-1,0],two:.34}, hammer:{k:[.3,-.12,.16,-.2,.9,-.35,-.2,.04],e:[0,0,1],two:-.38}, bow:{k:[.26,-.3,.12,0,0,1,0,.02],e:[0,0,1]}, bazooka:{k:[.24,-.1,.16,-.1,.25,1,-.35,.02],e:[0,-1,.2],two:.32,aim:.5},
+  pickaxe:{k:[.3,-.14,.18,-.18,.9,.3,-.2,.04],e:[0,0,1],two:-.34}, rod:{k:[.3,-.24,.24,-.08,.75,.8,-.15,.04],e:[0,0,1]},
   boomerang:{k:[.34,-.24,.18,.1,.9,.35,-.1,.04],e:[-.5,0,1]}, wand:{k:[.3,-.16,.26,-.12,1,.3,-.12,0],e:[-1,0,0]},
 };
 // the main button held down until a charged attack is ready
@@ -96,7 +105,7 @@ function putGear(g,at,d,e){                          // stand a weapon in a hand
 const palm=(o,j)=>{const h=HERO.hand[j],v=[0,0,0];qrot(v,o.Q,j*4,h[0],h[1],h[2]);return [o.P[j*3]+v[0],o.P[j*3+1]+v[1],o.P[j*3+2]+v[2]]};
 const stretch_=(m,a,b)=>{m.position.set(...a);m.lookAt(...b);m.scale.z=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])};
 function gearHands(o,s,dt){
-  const S=s.arm,G=o.gear;if(!S)return dropGear(o);const id=ARMS[S.n],coat=o.wear?.arms||'classic',c=gearOf(id,coat);
+  const S=s.arm,G=o.gear;if(!S)return dropGear(o);const id=ARMS[S.n],coat=WEAPONS[id].tool?o===me&&net?tierOf(id,mine()):0:o.wear?.arms||'classic',c=gearOf(id,coat);
   if(G.n!==S.n||G.coat!==coat||!G.root){const was=G.n;dropGear(o);Object.assign(G,{n:S.n,coat,born:performance.now(),root:new THREE.Group(),last:null,kid:null});G.root.userData.gear=true;scene.add(G.root);G.main=piece(c);G.root.add(G.main);
     if(id==='daggers'||id==='nunchucks'){G.kid=piece(c);G.root.add(G.kid)}if(id==='nunchucks'){G.links=[0,1,2,3].map(()=>{const l=new THREE.Mesh(chainG,chainM);G.root.add(l);return l});G.end=null}
     if(id==='bow'){G.strings=[0,1].map(()=>{const l=new THREE.Mesh(stringG,stringM);G.root.add(l);return l});G.arrow=new THREE.Mesh(arrowG,arrowM);G.root.add(G.arrow)}if(was!==undefined)G.fresh=true}
@@ -122,7 +131,7 @@ function gearHands(o,s,dt){
   if(id==='daggers'){const l=G.l;reach(o,3,4,-1,...add(sh,l[0],l[1],l[2]),0,-.12,0);putGear(G.kid,palm(o,4),from(l,3),T3(o,-edge[0],edge[1],edge[2]))}
   if(id==='nunchucks')chain(G,h,d,dt);
   G.tip=tipOf(id==='nunchucks'?G.kid:G.main,LONG[id]);if(id==='daggers')G.tip2=tipOf(G.kid,LONG[id])}
-const LONG={katana:1.3,daggers:.66,scythe:1.1,nunchucks:.32,spear:1.8,hammer:1.05,bazooka:.8,boomerang:.7,wand:.64};
+const LONG={katana:1.3,daggers:.66,scythe:1.1,nunchucks:.32,spear:1.8,hammer:1.05,bazooka:.8,boomerang:.7,wand:.64,pickaxe:.95,rod:1.9};
 const tipOf=(m,y)=>{gY.set(0,y,0).applyQuaternion(m.quaternion).add(m.position);gZ.set(0,y*.45,0).applyQuaternion(m.quaternion).add(m.position);return [gY.x,gY.y,gY.z,gZ.x,gZ.y,gZ.z]};
 function bowString(G,hand){const m=G.main;[1,-1].forEach((s,i)=>{gY.set(0,.93*s,-.23).applyQuaternion(m.quaternion).add(m.position);gZ.set(0,0,-.2).applyQuaternion(m.quaternion).add(m.position);stretch_(G.strings[i],[gY.x,gY.y,gY.z],hand||[gZ.x,gZ.y,gZ.z])})}
 function chain(G,h,d,dt){                            // the loose half: a weight on a chain that wants to fly on
@@ -229,7 +238,7 @@ function aura(o,k,t,x,y,z,own){
 const wearsMagic=(S,formed,showing,t)=>S&&ARMS[S.n]==='wand'&&formed&&(!showing||t>=SHOWS[showing].flash);
 
 /* Your own weapon as the page shows it, and everybody else's from what the server says of them */
-const showing_=e=>e===EMOTES.transform?'transform':e===EMOTES.transformS?'transformS':'', holdOf=(id,ticks)=>{const W=WEAPONS[id],k=(W.draw||W.charge.secs)*120;return clamp(ticks/k,0,1)};
+const showing_=e=>e===EMOTES.transform?'transform':e===EMOTES.transformS?'transformS':'', holdOf=(id,ticks)=>{const W=WEAPONS[id],k=(W.draw||W.charge?.secs||1e9)*120;return clamp(ticks/k,0,1)};
 function myArm(k){                                   // k: how far between two ticks
   if(stage.on)return TABS[stage.tab]==='Weapons'&&stage.act==='stand'?{n:armed||1,mv:0,t:0,hold:0,look:p.yaw+stage.yaw,fy:0}:null;if(!inWorld()||!p.arm||laying||on_.watch)return null;return {n:p.arm,mv:p.mv,t:p.mvT+(p.mv?k:0),hold:p.mv?0:holdOf(ARMS[p.arm],p.hold),look:yaw,fy:-sin(pitch)}}
 function theirArm(a){const n=a.hand&15;if(!ARMS[n])return null;const mv=a.hand>>4&15,M=ATTACKS[ARMS[n]][mv],t=a.ht*120;return {n,mv:M&&t<M.secs?mv:0,t,hold:!mv&&a.hand&256?holdOf(ARMS[n],t+8):0,look:mv||a.hand&256?a.yaw:a.look?.[0]??a.yaw,fy:a.look?clamp(-sin(a.look[1]),-1,1):0}}
@@ -251,22 +260,23 @@ function armInput(code,down,e){                      // true: this key belongs t
 /* The wheel_. Hold the key, lean toward a weapon, let go. A short tap keeps it open instead: then click, press a number or Enter, or the key again. Alone, the world nearly stops meanwhile; on the server it goes on, and you can still run */
 const wheel_={on:false,pick:null,x:0,y:0,at:0,stay:false,k:0}, SEG=()=>ARMS.length, NS='http://www.w3.org/2000/svg';
 const svg=(t,o,...k)=>{const e=document.createElementNS(NS,t);for(const q in o)e.setAttribute(q,o[q]);e.append(...k);return e};
+const iconsFor=()=>COATED()+Object.keys(TOOLS).map(t=>tierOf(t,mine())), toolName=id=>TOOLS[id][tierOf(id,mine())].name;
 let icons=null;
 function drawIcons(){                                // each weapon photographed once, with the game's own renderer
   if(icons)return icons;const N=144,rt=new THREE.WebGLRenderTarget(N,N,{samples:4}),S=new THREE.Scene(),C=new THREE.OrthographicCamera(-1,1,1,-1,-9,9),buf=new Uint8Array(N*N*4),was=gl.getRenderTarget(),col=new THREE.Color(),a0=gl.getClearAlpha();gl.getClearColor(col);S.add(new THREE.HemisphereLight('#fff','#b08a9a',2.6));const sun_=new THREE.DirectionalLight('#fff',2.6);sun_.position.set(2,3,-1);S.add(sun_);
-  icons=ARMS.map((id,n)=>{if(!n)return '';const o=new THREE.Group(),G=gearOf(id,COATED()),put=(m,x,y,rot)=>{const w=new THREE.Group();m.rotation.y=Math.PI/2;w.add(m);w.rotation.z=rot;w.position.set(x,y,0);o.add(w)};put(piece(G,false),0,0,id==='daggers'?.6:id==='nunchucks'?.35:0);if(id==='daggers')put(piece(G,false),.1,0,-.6);if(id==='nunchucks'){put(piece(G,false),.34,0,-.35);for(let i=0;i<4;i++){const l=new THREE.Mesh(chainG,chainM);l.position.set(-.06+i*.13,.36+sin((i+.5)/4*Math.PI)*.05,0);l.scale.setScalar(1.6);o.add(l)}}
+  icons=ARMS.map((id,n)=>{if(!n)return '';const o=new THREE.Group(),G=gearOf(id,WEAPONS[id].tool?tierOf(id,mine()):COATED()),put=(m,x,y,rot)=>{const w=new THREE.Group();m.rotation.y=Math.PI/2;w.add(m);w.rotation.z=rot;w.position.set(x,y,0);o.add(w)};put(piece(G,false),0,0,id==='daggers'?.6:id==='nunchucks'?.35:0);if(id==='daggers')put(piece(G,false),.1,0,-.6);if(id==='nunchucks'){put(piece(G,false),.34,0,-.35);for(let i=0;i<4;i++){const l=new THREE.Mesh(chainG,chainM);l.position.set(-.06+i*.13,.36+sin((i+.5)/4*Math.PI)*.05,0);l.scale.setScalar(1.6);o.add(l)}}
     if(!['nunchucks','daggers'].includes(id))o.rotation.z=-.6;S.add(o);o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),c=b.getCenter(V3()),r=max(b.max.x-b.min.x,b.max.y-b.min.y)*.54;Object.assign(C,{left:c.x-r,right:c.x+r,top:c.y+r,bottom:c.y-r});C.position.set(0,0,0);C.updateProjectionMatrix();
     gl.setRenderTarget(rt);gl.setClearColor('#000',0);gl.clear();gl.render(S,C);gl.readRenderTargetPixels(rt,0,0,N,N,buf);S.remove(o);
     const cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d'),im=g.createImageData(N,N);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=((N-1-y)*N+x)*4,j=(y*N+x)*4,A=buf[i+3]/255||1;for(let q=0;q<3;q++)im.data[j+q]=255*(buf[i+q]/255/A)**(1/2.2);im.data[j+3]=buf[i+3]}g.putImageData(im,0,0);return cv.toDataURL()});
-  gl.setRenderTarget(was);gl.setClearColor(col,a0);rt.dispose();icons.coat=COATED();return icons}
+  gl.setRenderTarget(was);gl.setClearColor(col,a0);rt.dispose();icons.coat=iconsFor();return icons}
 function buildWheel(){
-  if(icons?.coat!==COATED())icons=null;const I=drawIcons(),n=SEG(),R=230,r=104,step=Math.PI*2/n,at=(a,q)=>[sin(a)*q,-cos(a)*q].map(v=>v.toFixed(1)).join(' '),S=$('wheelRing');S.replaceChildren();
+  if(icons?.coat!==iconsFor())icons=null;const I=drawIcons(),n=SEG(),R=230,r=104,step=Math.PI*2/n,at=(a,q)=>[sin(a)*q,-cos(a)*q].map(v=>v.toFixed(1)).join(' '),S=$('wheelRing');S.replaceChildren();
   wheel_.cells=ARMS.map((id,i)=>{const a=i*step,h=step/2-.018,g=svg('g',{class:'seg'+(own_(i)?'':' shut')+(i===armed?' held':'')}),m=(R+r)/2+4,x=sin(a)*m,y=-cos(a)*m;g.append(svg('path',{d:`M${at(a-h,r)}L${at(a-h,R)}A${R} ${R} 0 0 1 ${at(a+h,R)}L${at(a+h,r)}A${r} ${r} 0 0 0 ${at(a-h,r)}Z`}));
     if(id)g.append(svg('image',{href:I[i],x:x-39,y:y-39,width:78,height:78}));else g.append(svg('path',{class:'fist',d:'M-17 14V-4q0-6 5.500-6t5.500 5v-6q0-6 5.500-6t5.500 6v2q0-5 5.500-5t5.500 6v14q0 12-14 12h-7q-12 0-12-8z',transform:`translate(${x-3} ${y})`}));
     if(!own_(i))g.append(svg('path',{class:'lock',d:'M-7-1v-4a7 7 0 0 1 14 0v4h2v11h-18v-11zm3 0h8v-4a4 4 0 0 0-8 0z',transform:`translate(${x+22} ${y+18})`}));
     S.append(g);return g})}
 function pickSeg(i){if(i===wheel_.pick)return;wheel_.pick=i;wheel_.cells.forEach((g,j)=>g.classList.toggle('on',j===i));const n=i??armed,W=WEAPONS[ARMS[n]],l=W&&ATTACKS[ARMS[n]],q=(a,M)=>`${K(a)}: ${M.name}`;
-  $('wheelName').textContent=W?W.name:'Empty hands';$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?tell('{ghost} is a punch, {dash} dashes and {slide} slides.'):own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
+  $('wheelName').textContent=!W?'Empty hands':W.tool?toolName(ARMS[n]):W.name;$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?tell('{ghost} is a punch, {dash} dashes and {slide} slides.'):own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
 function openWheel(){if(wheel_.on||!inWorld())return;for(const k of ['atk','alt','spec'])keys[k]=false;Object.assign(wheel_,{on:true,x:0,y:0,at:performance.now(),stay:false,pick:undefined});buildWheel();$('wheel').hidden=false;$('hud').classList.add('wheeling');pickSeg(null)}
 function closeWheel(take){if(!wheel_.on)return;const n=wheel_.pick;wheel_.on=false;$('hud').classList.remove('wheeling');$('wheel').hidden=true;for(const k of ['atk','alt','spec'])delete edge[k];if(take&&n!=null&&n!==armed)takeUp(n)}
 function wheelKey(down){if(down)wheel_.on?closeWheel(true):openWheel();else if(wheel_.on&&!wheel_.stay){if(wheel_.pick==null&&performance.now()-wheel_.at<230)wheel_.stay=true;else closeWheel(true)}}
@@ -292,7 +302,7 @@ function readPad(dt){
 if(calm)$('hud').classList.add('calm');
 
 /* The corner that says what you hold, and whether the special is ready */
-function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:touching?'Weapons':'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
+function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==iconsFor())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.tool?toolName(ARMS[armed]):W.name:touching?'Weapons':'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
 function gearFrame(dt){touchFrame();                              // once a frame, before the world moves
   readPad(dt);if(wheel_.on&&(!playing||!inWorld()))closeWheel(false);if(!inWorld()){if(!$('arm').hidden)$('arm').hidden=true;return}
   if(armed&&!own_(armed))takeUp(0);const W=WEAPONS[ARMS[p.arm]],spec=W&&ATTACKS[ARMS[p.arm]].at(-1),left=p.cool|0,k=W&&left?1-min(1,left/spec.cool):1;$('armBar').style.transform=`scaleX(${k})`;$('armBar').classList.toggle('full',k>=1);$('armBar').parentNode.hidden=!W;

@@ -1,6 +1,6 @@
 # Maworld and Ghost Route
 
-Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. Some of them have quests for you, there are fish in the water, and three bosses to bring down with friends. One gate leads to a land without an end; alone you choose its seed. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
+Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. Some of them have quests for you, there are fish in the water, and three bosses to bring down with friends. One gate leads to a land without an end; alone you choose its seed. Under it lie caves, and everybody carries a pickaxe and a fishing rod: rock can be dug anywhere, and trees, walls and whole landmarks come down and burst into materials. A workbench makes both tools better. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
 
 The title screen has two sides. **Singleplayer** holds the world and the minigames for you alone, saved in your browser. **Multiplayer** holds the shared world, the minigames against others, and friends, saved on the server. Neither changes the other. With a password (Multiplayer, World, Cloud save) the same name can be played from any device.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it is built, what is done and what comes next.
@@ -74,7 +74,8 @@ node moderate.js backup
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
 - `src/quests.js`: quests and fish. `src/deeds_page.js`: how they and a boss's health are shown.
 - `src/land.js`: the endless land, worked out from its seed. `src/land_page.js`: how it looks. `src/wonders.js`: its 15 kinds of landmark and the floating islands. `src/wonder_page.js`: how those look.
-- `src/items.js`: materials, recipes and building pieces.
+- `src/caves.js`: caves and digging: how hollow the rock is at every metre, worked out from the seed. `src/gather.js`: what the pickaxe does, what falls and what it leaves behind. `src/rock_page.js`: how caves, holes and falling things look.
+- `src/items.js`: materials, the two tools and their better versions, recipes and building pieces.
 - `src/weapons.js`: what every weapon is and does. `src/weapon_page.js`: how weapons look, move and sound, the weapon wheel, the wand's transformation. `src/keys_page.js`: every control, its default and the page that changes it.
 - `src/look_page.js`: quality levels, shadows, sky light and materials. `src/touch_page.js`: touch controls.
 - `src/world_page.js`, `src/life_page.js`, `src/beast_page.js`, `src/craft_page.js`: the page's side of the shared world, how life and creatures on it look, how it runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
@@ -87,7 +88,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, the endless land and its landmarks and hills, passwords, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
+`npm test` checks the world, the endless land and its landmarks, hills, caves and digging, passwords, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
 
 ## Credits
 

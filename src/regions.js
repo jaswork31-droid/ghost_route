@@ -78,7 +78,7 @@ const ISLANDS={
     portals:[{to:'region:crown',name:'The Broken Crown',x:0,y:0,z:23,yaw:0}],
     build({isle,ruin}){isle(0,17,16,20,0);isle(0,2.5,6,10,0);isle(0,-30,56,56,0);for(let i=0;i<6;i++){const s=i%2*2-1;ruin(s*(13+(i>>1)*2),-18-(i>>1)*12,2.4,2.4,0,[7,3,9][i>>1])}ruin(-6,-57,1.4,1.4,0,8);ruin(6,-57,1.4,1.4,0,8);ruin(0,-57.4,6,1,0,4)}},
   wilds:{name:'The Endless Land',one:true,land:48,   // made by makeLand as somebody comes near. Everybody online shares this one seed; alone you choose your own
-    shrines:[[0,4,0]],lights:[],chests:[],secrets:Object.entries(WONDERS.KINDS).map(([id,[name]])=>({id,name})),people:[],events:[],      // the first landmark of each kind counts as a find; where they are follows from the seed
+    shrines:[[0,4,0]],lights:[],chests:[],secrets:Object.entries(WONDERS.KINDS).map(([id,[name]])=>({id,name})),people:[],events:[],stations:[['bench',7,4,13,1]],      // the first landmark of each kind counts as a find; where they are follows from the seed
     portals:[{to:'region:haven',name:'First Light',x:0,y:4,z:21,yaw:0}],
     build(){}},
   commons:{name:'The Commons',one:true,plot:{x0:-32,x1:32,z0:-34,z1:24,y:0,h:30,limit:500,each:60},

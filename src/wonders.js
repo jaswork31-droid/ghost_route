@@ -13,8 +13,8 @@ function makeWonders(){
   const HOME=[['tree','ruins','fall','arch','village','stones','mushroom','bridge','shrine','garden'],['tree','mushroom','cave','garden','ruins','tower','fall','stairs','mushroom','bridge'],
     ['crystal','stairs','shrine','bridge','cave','tower','stones','arch','crystal','ruins'],['arch','stairs','crystal','village','tower','stones','ruins','cave','bridge','shrine']];
   const D=[1,.9238795,.7071068,.3826834,0], dir=i=>{i=(i%16+16)%16;const k=i%8,c=k<=4?D[k]:-D[8-k],s=k<=4?D[4-k]:D[k-4];return i<8?[c,s]:[-c,-s]}, C15=.9659258, S15=.258819;
-  function build(kind,{x:X,y:Y,z:Z,air,r,ground}){
-    const q=floor(r()*4), flip=r()<.5?-1:1, boxes=[], shapes=[], tops=[], nodes=[], foes=[], deep=KINDS[kind][2], o={kind,x:X,y:Y,z:Z,air,q,flip,shapes,tops,boxes,nodes,foes,chest:null,fire:null};
+  function build(kind,{x:X,y:Y,z:Z,air,r,ground,hall}){
+    const q=floor(r()*4), flip=r()<.5?-1:1, boxes=[], shapes=[], tops=[], nodes=[], foes=[], deep=KINDS[kind]?.[2]||0, o={kind,x:X,y:Y,z:Z,air,q,flip,shapes,tops,boxes,nodes,foes,chest:null,fire:null};
     const turn=(x,z)=>{x*=flip;return q===0?[x,z]:q===1?[z,-x]:q===2?[-x,-z]:[-z,x]}, near=(a,b)=>a+(b-a)*r();
     const spot=(x,y,z)=>{const [a,b]=turn(x,z);return [X+a,Y+y,Z+b]}, below=(x,z)=>{const [a,,b]=spot(x,0,z);return ground(a,b)-Y};
     const S=(s,v)=>{shapes.push({s,...v})}, solid=(x,z,w,l,y0,y1)=>{const [a,b]=turn(x,z);boxes.push([X+a,Z+b,q%2?l:w,q%2?w:l,Y+y0,Y+y1]);return y1};
@@ -37,7 +37,15 @@ function makeWonders(){
     const canopy=(x,y,z,R,h)=>{S('canopy',{x,y,z,R,h});top(x,y,z,R,h)}, limb=(...l)=>S('limb',{l});
     const wedge=(x,y,z,w,h,l,roll,box)=>{S('block',{x,y:y-h/2,z,w,h,l,roll,worn:1});return solid(x,z,box[0],l,y-box[1]/2,y+box[1]/2)};
 
-    if(kind==='tree'){
+    if(kind==='hall'){                                 // under the ground: what stands in a hall of a cave (see caves.js). R: how wide, H: how high it is
+      const {r:R,h:H,theme:t}=hall,k0=floor(r()*16),at=(i,d)=>{for(let k=0;;k++){const [a,b]=dir(k0+i+k),[u,,v]=spot(a*R*d,0,b*R*d);if(k>15||!hall.doors.some(([x,z])=>(x-u)*(x-u)+(z-v)*(z-v)<10))return [a*R*d,b*R*d]}},spike=(x,z,w,h,up)=>{S('spike',{x,y:up?H*(1-(x*x+z*z)/(R*R)*.5)+.6:-.4,z,w,h,down:up?1:0});if(!up)solid(x,z,w*.8,w*.8,-.5,h*.6)};
+      for(let i=0;i<5;i++){const [x,z]=at(i*3+1,near(.74,.86));spike(x,z,near(.9,1.7),near(1.4,3.4))}for(let i=0;i<8;i++){const [x,z]=at(i*2+1,near(.1,.62));spike(x,z,near(.7,1.5),near(1.2,H*.42),1)}
+      if(t==='crystal'){const [x,z]=at(0,.34);for(const [a,b,h,w,c,d] of [[0,0,H*.62,2.2,.05,.03],[-1.5,.4,H*.4,1.5,-.4,.1],[1.5,.2,H*.44,1.5,.38,.05],[.2,1.5,H*.3,1.2,0,.45]]){S('gem',{x:x+a,y:-.4,z:z+b,h,w,a:c,b:d});solid(x+a,z+b,w*.7,w*.7,-.4,h*.7)}for(let i=0;i<4;i++){const [a,b]=at(3+i*3,.7);S('gem',{x:a,y:-.3,z:b,h:near(1.6,3),w:near(.7,1.1),a:near(-.3,.3),b:near(-.3,.3)});node('geode',a*.82,.1,b*.82)}node('ore',...[at(8,.6)].flatMap(([a,b])=>[a,.1,b]));foe(-x*1.4,.3,-z*1.4);if(r()<.6)chest(-x*1.7,.1,-z*1.7)}
+      else if(t==='shroom'){for(let i=0;i<4;i++){const [x,z]=at(i*4,near(.42,.66)),h=near(1.8,H*.5);S('shroom',{x,y:h,z,R:near(1.6,2.6),h:.9,low:h,lit:1});top(x,h,z,2.1,.9,true)}for(let i=0;i<7;i++){const [x,z]=at(i*2+1,near(.4,.8)),h=near(.5,1.1);S('shroom',{x,y:h,z,R:near(.4,.8),h:.4,low:h,lit:1})}for(let i=0;i<3;i++){const [x,z]=at(2+i*5,.5);node(i?'bush':'flower',x,.1,z)}node('ore',...[at(9,.72)].flatMap(([a,b])=>[a,.1,b]));foe(0,.3,0)}
+      else if(t==='ruin'){block(0,0,5.4,5.4,-.8,.45,{worn:1});block(0,-.6,3.6,3.2,.45,.95,{worn:1});for(const [x,z,h] of [[-2.2,2.1,.5],[2.2,2.1,.34],[2.2,-2.1,.56],[-2.2,-2.1,.22]]){block(x,z,1.1,1.1,.45,.85,{worn:1});block(x,z,.78,.78,.85,H*h,{worn:1});if(h>.3)block(x,z,1.15,1.15,H*h,H*h+.4,{worn:1})}block(0,-2.1,5.6,1,H*.56+.4,H*.56+1,{worn:1});S('idol',{x:0,y:.95,z:-.9});solid(0,-.9,1.4,1.2,.95,3.8);chest(0,.45,1.7);o.fire=spot(R*.52,.1,R*.2);for(let i=0;i<3;i++){const [x,z]=at(i*5+2,.68);block(x,z,near(.8,1.4),near(.8,1.2),-.3,near(.3,.8),{worn:1})}foe(-R*.5,.3,0);foe(R*.4,.3,-R*.3)}
+      else if(t==='ore'){for(let i=0;i<6;i++){const [x,z]=at(i*3,near(.64,.78));if(i%2)rock(x,z,near(1.6,2.6),near(1.5,2.4),-.5,near(.8,1.8));node(i===5?'geode':'ore',x*.76,.1,z*.76)}for(const s of [-1,1]){S('beam',{x:s*1.9,y:-.4,z:0,w:.42,h:3.9,l:.42});solid(s*1.9,0,.42,.42,-.4,3.4)}S('beam',{x:0,y:3.4,z:0,w:5,h:.45,l:.5});solid(0,0,5,.5,3.4,3.85);S('crate',{x:-3,y:0,z:1.4,w:1.1,yaw:.4});S('crate',{x:-3.3,y:0,z:-.2,w:.8,yaw:1.2});o.fire=spot(3.2,.1,1.6);if(r()<.5)chest(-3,.1,-1.8)}
+      else{for(let i=0;i<4;i++){const [x,z]=at(i*4+2,.7);rock(x,z,near(1.8,3),near(1.6,2.8),-.5,near(1,2.4));if(i<2)node('rock',x*.66,.1,z*.66)}node('ore',...[at(0,.66)].flatMap(([a,b])=>[a,.1,b]));foe(0,.3,0);foe(R*.45,.3,R*.2);foe(-R*.4,.3,R*.3);chest(0,.1,-R*.6)}}
+    else if(kind==='tree'){
       base(13);const k=near(.9,1.08);limb([0,-.6,0,2.5],[-1.3,3.6,.4,1.7],[-.6,7,.2,1.35],[.8,12,-.8,.9],[1,15,-1,.5]);limb([-1.3,3.6,.4,1.4],[-5.4,7.4,1.3,.95],[-9.2,11.4,1.5,.5]);limb([-.6,6.4,.2,1.2],[4.6,8.2,.2,.85],[9.8,12.2,0,.45]);limb([-.6,7,.2,1],[-2,10,-4,.7],[-3,13.6,-7.6,.4]);
       ringOf(5,2.2,2.6,(x,z)=>limb([x*.3,.9,z*.3,.95],[x,.25,z,.6],[x*1.75,-.3,z*1.75,.2]));solid(-.5,.2,2.6,2.6,-1,7);
       canopy(1,19.5*k,-1,10,5.4);canopy(-9.6,14.6*k,1.5,7.4,4);canopy(10,15.3*k,0,6.8,3.7);canopy(-3,17*k,-8.4,6.6,3.6);if(r()<.6)canopy(3.4,13.4*k,8,4.8,2.6);
@@ -109,6 +117,6 @@ function makeWonders(){
   return {KINDS,HOME,build}}
 const WONDERS=makeWonders(), wonderName=k=>WONDERS.KINDS[k][0];
 /* The highest dome under a point that is not above y */
-const domeAt=(x,z,y)=>{let best=null,h=-1e3;for(const t of land.cellAt(x,z).wonder?.tops||[]){const d=((x-t[0])*(x-t[0])+(z-t[2])*(z-t[2]))/(t[3]*t[3]);if(d<1){const g=t[1]-t[4]*d;if(g<=y&&g>h){h=g;best=t}}}return best&&{y:h,soft:best[5]}};
+const domeAt=(x,z,y)=>{let best=null,h=-1e3,id=0;const c=land.cellAt(x,z);for(const [k,w] of [[255,c.wonder],...c.halls.map((q,i)=>[250+i,q])])if(w?.tops.length&&!land.gone.has(land.idOf(c,k)))for(const t of w.tops){const d=((x-t[0])*(x-t[0])+(z-t[2])*(z-t[2]))/(t[3]*t[3]);if(d<1){const g=t[1]-t[4]*d;if(g<=y&&g>h){h=g;best=t;id=land.idOf(c,k)}}}return best&&{y:h,soft:best[5],id}};
 /* The dome you went into from outside in this tick, however fast and whether you fell or rose. From below you still come up through it */
 const domeInto=()=>{let best=null;for(const t of land.cellAt(p.x,p.z).wonder?.tops||[]){const at=(x,z)=>t[1]-t[4]*min(1,((x-t[0])*(x-t[0])+(z-t[2])*(z-t[2]))/(t[3]*t[3])),y=at(p.x,p.z);if(y>t[1]-t[4]&&p.y<y&&p.oy>=at(p.ox,p.oz)-.05&&y>(best?.y??-1e3))best={y,soft:t[5]}}return best};

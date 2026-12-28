@@ -5,7 +5,7 @@ let life=null;                                       // {hp, drops, bells, span,
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
 function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=$('boss').hidden=true;casts.clear();talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
-  beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,lids:new Set(l.lids),drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
+  beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,lids:new Set(l.lids),drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;landState(l);for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
 /* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
 /* Alone you choose which endless land there is. The last one is remembered, and the gate in First Light leads there */
@@ -14,7 +14,7 @@ function toLand(n){n=okSeed(n)?+n:landSeed();keepLand(n);const s=soloSave();net?
 function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
   const R=Object.hasOwn(ISLANDS,s?.region)?s.region:'haven',ok=s&&s.region===R&&[s.x,s.y,s.z,s.yaw].every(Number.isFinite);
   return ok?{region:R,x:s.x,y:s.y,z:s.z,yaw:s.yaw,cp:clamp(num_(s.cp),0,ISLANDS[R].land?65535:ISLANDS[R].shrines.length-1),seed:ISLANDS[R].land&&num_(s.seed)||landSeed(),hp:clamp(num_(s.hp),1,HEARTS)}:{region:R}}
-function keepSolo(){const K=on_.link,s=K?.safe;if(s)try{localStorage.setItem(SOLO_KEY,JSON.stringify({...s,seed:land?.seed,cp:K.me.cp,hp:K.q.hp||HEARTS}))}catch{}}
+function keepSolo(){keepDigs();const K=on_.link,s=K?.safe;if(s)try{localStorage.setItem(SOLO_KEY,JSON.stringify({...s,seed:land?.seed,cp:K.me.cp,hp:K.q.hp||HEARTS}))}catch{}}
 function soloLink(){
   const K={on:false,me:null,err:[0,0,0],tracks:new Map(),left:0,server:()=>net.T};
   K.begin=m=>{
@@ -88,7 +88,7 @@ function drawLife(mv,now){
     else if(o.sign)tag(o,o.sign,o.position.x,o.position.y+.5,o.position.z)}
   for(const [id,d] of life.drops){
     if(net.T>d.until){life.drops.delete(id);continue}let o=wild.children.find(o=>o.drop===id);if(!o){o=d.kind==='heart'?new THREE.Mesh(heartG,heartM):d.kind==='ember'?new THREE.Mesh(emberG,litM):new THREE.Mesh(itemG,ITEMM[d.kind]??=mat(ITEMS[d.kind].color,{flatShading:true,emissive:ITEMS[d.kind].color,emissiveIntensity:.25}));o.drop=id;wild.add(o)}
-    const f=clamp((now-d.t0)/900,0,1);o.position.set(d.x,d.y+.5+(d.from||0)*(1-f*f)+sin(t*3+d.x)*.08,d.z);o.rotation.y=t*2}
+    const f=clamp((now-d.t0)/900,0,1);o.scale.setScalar(1+min(1,(d.n||1)*.11));o.position.set(d.x,d.y+.5+(d.from||0)*(1-f*f)+sin(t*3+d.x)*.08,d.z);o.rotation.y=t*2}
   for(const o of [...wild.children])if(o.drop&&!life.drops.has(o.drop))wild.remove(o);
   (R.people||[]).forEach((q,i)=>{const o=actor('n'+i,q.wear),d=hypot(q.x-p.x,q.z-p.z),a={x:q.x,y:q.y,z:q.z,yaw:d<9?Math.atan2(q.x-p.x,q.z-p.z):q.yaw,pose:0,vx:0,vy:0,vz:0};a.yaw=o.yawNow=(o.yawNow??q.yaw)+Math.atan2(sin(a.yaw-(o.yawNow??q.yaw)),cos(a.yaw-(o.yawNow??q.yaw)))*min(1,mv*5);
     if(d<70&&drawActor(o,a,mv))tag(o,q.name+questMark(q),q.x,q.y,q.z);else hideActor(o)});drawLines(now);drawBoss();

@@ -37,7 +37,7 @@ also(groundM,'rock',s=>{Object.assign(s.uniforms,{gM:{value:GRAIN.map},gN:{value
   #include <opaque_fragment>`)});
 through(groundM,'#7db4ff','1.-vColor.a',.34);
 const GRAIN=surface(noiseField(.035,'Ridged',31),()=>0,grey(.74,1),{bump:5,rough:[.5,.45]});
-const stoneL=mat('#fff',{vertexColors:true,flatShading:true,roughness:.88,envMapIntensity:.5});
+const stoneL=mat('#fff',{vertexColors:true,roughness:.88,envMapIntensity:.5});
 
 /* Masks: leaves and grass are flat cards whose picture says which parts are there */
 const cardTex=f=>{const t=paint(128,128,g=>{g.clearRect(0,0,128,128);f(g,rng(17))});t.anisotropy=4;return t};
@@ -84,7 +84,8 @@ const DEPTHS=128, depthTex=new THREE.DataTexture(new Uint8Array(DEPTHS*DEPTHS),D
 const seaM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...basin,deep:{value:depthTex},from:{value:new THREE.Vector2()},rip:{value:rippleTex},n:{value:noiseTex},t:windT,haze:{value:HAZE},sunDir:{value:new THREE.Vector3(38,92,-92).normalize()},size:{value:VIEW*2*64+128}},
   vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
   fragmentShader:`varying vec3 w;uniform sampler2D mirror;uniform float on;uniform vec2 px;uniform sampler2D deep,rip,n;uniform vec2 from;uniform float t,size;uniform vec3 haze,sunDir;
-  void main(){vec2 m=(w.xz-from)/size;float d=m.x<0.||m.y<0.||m.x>1.||m.y>1.?6.:7.5-texture2D(deep,m).r*12.;vec3 e=cameraPosition-w;float far=length(e);vec3 v=e/far;
+  void main(){vec2 m=(w.xz-from)/size;float d=m.x<0.||m.y<0.||m.x>1.||m.y>1.?6.:7.5-texture2D(deep,m).r*12.;if(d<-2.4)discard;      // not in the caves
+    vec3 e=cameraPosition-w;float far=length(e);vec3 v=e/far;
     vec2 a=texture2D(rip,w.xz*.045+vec2(t*.018,t*.011)).xy+texture2D(rip,w.zx*.11-vec2(t*.03,-t*.017)).xy-1.;float calm_=1.-smoothstep(60.,300.,far)*.8;vec3 N=normalize(vec3(a.x*.55*calm_,1.,a.y*.55*calm_));
     float f=.05+.95*pow(1.-max(dot(N,abs(v)),0.),mix(5.,3.4,on)),k=smoothstep(0.,4.5,d);vec3 R=reflect(-v,N),sky=mix(haze*1.02,vec3(.36,.66,.9),smoothstep(0.,.55,R.y));
     if(on>0.){vec2 q=gl_FragCoord.xy*px;q.y=1.-q.y;q+=N.xz*vec2(.03,.035)*mix(1.,.45,smoothstep(20.,160.,far));vec3 r=vec3(0.);for(int i=-2;i<=2;i++)r+=texture2D(mirror,clamp(q+vec2(0.,float(i)*.006),.002,.998)).rgb*(i==0?.36:i*i==1?.22:.1);sky=min(r,vec3(2.5));}
@@ -108,25 +109,26 @@ function groundG(c,step){
   const S=W*W;[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n].forEach((f,e)=>{for(let i=0;i<W;i++){const a=f(i),k=S+e*W+i;for(const [A,w] of [[P,3],[R,3],[U,2],[C,4]])for(let m=0;m<w;m++)A[k*w+m]=A[a*w+m];P[k*3+1]-=step*1.6}});
   const g=new THREE.BufferGeometry();for(const [k,A,w] of [['position',P,3],['normal',R,3],['uv',U,2],['color',C,4]])g.setAttribute(k,new THREE.BufferAttribute(A,w));g.setIndex(rowsIx(n));
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(32,(lo+hi)/2,32),hypot(46,(hi-lo)/2+4));return g}
-/* Walls, towers and hanging stones: the box that is solid, with its faces divided, roughened by noise and coloured course by course */
-function stonesG(c){
-  const P=[],C=[],x0=c.cx*64-32,z0=c.cz*64-32,A=new THREE.Vector3(),B=new THREE.Vector3(),D=new THREE.Vector3();
-  for(const b of c.boxes){if(b.hush)continue;const w=b.x1-b.x0,h=b.y1-b.y0,l=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;if(b.kind==='slab'){const K=carver();CARVE.stone(K,{x:cx-x0,y:b.y1,z:cz-z0,w},rng(floor_(cx*8+cz*64)));const q=K.H.stone;for(const v of q.p)P.push(v);q.c.forEach((v,i)=>{if(i%4<3)C.push(v)});continue}
-    const k=v=>clamp(Math.ceil(v/1.1),1,16);
-    let g=new THREE.BoxGeometry(w,h,l,k(w),k(h),k(l)).translate(cx,b.y1-h/2,cz);const a=g.attributes.position;
-    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),X=floor_(x*20+.5),Y=floor_(y*20+.5),Z=floor_(z*20+.5),top=abs(y-b.y1)<.01,j=.09;a.setXYZ(i,x+jag(X,Y,Z)*j,y+(top?-abs(jag(Z,X,Y))*.05:jag(Z,X,Y)*j),z+jag(Y,Z,X)*j)}
-    g=g.toNonIndexed();const q=g.attributes.position.array,m=land.mix(cx,cz),green=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*GRASS[i][e],0)),grey_=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*ROCK[i][e],0)*.25+TINT.stone[e]*.72);
-    for(let i=0;i<q.length;i+=9){A.set(q[i+3]-q[i],q[i+4]-q[i+1],q[i+5]-q[i+2]);B.set(q[i+6]-q[i],q[i+7]-q[i+1],q[i+8]-q[i+2]);const up=D.crossVectors(A,B).normalize().y,course=floor_(q[i+1]/.8),v=.84+.32*(jag(course,floor_((q[i]+q[i+2])/1.6),b.y1)+.5),moss=up>.6&&(jag(floor_(q[i]),4,floor_(q[i+2]))>-.1)?1:0;for(let e=0;e<3;e++){for(let o=0;o<3;o++)P.push(q[i+e*3+o]-(o===0?x0:o===2?z0:0));for(let o=0;o<3;o++)C.push((moss?green[o]:grey_[o])*v)}}g.dispose()}
-  if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g}
+/* Walls, towers and hanging stones: the box that is solid, laid in cut stone like the landmarks, in the colour of the country */
+function stonesG(c){                                 // without what has fallen
+  const P=[],C=[],x0=c.cx*64-32,z0=c.cz*64-32;
+  for(const b of c.boxes){if(b.hush||land.gone.has(b.id))continue;const w=b.x1-b.x0,h=b.y1-b.y0,l=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;if(b.kind==='slab'){const K=carver();CARVE.stone(K,{x:cx-x0,y:b.y1,z:cz-z0,w},rng(floor_(cx*8+cz*64)));const q=K.H.stone;for(const v of q.p)P.push(v);q.c.forEach((v,i)=>{if(i%4<3)C.push(v)});continue}
+    const K=carver(),r=rng(floor_(cx*8)*31^floor_(cz*8)*17^floor_(b.y1*4));CARVE.block(K,{x:cx-x0,y:b.y0,z:cz-z0,w,h,l,worn:1},r);const m=land.mix(cx,cz),tone=[0,1,2].map(e=>.62+.38*m.reduce((s,v,i)=>s+v*ROCK[i][e],0)/TINT.stone[e]),green=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*GRASS[i][e],0)*.6+TINT.moss[e]*.4);
+    if(w>1.3&&l>1.3&&r()<.6)CARVE.moss(K,{x:cx-x0+(r()-.5)*w*.3,y:b.y1+.02,z:cz-z0+(r()-.5)*l*.3,w:min(w,2+r()*3),l:min(l,2+r()*3)},r);for(const h of ['stone','soft']){const q=K.H[h],t=h==='soft'?green.map((v,i)=>v/TINT.moss[i]):tone;for(const v of q.p)P.push(v);q.c.forEach((v,i)=>{if(i%4<3)C.push(v*t[i%4])})}}
+  if(c.mouth){                                       // the way into a cave: boulders on both sides and across the top, so that you see it from afar
+    const {x,y,z,k}=c.mouth,a=k/16*Math.PI*2,u=cos(a),v=sin(a),K=carver(),r=rng(c.cx*911^c.cz*353),rise=(()=>{let t=0;while(t<14&&land.h(x+u*t,z+v*t)-y<4.2)t+=.5;return t-2})(),put=(side,on,up,w,h,l,moss)=>{on+=rise;const X=x-v*side+u*on,Z=z+u*side+v*on;CARVE.rock(K,{x:X-x0,y:up===null?land.h(X,Z)-h*.3:y+up,z:Z-z0,w,h,l,moss,bare:!moss},r)};
+    for(const s of [-1,1]){put(s*5.3,.4,null,3.4,4.2,3.2,s>0);put(s*4.9,2.6,2.6,3,3.4,3.2,s<0);put(s*6.8,-2,null,2,1.7,1.8,false);put(s*5.6,-4,null,1.2,.9,1.1,true)}put(-1.7,2.6,4.9,4.6,2.3,3.4,true);put(2.2,2.9,4.7,4.2,2.8,3.6,false);put(.4,4.6,6.2,4.4,2.2,3.6,true);
+    for(const h of ['stone','soft']){for(const q of K.H[h].p)P.push(q);K.H[h].c.forEach((q,i)=>{if(i%4<3)C.push(q)})}}
+  if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('normal',new THREE.BufferAttribute(crease(P,.8),3));return g}
 
 /* A cell comes into view, changes its fineness, and goes. o: {c, lod, mesh, stone, rows, things} */
 function showCell(c,lod){
-  let o=drawn.get(c.key);if(!o){o={c,lod:-1,things:null};drawn.set(c.key,o);const by=a=>LEAVES[c.biome][floor_(abs(a*7919)%4)],K=[0,1,2,3].map(i=>rgb(LEAVES[c.biome][i]));
-    o.trunk=rowsOf(c.trees.map(([x,y,z,s,a])=>[x,y,z,s,s,a,c.biome===2?[.35,.27,.24]:c.biome===1?[.3,.2,.17]:[.42,.29,.2]]));o.crown=rowsOf(c.trees.map(([x,y,z,s,a],i)=>[x,y,z,s*1.08,s,a,K[floor_(a*7919)%4]]));o.heart=rowsOf(c.trees.map(([x,y,z,s,a])=>[x,y,z,s,s,a,K[floor_(a*7919)%4].map(v=>v*.42)]));
-    o.rocks=rowsOf(c.rocks.map(([x,y,z,s,a])=>[x,y+s*.12,z,s,s,a,ROCK[c.biome].map((v,i)=>v*.62+SAND[i]*.34)]));const hr=rng(Math.imul(c.cx,83492791)^Math.imul(c.cz,29349667)),heap=[];if(c.biome===1||c.biome===2)for(const [x,,z] of c.trees)if(hr()<.55){const a=hr()*6.28,d=1.5+hr()*1.6,X=x+cos(a)*d,Z=z+sin(a)*d,h=land.h(X,Z),[u,v]=land.slope(X,Z),k=.7+hr()*.8;if(h>1.8&&abs(u)+abs(v)<.5)heap.push([X,h-.04,Z,k,k*(.55+hr()*.4),hr()*6.28,rgb(LEAVES[1][hr()*4|0])])}
+  let o=drawn.get(c.key);if(!o){o={c,lod:-1,things:null};drawn.set(c.key,o);
+    treeRows(o);const hr=rng(Math.imul(c.cx,83492791)^Math.imul(c.cz,29349667)),heap=[];if(c.biome===1||c.biome===2)for(const [x,,z] of c.trees)if(hr()<.55){const a=hr()*6.28,d=1.5+hr()*1.6,X=x+cos(a)*d,Z=z+sin(a)*d,h=land.h(X,Z),[u,v]=land.slope(X,Z),k=.7+hr()*.8;if(h>1.8&&abs(u)+abs(v)<.5)heap.push([X,h-.04,Z,k,k*(.55+hr()*.4),hr()*6.28,rgb(LEAVES[1][hr()*4|0])])}
     if(c.biome===1){o.litter=rowsOf(heap);o.mound=rowsOf(heap.map(q=>[...q.slice(0,6),q[6].map(v=>v*.5)]))}else o.drift=rowsOf(heap.map(q=>[...q.slice(0,6),[.8,.86,.94]]));
-    const s=stonesG(c);if(s){o.stone=new THREE.Mesh(s,stoneL);o.stone.castShadow=o.stone.receiveShadow=true;o.stone.position.set(c.cx*64-32,0,c.cz*64-32);landG.add(o.stone)}}
-  if(o.lod===lod)return;const g=groundG(c,LODS[lod]);if(o.mesh){o.mesh.geometry.dispose();o.mesh.geometry=g}else{o.mesh=new THREE.Mesh(g,groundM);o.mesh.position.set(c.cx*64-32,0,c.cz*64-32);o.mesh.receiveShadow=true;landG.add(o.mesh)}o.low=g.boundingSphere.center.y-Math.sqrt(max(0,(g.boundingSphere.radius)**2-46**2))+4;o.mesh.castShadow=lod===0;o.lod=lod}
+    putStones(o)}
+  if(o.lod===lod)return;const g=groundG(c,LODS[lod]);if(o.mesh){o.mesh.geometry.dispose();o.mesh.geometry=g}else{o.mesh=new THREE.Mesh(g,groundM);o.mesh.position.set(c.cx*64-32,0,c.cz*64-32);o.mesh.receiveShadow=true;landG.add(o.mesh)}o.low=g.boundingSphere.center.y-Math.sqrt(max(0,(g.boundingSphere.radius)**2-46**2))+4;o.mesh.castShadow=lod===0;o.lod=lod;o.holed=false;o.holes=lod===0&&!!c.sect}
+function putStones(o){const {c}=o;if(o.stone){o.stone.geometry.dispose();landG.remove(o.stone);o.stone=null}const s=stonesG(c);if(s){o.stone=new THREE.Mesh(s,stoneL);o.stone.castShadow=o.stone.receiveShadow=true;o.stone.position.set(c.cx*64-32,0,c.cz*64-32);landG.add(o.stone)}}
 function hideCell(o){for(const m of [o.mesh,o.stone])if(m){m.geometry.dispose();landG.remove(m)}dropWonder(o);bareCell(o);drawn.delete(o.c.key)}
 function bareCell(o){for(const q of o.things||[]){q.tag?.remove();q.removeFromParent()}o.things=null}
 function fillCell(o){                               // what you can use: made only close by, and in the same lists as on the islands, so everything there works on them unchanged
@@ -134,18 +136,18 @@ function fillCell(o){                               // what you can use: made on
   c.nodes.forEach(([k,x,y,z],i)=>{put(things,M(NODEG[k]??=mergeC(NODE_LOOK[k]),wildM),x,y,z,i*2.4).node=land.idOf(c,i)});
   if(c.chest){const q=new THREE.Group(),lid=M(lidG,wildM);lid.position.set(0,.62,.45);q.add(M(chestG,wildM),lid);q.lid=lid;q.chest=land.idOf(c,0);put(things,q,c.chest.x,c.chest.y,c.chest.z)}
   if(c.shrine&&c.shrine.code){const {x,y,z,code}=c.shrine,q=new THREE.Group(),f=new THREE.Mesh(flameG,unlitM);q.add(M(shrineG,stoneM),f);q.flame=f;q.shrine=code;put(signs,q,x+1.6,y,z)}
-  if(c.fire){const q=new THREE.Group(),a=blaze(.55),b=blaze(.34),d=blaze(.3);a.position.y=.4;b.position.set(.26,.3,.12);d.position.set(-.22,.28,-.2);q.add(M(logsG,mat('#6b4529')),a,b,d);put(landG,q,...c.fire)}}
-const forgetLand=()=>{for(const o of [...drawn.values()])hideCell(o);tiles.clear();landG.of=null;landG.at_=null;landG.visible=false;fireLight.intensity=0;hand?.terminate();hand=null};
+  for(const f of [c.fire,...c.halls.map(w=>w.fire)])if(f){const q=new THREE.Group(),a=blaze(.55),b=blaze(.34),d=blaze(.3);a.position.y=.4;b.position.set(.26,.3,.12);d.position.set(-.22,.28,-.2);q.add(M(logsG,mat('#6b4529')),a,b,d);put(landG,q,...f)}}
+const forgetLand=()=>{for(const o of [...drawn.values()])hideCell(o);tiles.clear();landG.of=null;landG.at_=null;landG.visible=false;fireLight.intensity=0;hand?.terminate();hand=null;forgetCaves()};
 
 /* Cells ahead of you are made in a worker thread */
 let hand=null, asked=new Set();
 function hire(){hand?.terminate();asked=new Set();hand=null;const of=land;
-  try{const u=URL.createObjectURL(new Blob([`${makeWonders};${makeLand};let L;onmessage=e=>{const m=e.data;if(m.seed!==undefined){L=makeLand(m.seed,m.gates);return}for(const [x,z] of m.want){const o=L.make(x,z);postMessage(o,[o.H.buffer])}}`],{type:'text/javascript'}));hand=new Worker(u);URL.revokeObjectURL(u);
+  try{const u=URL.createObjectURL(new Blob([`${makeWonders};${makeCaves};${makeLand};let L;onmessage=e=>{const m=e.data;if(m.seed!==undefined){L=makeLand(m.seed,m.gates);return}for(const [x,z] of m.want){const o=L.make(x,z);postMessage(o,[o.H.buffer])}}`],{type:'text/javascript'}));hand=new Worker(u);URL.revokeObjectURL(u);
     hand.onmessage=e=>{const o=e.data;asked.delete(o.key);if(land===of&&!land.cells.has(o.key)){if(o.shrine)o.shrine=land.shrine(...land.blockOf(o.cx*64,o.cz*64));land.give(o)}};hand.onerror=()=>{hand=null;asked.clear()};hand.postMessage({seed:land.seed,gates:land.gates})}catch{hand=null}}
 
 /* Grass round your feet, in squares of 8 m that are sown once and copied in while they can be seen */
 const tiles=new Map(), PLOT_=8, sown=(a,b)=>{const key=a+','+b;let q=tiles.get(key);if(q)return q;const r=rng(Math.imul(a,73856093)^Math.imul(b,19349663)),l=[],m=land.mix(a*PLOT_+4,b*PLOT_+4),many=84*(m[0]+m[1]*.9+m[2]*.3+m[3]*.22);
-  for(let i=0;i<many;i++){const x=(a+r())*PLOT_,z=(b+r())*PLOT_,h=land.h(x,z),[u,v]=land.slope(x,z);if(h<1.6||abs(u)+abs(v)>.8)continue;const s=.6+r()*.6,k=1+r()*.3,bloom_=r()<.05,c=bloom_?rgb(['#ffd36b','#e2452b','#ff9ab8','#fff3d9'][r()*4|0]):[0,1,2].map(e=>(GRASS[0][e]*m[0]+GRASS[1][e]*m[1]+GRASS[2][e]*m[2]+GRASS[3][e]*m[3])*k);l.push([x,h-.04,z,s,s*(.8+r()*.6),r()*3.1,c])}
+  for(let i=0;i<many;i++){const x=(a+r())*PLOT_,z=(b+r())*PLOT_,h=land.h(x,z),[u,v]=land.slope(x,z);if(h<1.6||abs(u)+abs(v)>.8||land.gapAt(x,z)<.5)continue;const s=.6+r()*.6,k=1+r()*.3,bloom_=r()<.05,c=bloom_?rgb(['#ffd36b','#e2452b','#ff9ab8','#fff3d9'][r()*4|0]):[0,1,2].map(e=>(GRASS[0][e]*m[0]+GRASS[1][e]*m[1]+GRASS[2][e]*m[2]+GRASS[3][e]*m[3])*k);l.push([x,h-.04,z,s,s*(.8+r()*.6),r()*3.1,c])}
   q=rowsOf(l);q.y=land.h(a*PLOT_+4,b*PLOT_+4);if(tiles.size>420)tiles.delete(tiles.keys().next().value);tiles.set(key,q);return q};
 
 function landFrame(now){
@@ -160,19 +162,20 @@ function landFrame(now){
   const until=performance.now()+(all?1e9:3);let left=landG.todo.length;while(landG.todo.length&&performance.now()<until){const q=landG.todo[0],k=q[1]+','+q[2];if(!land.cells.has(k)&&hand&&!all&&q[0]>2.2&&asked.has(k)){landG.todo.push(landG.todo.shift());if(--left<=0)break;continue}landG.todo.shift();showCell(land.cell(q[1],q[2]),q[3]);const o=drawn.get(k);if(q[0]<2.3&&!o.things)fillCell(o)}
   if(landG.deep&&!landG.todo.length){landG.deep=false;const D=depthTex.image.data,S=seaM.uniforms.size.value,x=cx*64-S/2,z=cz*64-S/2;for(let j=0,k=0;j<DEPTHS;j++)for(let i=0;i<DEPTHS;i++,k++){const X=x+(i+.5)*S/DEPTHS,Z=z+(j+.5)*S/DEPTHS;D[k]=clamp((7.5+(land.cells.has(Math.round(X/64)+','+Math.round(Z/64))?land.h(X,Z):land.raw(X,Z)))/12,0,1)*255}seaM.uniforms.from.value.set(x,z);depthTex.needsUpdate=true}
   sea.position.set(e.x,0,e.z);seaM.uniforms.sunDir.value.copy(water.material.uniforms.sunDir.value);
+  const dt=min(.05,max(0,(now-(landG.was||now))/1000));landG.was=now;downsFrame(dt);const shut=landG.shut=cavesFrame(e,all,dt);      // shut: under the ground, and no way out in sight
   // what stands in view
   for(const o of ALL_HERDS)o.n=0;let fire=null,fd=70;const lit_=[];
-  for(const o of drawn.values()){const {c}=o,d=hypot(c.cx*64-e.x,c.cz*64-e.z),b=o.mesh.geometry.boundingSphere,seen=!unseen(c.cx*64,b.center.y+3,c.cz*64,b.radius+6,d<90);if(o.stone)o.stone.visible=seen&&d<390;wonderSeen(o,e);
-    if(c.fire){const f=hypot(c.fire[0]-p.x,c.fire[1]-p.y,c.fire[2]-p.z);if(f<120)lit_.push([f,c.fire]);if(f<fd){fd=f;fire=c.fire}}if(!seen)continue;const h=HERDS[c.biome],near=d<74*[.5,.85,1.15][gfx.detail];
+  for(const o of drawn.values()){const {c}=o,d=hypot(c.cx*64-e.x,c.cz*64-e.z),b=o.mesh.geometry.boundingSphere,seen=!unseen(c.cx*64,b.center.y+3,c.cz*64,b.radius+6,d<90);if(o.stone)o.stone.visible=seen&&!shut&&d<390;wonderSeen(o,e);if(shut&&o.wonder&&o.c.wonder.y>e.y+8)o.wonder.visible=false;
+    if(c.fire){const f=hypot(c.fire[0]-p.x,c.fire[1]-p.y,c.fire[2]-p.z);if(f<120)lit_.push([f,c.fire]);if(f<fd){fd=f;fire=c.fire}}for(const w of c.halls)if(w.fire){const f=hypot(w.fire[0]-p.x,w.fire[1]-p.y,w.fire[2]-p.z);if(f<fd){fd=f;fire=w.fire}}if(!seen||shut)continue;const h=HERDS[c.biome],near=d<74*[.5,.85,1.15][gfx.detail];
     if(d<330)pour(h.trunk,o.trunk);if(near){pour(h.near,o.crown);pour(h.heart,o.heart)}else pour(h.far,o.crown);pour(stones[near?0:1],o.rocks);if(d<130){pour(mounds,o.mound);pour(litter,o.litter);pour(drifts,o.drift)}}
-  const R=[2,4,5][gfx.detail],a=floor_(e.x/PLOT_),b=floor_(e.z/PLOT_);let sow=all?1e9:3;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=(a+i+.5)*PLOT_,z=(b+j+.5)*PLOT_;if(hypot(x-e.x,z-e.z)>R*PLOT_)continue;const k=(a+i)+','+(b+j);if(!tiles.has(k)&&sow--<=0)continue;const q=sown(a+i,b+j);if(q.n&&!unseen(x,q.y,z,8,false))pour(tufts,q)}
+  const R=[2,4,5][gfx.detail],a=floor_(e.x/PLOT_),b=floor_(e.z/PLOT_);let sow=all?1e9:3;if(!shut)for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=(a+i+.5)*PLOT_,z=(b+j+.5)*PLOT_;if(hypot(x-e.x,z-e.z)>R*PLOT_)continue;const k=(a+i)+','+(b+j);if(!tiles.has(k)&&sow--<=0)continue;const q=sown(a+i,b+j);if(q.n&&!unseen(x,q.y,z,8,false))pour(tufts,q)}
   for(const o of ALL_HERDS){o.count=o.n;o.visible=o.n>0;if(o.n)for(const [q,w] of [[o.instanceMatrix,16],[o.instanceColor,3]]){q.clearUpdateRanges();q.addUpdateRange(0,o.n*w);q.needsUpdate=true}}
   // fires light what is round them, the mist above them and the sparks they throw
   if(fire){fireLight.position.set(fire[0],fire[1]+1.1,fire[2]);fireLight.intensity=(calm?26:26+sin(now/70)*4+sin(now/43)*3)*(1-smooth(45,70,fd));if(!calm&&Math.random()<.12&&fd<50)puff(fire[0],fire[1]+1,fire[2],1,SPARK,.6,2.4,.9)}else fireLight.intensity=0;
   lit_.sort((a,b)=>a[0]-b[0]);lamps.length=0;for(const [,f] of lit_.slice(0,8))lamps.push([f[0],f[1]+1,f[2]]);while(lamps.length<8)lamps.push([0,-500,0]);
 }
 const landLook=()=>{const m=land.mix(p.x,p.z),U=mixM.uniforms;['slope','offs','power'].forEach((n,j)=>U[n].value.set(...[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*LAND_LOOK[i][j][e],0))));U.sat.value=m.reduce((s,v,i)=>s+v*LAND_LOOK[i][3],0)};
-const landWhere=()=>{const m=land.mix(p.x,p.z),d=hypot(p.x,p.z);const w=land.cellAt(p.x,p.z).wonder;return `${LAND_NAME[m.indexOf(max(...m))]}${w?`, ${wonderName(w.kind)}`:`, ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} from where you arrived`}`};
+const landWhere=()=>{const deep=caveWhere();if(deep)return deep;const m=land.mix(p.x,p.z),d=hypot(p.x,p.z);const w=land.cellAt(p.x,p.z).wonder;return `${LAND_NAME[m.indexOf(max(...m))]}${w?`, ${wonderName(w.kind)}`:`, ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} from where you arrived`}`};
 const landCells=(x,z,r=6)=>new Set([[-r,-r],[r,-r],[-r,r],[r,r]].map(([a,b])=>land.cellAt(x+a,z+b)));      // the cells within reach of somebody
 const nodeAt_=i=>land?land.node(i):ISLANDS[net.region].nodes[i], chestAt_=i=>land?land.chest(i):ISLANDS[net.region].chests[i], nodeUp=i=>land?life.nodes[i]!==0:!!life.nodes?.[i];
 Object.assign(HEAR,{lid(m){if(!life)return;m.up?life.lids.add(m.i):life.lids.delete(m.i)}});

@@ -38,7 +38,7 @@ const EVENTS={
   swarm:{name:'Drone swarm',text:'Drones are coming up from below. Drive them off together',secs:90,begin(L){L.guests(4)},step:L=>!L.foes.some(f=>f.guest&&f.state!==GONE)},
 };
 function openLife(id,env){
-  const R=ISLANDS[id], far=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z), L={T:0,foes:[],drops:[],shots:[],discs:[],bells:(R.bells||[]).map(()=>0),span:[0,0],nodes:land?new Map():(R.nodes||[]).map(([k])=>({left:NODES[k].hits,until:0})),event:null,next:EVERY*120,players:[]};let n=0;
+  const R=ISLANDS[id], DEEP_=land?land.DEEP-4:WATER, far=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z), L={T:0,foes:[],drops:[],shots:[],discs:[],bells:(R.bells||[]).map(()=>0),span:[0,0],nodes:land?new Map():(R.nodes||[]).map(([k])=>({left:NODES[k].hits,until:0})),event:null,next:EVERY*120,players:[]};let n=0;
   const foe=(type,x,y,z,o)=>{const F=FOES[type];return {id:'f'+ ++n,type,F,home:{x,y,z},x,y:y+(F.fly||0),z,yaw:0,vx:0,vy:0,vz:0,hp:F.hp,state:IDLE_,at:0,wait:0,think:n*7%60,goal:null,prey:null,hits:new Map(),turn:0,perched:!!F.perch,...o}};
   for(const [type,x,y,z] of R.foes||[])L.foes.push(foe(type,x,y,z));
   /* The endless land has no lists: what stands near a point is asked of its cells. lairs: the creatures of each cell that somebody is, or was, close to. A cell nobody is near keeps
@@ -52,8 +52,8 @@ function openLife(id,env){
     L.foes=[];for(const [k,o] of lairs){o.on=near.has(k)||o.on&&players.some(q=>hypot(q.r.p.x-o.x,q.r.p.z-o.z)<ASLEEP);if(o.on)L.foes.push(...o.foes);else if(o.foes.every(f=>f.state===GONE?L.T-f.at>f.F.back*120:f.hp===f.F.hp))lairs.delete(k)}
     if(lairs.size>KEPT*max(1,players.length))for(const [k,o] of lairs)if(!o.on){lairs.delete(k);if(lairs.size<=KEPT)break}}
   const go=(f,s)=>{f.state=s;f.at=L.T}, well=q=>q.hp>0&&!q.out, calmPlace=o=>shrinesBy(o).some(([x,y,z])=>hypot(o.x-x,o.z-z)<7&&abs(o.y-y)<5), inRing=o=>R.ring&&hypot(o.x-R.ring.x,o.z-R.ring.z)<R.ring.r&&abs(o.y-R.ring.y)<4;
-  const drop=(kind,x,y,z,from=0)=>{const d={id:++n,kind,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),until:L.T+LOOTT*120};if(L.drops.length>120)L.drops.shift();L.drops.push(d);env.tell({k:'drop',d,from})};
-  L.state=q=>({hp:q.hp,nodes:G?Object.fromEntries([...L.nodes].filter(([,o])=>o.left<=0).map(([i])=>[i,0])):L.nodes.map(o=>o.left>0?1:0),lids:[...lids.keys()],drops:L.drops,discs:L.discs,bells:L.bells,span:L.span,event:L.event&&{id:L.event.id,until:L.event.until}});
+  const drop=(kind,x,y,z,from=0,many=1)=>{const d={id:++n,kind,...(many>1&&{n:many}),x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),until:L.T+LOOTT*120};if(L.drops.length>120)L.drops.shift();L.drops.push(d);env.tell({k:'drop',d,from})};
+  L.state=q=>({hp:q.hp,nodes:G?Object.fromEntries([...L.nodes].filter(([,o])=>o.left<=0).map(([i])=>[i,0])):L.nodes.map(o=>o.left>0?1:0),lids:[...lids.keys()],drops:L.drops,discs:L.discs,bells:L.bells,span:L.span,event:L.event&&{id:L.event.id,until:L.event.until},...D?.state(q)});
   L.rain=()=>{const l=R.shower;for(let i=0;i<9;i++){const [x0,x1,z0,z1]=l[Math.random()*l.length|0],x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0),y=groundAt(x,z,90);if(y>-6)return drop('ember',x,y,z,14)}};
   L.guests=k=>{const [x,y,z]=R.den;for(let i=0;i<k;i++)L.foes.push(foe('drone',x+cos(i*2.4)*5,y,z+sin(i*2.4)*5,{guest:true}))};
   L.start=id=>{const E=EVENTS[id];L.event={id,until:L.T+E.secs*120};env.tell({k:'event',id,until:L.event.until});E.begin?.(L)};
@@ -66,7 +66,7 @@ function openLife(id,env){
   L.look=f=>f.state+8*(f.F.moves?f.turn%f.F.moves.length:0);
   /* Things in flight, from creatures and from players: {kind, x,y,z, vx,vy,vz, g: how it falls, r, hit, from: a creature or a player, life: seconds, disc: leaves a platform for that many seconds} */
   L.shoot=o=>{const s={g:0,...o,id:++n,until:L.T+(o.life||2.5)*120};L.shots.push(s);const r=v=>+v.toFixed(2);env.near(s.x,s.y,s.z,{k:'shot',s:{id:s.id,kind:s.kind,x:r(s.x),y:r(s.y),z:r(s.z),vx:r(s.vx),vy:r(s.vy),vz:r(s.vz),g:s.g,by:s.from.id,back:s.back}});return s};
-  const wallAt=(x,y,z)=>boxes.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1)||!!G&&y<G.h(x,z);
+  const wallAt=(x,y,z)=>boxes.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1)||!!G&&G.solid(x,y,z);
   const touches=(q,x,y,z,r)=>{const b=q.r.p;return hypot(b.x-x,b.z-z)<r+.42&&y>b.y-r&&y<b.y+b.h+r};
   function flying(s,players,d){
     boxesNear(s.x,s.z);
@@ -76,10 +76,10 @@ function openLife(id,env){
       if(s.q){for(const f of L.foes)if(f.state!==GONE&&!s.hits.has(f)&&hypot(f.x-s.x,f.z-s.z)<f.F.r+s.r&&s.y>f.y-s.r-.25&&s.y<f.y+f.F.h+s.r+.25){if(s.splash)return landed(s);s.hits.add(f);wound(f,s.q,s.hit,s.push,s.vx,s.vz,s.hit>=5);if(!s.back)return landed(s)}
         for(const o of rivals(s.q))if(!s.hits.has(o)&&touches(o,s.x,s.y,s.z,s.r)){if(s.splash)return landed(s);s.hits.add(o);L.hurt(o,hearts(s.hit),s.vx,s.vz,min(14,s.push));if(!s.back)return landed(s)}continue}
       for(const q of players)if(well(q)&&touches(q,s.x,s.y,s.z,s.r)&&L.hurt(q,s.hit,s.vx,s.vz,s.push))return landed(s)}
-    if(L.T>=s.until||s.y<WATER)landed(s)}
+    if(L.T>=s.until||s.y<DEEP_)landed(s)}
   function landed(s){s.done=true;if(s.splash)blast(s.q,s.x-s.vx*.012,s.y-s.vy*.012,s.z-s.vz*.012,s.splash,s.hit,s.push);env.near(s.x,s.y,s.z,{k:'shotend',id:s.id,x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2)});
-    if(s.disc&&s.y>WATER&&L.discs.length<12){const from=L.T+(env.lag||1),o={id:s.id,x:Math.round(s.x*2)/2,y:Math.round((max(s.y,groundAt(s.x,s.z,s.y+1))+.7)*4)/4,z:Math.round(s.z*2)/2,from,to:from+s.disc*120};L.discs.push(o);discAt(o);env.tell({k:'disc',o})}}
-  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)){if(!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);for(const k in q.won.quest){const D=QUESTS[k]?.down;if(D?.[0]===f.type&&q.won.quest[k]<=D[1]&&!q.won.done.includes(k))env.quest(q,k,'more')}}env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
+    if(s.disc&&s.y>DEEP_&&L.discs.length<12){const from=L.T+(env.lag||1),o={id:s.id,x:Math.round(s.x*2)/2,y:Math.round((max(s.y,groundAt(s.x,s.z,s.y+1))+.7)*4)/4,z:Math.round(s.z*2)/2,from,to:from+s.disc*120};L.discs.push(o);discAt(o);env.tell({k:'disc',o})}}
+  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)){if(!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);for(const k in q.won.quest){const D=QUESTS[k]?.down;if(D?.[0]===f.type&&q.won.quest[k]<=D[1]&&!q.won.done.includes(k))env.quest(q,k,'more')}}env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<DEEP_+1)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
   /* Harm to a creature. push: how hard it is thrown; firm: enough to stop a heavy one. A creature that was just stopped is not stopped again at once, so nothing can be held still by a quick weapon */
   function wound(f,q,n,push,dx,dz,firm,fist){
     f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
@@ -94,14 +94,14 @@ function openLife(id,env){
     const b=q.r.p,fx=-sin(b.look),fz=-cos(b.look),eye=[b.x,b.y+1,b.z];if(M.shot)return fire(q,M);if(M.area)return blast(q,b.x,b.y+.6,b.z,M.area,M.hit,M.push);
     const at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<M.reach&&o.y-b.y<2.6+(M.reach-2.7)*.4&&b.y-o.y<h+.8&&(d<1||(dx*fx+dz*fz)/d>M.cone)?[dx,dz]:null};
     for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...along(...d,fx,fz),M.hit>=5)}
-    for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,min(2,M.hit));
+    if(M.dig&&D)D.mine(q,M);else if(M.cast)fish(q);else{for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,min(2,M.hit)*(M.dig||1));D?.bash(q,min(3,M.hit),M.reach-.6)}
     for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...along(...d,fx,fz),min(14,M.push))}}
   function blast(q,x,y,z,r,n,push){                   // everything around a point, unless a wall is between
-    for(const f of [...L.foes])if(f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)-f.F.r<r&&sight([x,y+.3,z],mid(f)))wound(f,q,n,push,f.x-x,f.z-z,n>=4);
+    D?.blast(q,x,y,z,r*.7,n);for(const f of [...L.foes])if(f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)-f.F.r<r&&sight([x,y+.3,z],mid(f)))wound(f,q,n,push,f.x-x,f.z-z,n>=4);
     for(const o of rivals(q)){const p=o.r.p;if(hypot(p.x-x,p.y+.8-y,p.z-z)<r)L.hurt(o,hearts(n),p.x-x,p.z-z,min(14,push))}}
   /* Where the crosshair of a player points: along the view from behind their shoulder, to the first wall, or to a creature close to that line */
   function aimAt(q){const b=q.r.p,s=-b.fy,c=Math.sqrt(max(0,1-s*s)),t=Math.asin(clamp(s,-1,1))+.14,o=t<0?t*.55:t,X=b.x+sin(b.look)*cos(o)*6.5,Y=b.y+2.2+sin(o)*6.5,Z=b.z+cos(b.look)*cos(o)*6.5;let x,y,z;
-    for(let k=7;k<62;k+=.4){x=X-sin(b.look)*c*k;y=Y-s*k;z=Z-cos(b.look)*c*k;if(wallAt(x,y,z)||y<WATER)break;const f=L.foes.find(f=>f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)<f.F.r+.55);if(f)return mid(f)}return [x,y,z]}
+    for(let k=7;k<62;k+=.4){x=X-sin(b.look)*c*k;y=Y-s*k;z=Z-cos(b.look)*c*k;if(wallAt(x,y,z)||y<DEEP_)break;const f=L.foes.find(f=>f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)<f.F.r+.55);if(f)return mid(f)}return [x,y,z]}
   function fire(q,M){
     const b=q.r.p,S=M.shot,k=M.grow?b.pow:0,hit=M.hit+Math.round((M.grow||0)*k),v=S.speed+(S.grow||0)*k,[tx,ty,tz]=aimAt(q),o={kind:S.kind,r:S.r,hit,push:M.push+k*8,from:q,q,hits:new Set(),splash:S.splash,back:S.back&&Math.round(S.back*120),g:S.g||0};
     if(S.rain){for(let i=0;i<S.n;i++){const a=i*2.4,r=S.rain*Math.sqrt((i+.5)/S.n);L.shoot({...o,hits:new Set(),x:tx+cos(a)*r,y:ty+11+i*1.3,z:tz+sin(a)*r,vx:0,vy:-S.speed,vz:0})}return}
@@ -110,18 +110,20 @@ function openLife(id,env){
   function strike(q){                                 // shortcut: no rewind to what the player saw, the reach is generous instead; rewind if far-away players miss often
     const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?along(dx,dz,fx,fz):null};
     for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;wound(f,q,n,11+n*3,...d,n>1,true)}
-    for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,n);
+    for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,n);D?.bash(q,n,2);
     for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}
   }
   /* Materials: a few blows and what it holds lies on the ground, for whoever walks over it */
   function chip(q,i,n=1){
     const o=nodeState(i),[kind,x,y,z]=nodeOf(i),N=NODES[kind];if(o.left<=0)return;o.left-=n;if(G)o.until=L.T+N.back*120;env.near(x,y+.8,z,{k:'pow',w:'chip',i,by:q.id});if(o.left>0)return;
     o.until=L.T+N.back*120;env.tell({k:'node',i,up:0});let a=i;for(const [item,k] of Object.entries(N.gives))for(let j=0;j<k;j++,a+=2.4)drop(item,x+cos(a)*.9,y,z+sin(a)*.9)}
+  const D=G&&openGather({L,G,env,drop,chip,nodesBy,nodeState,lids});
+  L.fellFor=(q,id,n)=>D?.hit(q,id,n);L.settle=o=>D?.settle(o);
   /* Making things, at the right station: one that belongs to the island or one that somebody built */
   const spots=()=>[...(R.stations||[]).map(([kind,x,y,z])=>({kind,x,y,z})),...(net?.pieces||[]).filter(o=>PIECES[o.kind].station).map(o=>({kind:PIECES[o.kind].station,x:o.x/2,y:o.y/4,z:o.z/2}))];
   L.at=q=>new Set(spots().filter(o=>far(o,q.r.p)<4.5).map(o=>o.kind));
   L.craft=(q,id)=>{const C=CRAFTS.find(c=>c.id===id);if(!C||!well(q))return;const no=why=>env.say(q,{k:'nocraft',why});if(!L.at(q).has(C.at))return no(`You need a ${STATIONS[C.at]} for that`);
-    if(C.made&&q.won.made.includes(C.made))return no('You have this already');if(C.item&&(q.won.bag[C.item[0]]||0)+C.item[1]>STACK)return no('Your bag is full of those');
+    if(C.made&&q.won.made.includes(C.made))return no('You have this already');if(C.after&&!q.won.made.includes(C.after))return no(`Make the ${CRAFTS.find(c=>c.id===C.after).name.replace(/ \(.*/,'').toLowerCase()} first`);if(C.item&&(q.won.bag[C.item[0]]||0)+C.item[1]>STACK)return no('Your bag is full of those');
     if(!env.trade(q,C.cost,C.item?{[C.item[0]]:C.item[1]}:{},C.made))return no('You do not have what it takes');env.say(q,{k:'crafted',id})};
   L.eat=(q,id)=>{const I=Object.hasOwn(ITEMS,id)&&ITEMS[id];if(!I?.heal||!well(q)||q.hp>=HEARTS||!env.trade(q,{[id]:1},{}))return;q.hp=min(HEARTS,q.hp+I.heal);env.say(q,{k:'hp',hp:q.hp,why:'heal'})};
   /* Building. Everybody hears of a change before it counts, so that nobody's own prediction is caught out */
@@ -139,8 +141,9 @@ function openLife(id,env){
   const reel=(q,m)=>{q.line=null;env.near(q.r.p.x,q.r.p.y,q.r.p.z,{k:'line',by:q.id});env.say(q,{k:'reel',...m})};
   function fish(q){
     const b=q.r.p,o=q.line;if(!well(q)||L.T<(q.pick||0))return;q.pick=L.T+30;
-    if(!o){const at=castAt(b);if(!at)return;q.line={bite:L.T+240+Math.random()*600|0,x:b.x,z:b.z,on:false};return env.near(b.x,b.y,b.z,{k:'line',by:q.id,at:at.map(v=>+v.toFixed(2))})}
-    if(!o.on)return reel(q,{early:1});let r=Math.random()*FISH.reduce((s,f)=>s+f[land?2:1],0);const [k]=FISH.find(f=>(r-=f[land?2:1])<0)||FISH[0];if((q.won.bag[k]||0)>=STACK)return reel(q,{full:k});env.trade(q,{},{[k]:1});reel(q,{got:k})}
+    const R_=TOOLS.rod[tierOf('rod',q.won)],odds=(f,i)=>f[land?2:1]*(i===1||i===2?R_.luck:1);
+    if(!o){const at=castAt(b);if(!at)return ARMS[b.arm]==='rod'&&env.say(q,{k:'nodig',why:'Stand still beside water to cast'});q.line={bite:L.T+(240+Math.random()*600)*R_.wait|0,x:b.x,z:b.z,on:false};return env.near(b.x,b.y,b.z,{k:'line',by:q.id,at:at.map(v=>+v.toFixed(2))})}
+    if(!o.on)return reel(q,{early:1});let r=Math.random()*FISH.reduce((s,f,i)=>s+odds(f,i),0);const [k]=FISH.find((f,i)=>(r-=odds(f,i))<0)||FISH[0];if((q.won.bag[k]||0)>=STACK)return reel(q,{full:k});env.trade(q,{},{[k]:1});reel(q,{got:k})}
   /* What F does to a thing on the island. The caller has checked nothing: distance and state are checked here */
   L.use=(q,kind,i)=>{
     if(kind==='fish')return fish(q);
@@ -152,14 +155,14 @@ function openLife(id,env){
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
     const T=L.T,b=q.r.p;q.hp??=HEARTS;
-    if(q.line){const o=q.line;if(q.out||hypot(b.x-o.x,b.z-o.z)>1||b.punch>0||b.mv)reel(q,{});else if(!o.on&&T>=o.bite){o.on=true;env.say(q,{k:'bite'})}else if(T>o.bite+BITE)reel(q,{lost:1})}
+    if(q.line){const o=q.line;if(q.out||hypot(b.x-o.x,b.z-o.z)>1||b.punch>0||b.mv&&ARMS[b.arm]!=='rod')reel(q,{});else if(!o.on&&T>=o.bite){o.on=true;env.say(q,{k:'bite'})}else if(T>o.bite+BITE)reel(q,{lost:1})}
     if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const {yaw,arm=0,cool=0,altT=0}=b;q.r.p=Object.assign(spawn(),{yaw,arm,cool,altT,prep:0,was:1});env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
     if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
     const M=b.arm&&b.mv&&ATTACKS[ARMS[b.arm]][b.mv];if(M&&(b.mvT!==q.mvT||b.mv!==q.mv)&&M.at.includes(b.mvT))blow(q,M);q.mvT=b.mvT;q.mv=b.mv;
     if(T%12)return;
     let got=null;const bag=q.won.bag;
-    for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='heart'?q.hp<HEARTS:d.kind==='ember'||(bag[d.kind]||0)+(got?.[d.kind]||0)<STACK)){
-      d.gone=true;env.tell({k:'took',id:d.id,by:q.id});if(d.kind==='ember')env.more(q,1);else if(d.kind==='heart'){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}else{got??={};got[d.kind]=(got[d.kind]||0)+1}}
+    for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='heart'?q.hp<HEARTS:d.kind==='ember'||(bag[d.kind]||0)+(got?.[d.kind]||0)+(d.n||1)<=STACK)){
+      d.gone=true;env.tell({k:'took',id:d.id,by:q.id});if(d.kind==='ember')env.more(q,1);else if(d.kind==='heart'){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}else{got??={};got[d.kind]=(got[d.kind]||0)+(d.n||1)}}
     if(got){env.trade(q,{},got);env.say(q,{k:'got',got})}
     (R.lights||[]).forEach(([x,y,z],i)=>{if(hypot(x-b.x,y-b.y-.9,z-b.z)<1.9&&!q.won.lights.includes(id+':'+i))env.earn(q,'lights',id+':'+i)});
     for(const o of R.secrets||[])if(far(o,b)<o.r&&!q.won.finds.includes(id+':'+o.id)&&env.earn(q,'finds',id+':'+o.id))env.say(q,{k:'found',name:o.name});
@@ -168,7 +171,7 @@ function openLife(id,env){
     const g=R.portals.find(o=>hypot(b.x-o.x,b.z-o.z)<4&&abs(b.y-o.y)<3);if(!g)q.armed=true;else if(q.armed&&hypot(b.x-g.x,b.z-g.z)<1.8){q.armed=false;env.portal(q,g.to)}      // it works again once you have stepped away
   };
   L.all=players=>{
-    const T=++L.T;L.players=players;if(net)net.span=L.span;
+    const T=++L.T;L.players=players;if(net)net.span=L.span;D?.step(players);
     if(G&&T%12===1)wake(players);
     if(T%60===0){L.nodes.forEach((o,i)=>{if((G||o.left<=0)&&T>=o.until){if(o.left<=0)env.tell({k:'node',i,up:1});if(G)L.nodes.delete(i);else o.left=NODES[R.nodes[i][0]].hits}});for(const [i,t] of lids)if(T>=t){lids.delete(i);env.tell({k:'lid',i,up:0})}L.drops=L.drops.filter(d=>!d.gone&&d.until>T);const E=L.event;if(E&&(T>=E.until||EVENTS[E.id].step(L)===true))end();else if(!E&&T>=L.next&&R.events?.length&&players.length)L.start(R.events[(T/120|0)%R.events.length])}
     else if(L.event?.id==='shower')EVENTS.shower.step(L);
@@ -203,7 +206,7 @@ function openLife(id,env){
     const thrown=f.state===HURT,x=f.x+f.vx*d,z=f.z+f.vz*d,h=groundAt(x,z,f.y+(F.fly?30:.9)),out=hypot(x-f.home.x,z-f.home.z)>F.leash+4;
     if(F.fly?free(x,f.y,z,F.h)&&!out:free(x,f.y+.5,z,F.h-.5)&&(thrown||h>f.y-1.3&&!out&&!(G&&h<-.8))){f.x=x;f.z=z}else{f.vx=f.vz=0;f.goal=null}
     if(F.fly){if(f.state!==STRIKE){const at=groundAt(f.x,f.z,f.y+1),tired=f.state===CHASE&&L.T<f.wait&&f.prey,y=(at>-90?max(at,b?b.y:-99):f.home.y)+(tired?min(F.fly,1.5):F.fly);f.vy+=(clamp((y-f.y)*2,-9,6)-f.vy)*min(1,6*d)}f.y=max(f.y+f.vy*d,groundAt(f.x,f.z,f.y+1)+.1)}
-    else{const g=groundAt(f.x,f.z,f.y+.9);f.vy-=GRAV*d;f.y+=f.vy*d;if(f.y<=g){f.y=g;f.vy=0}if(f.y<WATER)defeat(f,L.players.find(q=>f.hits.has(q.id)))}
+    else{const g=groundAt(f.x,f.z,f.y+.9);f.vy-=GRAV*d;f.y+=f.vy*d;if(f.y<=g){f.y=g;f.vy=0}if(f.y<DEEP_)defeat(f,L.players.find(q=>f.hits.has(q.id)))}
   }
   return L;
 }

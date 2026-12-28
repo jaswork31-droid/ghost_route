@@ -19,7 +19,14 @@ const CRAFTS=[
   {id:'ingot',name:'Ingots',at:'forge',cost:{metal:2,wood:1},item:['ingot',1]}, {id:'dust',name:'Stardust',at:'altar',cost:{crystal:6,plant:4},item:['stardust',1]},
   {id:'crown',name:'Leaf crown (headwear)',at:'bench',cost:{plant:12,wood:4},made:'crown'}, {id:'lamp',name:'Lantern pack (back)',at:'forge',cost:{ingot:3,crystal:4,cloth:2},made:'lamp'}, {id:'halo',name:'Star halo (headwear)',at:'altar',cost:{stardust:4,crystal:8},made:'halo'},
   {id:'spear',name:'Spear (weapon)',at:'bench',cost:{plank:3,stone:4,cloth:1},made:'spear'}, {id:'bow',name:'Bow (weapon)',at:'bench',cost:{plank:4,cloth:2,plant:6},made:'bow'}, {id:'katana',name:'Katana (weapon)',at:'forge',cost:{ingot:5,plank:1,cloth:1},made:'katana'}, {id:'wand',name:'Magical Girl Wand (weapon)',at:'altar',cost:{stardust:6,crystal:10,cloth:2},made:'wand'},
+  {id:'pick2',name:'Stone pickaxe (tool)',at:'bench',cost:{stone:12,wood:6},made:'pick2'}, {id:'pick3',name:'Metal pickaxe (tool)',at:'bench',cost:{ingot:4,plank:4},made:'pick3',after:'pick2'}, {id:'pick4',name:'Crystal pickaxe (tool)',at:'bench',cost:{crystal:14,ingot:4,stardust:1},made:'pick4',after:'pick3'},
+  {id:'rod2',name:'Bound rod (tool)',at:'bench',cost:{plank:3,cloth:2},made:'rod2'}, {id:'rod3',name:'Metal rod (tool)',at:'bench',cost:{ingot:3,cloth:3},made:'rod3',after:'rod2'}, {id:'rod4',name:'Starlight rod (tool)',at:'bench',cost:{stardust:2,crystal:8,cloth:3},made:'rod4',after:'rod3'},
 ];
+/* The two tools everybody always has. Each is made better at a workbench, one step after the other; what you have made is kept like any weapon.
+   power: what a blow does to a tree, a wall or an ore; r: how wide a hole it digs, in tenths of a metre. wait: how long a bite takes; luck: how much more often the rarer fish */
+const TOOLS={pickaxe:[{name:'Wood pickaxe',power:2,r:13},{made:'pick2',name:'Stone pickaxe',power:3,r:15},{made:'pick3',name:'Metal pickaxe',power:5,r:18},{made:'pick4',name:'Crystal pickaxe',power:8,r:22}],
+  rod:[{name:'Wood fishing rod',wait:1,luck:1},{made:'rod2',name:'Bound rod',wait:.8,luck:1.5},{made:'rod3',name:'Metal rod',wait:.6,luck:2.3},{made:'rod4',name:'Starlight rod',wait:.42,luck:4}]};
+const tierOf=(tool,won)=>{const l=TOOLS[tool];let i=l.length-1;while(i&&!won?.made?.includes(l[i].made))i--;return i};
 const canPay=(bag,cost)=>Object.entries(cost).every(([k,n])=>(bag?.[k]||0)>=n);
 /* Building pieces, in nine kinds. parts: [x, bottom, z, width, height, depth, colour, shape], measured in metres from the middle of the piece's foot.
    No shape is a solid block. hide: solid but not drawn. bounce: solid cloth that throws you up. Everything else is only drawn: box, ball, cone, wedge, glow (a lit block), orb (a lit ball)

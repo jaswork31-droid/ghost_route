@@ -25,8 +25,8 @@ function drawLines(now){
   for(const [id,l] of casts){
     const me_=id===on_.race.id,a=me_?p:on_.at?.get(id);let o=wild.children.find(o=>o.line===id);if(!a){casts.delete(id);continue}
     if(!o){o=new THREE.Group();o.line=id;o.rod=new THREE.Mesh(rodG,rodM);o.float=new THREE.Mesh(floatG,floatM);o.string=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(27),3)),threadM);o.string.frustumCulled=false;o.add(o.rod,o.float,o.string);wild.add(o)}
-    const f=min(1,(now-l.t0)/500),dip=me_&&biting?-.22+sin(now/45)*.08*(calm?0:1):calm?0:sin(now/500)*.03;o.rod.position.set(a.x,a.y,a.z);o.rod.rotation.y=a.yaw;
-    const c=cos(a.yaw),s=sin(a.yaw),X=.3,Z=-.3-1.16,x0=a.x+X*c+Z*s,z0=a.z-X*s+Z*c,y0=a.y+2.24,x=x0+(l.at[0]-x0)*f,z=z0+(l.at[2]-z0)*f,y=y0+(l.at[1]+dip-y0)*f+sin(f*3.14)*1.2;o.float.position.set(x,y,z);
+    const f=min(1,(now-l.t0)/500),dip=me_&&biting?-.22+sin(now/45)*.08*(calm?0:1):calm?0:sin(now/500)*.03;o.rod.position.set(a.x,a.y,a.z);o.rod.rotation.y=a.yaw;o.rod.visible=!(me_?ARMS[p.arm]==='rod':ARMS[a.hand&15]==='rod');
+    const c=cos(a.yaw),s=sin(a.yaw),X=.3,Z=-.3-1.16,G=me_&&ARMS[p.arm]==='rod'&&me.gear?.tip,x0=G?G[0]:a.x+X*c+Z*s,z0=G?G[2]:a.z-X*s+Z*c,y0=G?G[1]:a.y+2.24,x=x0+(l.at[0]-x0)*f,z=z0+(l.at[2]-z0)*f,y=y0+(l.at[1]+dip-y0)*f+sin(f*3.14)*1.2;o.float.position.set(x,y,z);
     const q=o.string.geometry.attributes.position;for(let i=0;i<9;i++){const k=i/8;q.setXYZ(i,x0+(x-x0)*k,y0+(y+.1-y0)*k-sin(k*3.14)*.35,z0+(z-z0)*k)}q.needsUpdate=true}
   for(const o of [...wild.children])if(o.line!==undefined&&!casts.has(o.line)){o.string.geometry.dispose();wild.remove(o)}}
 function drawBoss(){                                 // the closest one that is awake

@@ -124,6 +124,12 @@ Technical limits found:
 61. **A blow throws the way it was struck,** not along the line between two bodies, which is sideways when two rush past each other. See `along()` in `life.js`.
 62. **How old a place is travels with it.** While the server waits for somebody's keys (45), snapshots say by how many ticks their row is behind (the last number of a row; in the world it shares a number with `every`: `every + 64 * held`). Pages draw everybody from a timeline of their own, let them run on for up to a quarter of a second when news is late, and glide over what was wrong about that. The clock is bent by at most 3%, never stepped. Before, others stood still and then shot forward by up to 5 m. A catch is still judged by what the attacker saw, but the shove only happens if the two really are within 2.5 m.
 63. **A crown catches whoever goes into it from outside,** at any speed and also on the way up (`domeInto()`): it compares where you were with where you are. From below you still come up through it.
+64. **Rock is a grid of distances, not of blocks.** Every metre says how far it is to the nearest hole (`caves.js`). The surface is where that is zero, so caves are smooth, hold you up like the hills do, and can be dug anywhere. The grid exists only in columns of 16 by 16 m where there is a cave or a hole; everywhere else the ground is still one height, and costs what it did.
+65. **Caves come from the seed, holes do not.** A hole is four whole numbers: its middle in quarter metres and its size. The server keeps them (table `digs`), the page alone keeps them for each seed. They are told by squares of 256 m when somebody comes near. Nobody can dig at a shrine or by the water.
+66. **Digging and falling happen at a tick,** a little ahead (`lag`), like building (`land.dig`, `land.fell`). Everybody's rock changes in the same tick, and going back in time to check a run takes the change back too. This is what keeps you from being pulled about at the edge of a fresh hole.
+67. **Everything can come down.** Trees, rocks, walls, what stands in caves and whole landmarks have a number (`idOf`), take blows, and fall when they are worn out or when the ground under them has been dug away; so does a piece of rock that hangs on nothing. Where they land they burst into materials. They stand there again later, once nobody is near (`FELL` in `gather.js`). Falling things do not hurt anybody.
+68. **The pickaxe and the rod are weapons without a price.** Everybody has both from the start (`tool` in `weapons.js`), and a workbench makes them better, one step after the other (`TOOLS` in `items.js`). The other weapons and bare hands fell things too, only slower; they do not dig.
+69. **Under the ground only what can be seen is drawn.** Each lump of 16 m knows which of its sides are joined by open space. Going from the camera's lump through those sides, inside the picture, finds the rest. If no way out is in sight, the trees and the grass above are left out as well. Light down there is worked out once for each corner; only the lamp you carry is live.
 
 ## Speed and safety: what is used and where
 
@@ -186,6 +192,8 @@ Not used, because it would not help here:
 | `quest {id, done?}`, `line {by, at?}`, `bite`, `reel {got?, early?, lost?, full?}` | A quest begins or ends; somebody's line goes out or in; yours has a bite; what came of it |
 | `partyrace {by, name, mode, course, secs}` | The party races in that many seconds |
 | `lid {i, up}` | A chest in the endless land was emptied or is full again |
+| `dig`, `digs`, `nodig` | A hole, at a tick; the holes that were here before you came near; why not |
+| `fell`, `back` | Something gives way at a tick, and in which direction; it stands there again |
 | `node`, `got`, `crafted`, `nocraft` | A plant was used up or is back; what you picked up; how making went |
 | `built {p, from}`, `unbuilt {id, to}`, `nobuild {why}` | A piece from this tick on, or until it; why not |
 | `myhome`, `claimed` | Your island's settings; it is now yours |
@@ -237,8 +245,9 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, fourteen creatures and a boss's island, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
 | 5 | The endless land, racing as a party in one step, eight quests, fishing, two more bosses with a region of their own. Ghost Route is played from the world, without health or combat | Done, covered by `test/test_land.js`, `test/test_wilds.js`, `test/test_quests.js` and `test/test_deeds.js` |
-| Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
+| Weapons | Ten weapons and two tools, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | `/status` and `/metrics`, freezes counted and logged, daily backups to another place, word of a report, `moderate.js look`, a load test, tests on every push | Done, covered by `test/test_ops.js`. One process still carries everything; see the limits |
 | 7 | Landmarks, floating islands and the ways up to them in the endless land | Done, covered by `test/test_wonders.js` |
+| 8 | Caves, digging, felling, the pickaxe and the rod | Done, covered by `test/test_caves.js`; looks checked in screenshots |
 | Graphics | Sky light, soft shadows, mirrors in the world, grain, light through snow and leaves, light shafts, quality levels | Done, covered by `test/test_touch.js` and looked at in screenshots |
 | Phones and tablets | Touch controls and layouts | Done, covered by `test/test_touch.js` |

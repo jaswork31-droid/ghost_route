@@ -6,7 +6,11 @@ const soloBuilt=()=>{let o;try{o=JSON.parse(localStorage.getItem(BUILT_KEY))}cat
   return Object.fromEntries(Object.keys(ISLANDS).map(id=>[id,Array.isArray(o?.[id])?o[id].filter(ok):[]]))};
 const keepBuilt=f=>{const o=soloBuilt();f(o[net.region]);try{localStorage.setItem(BUILT_KEY,JSON.stringify(o));return true}catch{return false}};
 /* What life.js asks for when it runs in the browser. The server's versions are in world.js and server.js */
-const SOLO_ENV={lag:1,may:()=>true,count:(need,won)=>count(need,won),
+/* Alone, the holes you have dug are kept for each land, as one row of numbers. shortcut: the last 8000 of a land, about 150 kB; move them to IndexedDB if somebody digs more */
+const DUG_KEY=()=>'maworld-dug:'+land.seed+(AS&&':'+AS);let dug_=null,dugAt=0;
+function soloDigs(){dug_=[];try{const l=JSON.parse(localStorage.getItem(DUG_KEY()));if(Array.isArray(l)&&l.every(Number.isInteger))for(let i=0;i+3<l.length;i+=4)dug_.push(l.slice(i,i+4))}catch{}return dug_.slice()}
+const keepDigs=()=>{if(!dugAt||!dug_||!land)return;dugAt=0;if(dug_.length>8000)dug_.splice(0,dug_.length-8000);try{localStorage.setItem(DUG_KEY(),JSON.stringify(dug_.flat()))}catch{}};addEventListener('pagehide',keepDigs);
+const SOLO_ENV={lag:1,may:()=>true,digs:soloDigs,dug(b){dug_.push(b);if(!dugAt)dugAt=setTimeout(keepDigs,1500)},count:(need,won)=>count(need,won),
   quest(q,id,what){const Q=QUESTS[id];if(what==='finish'&&!canPay(wardrobe.won.bag,Q.bring||{}))return false;const was=structuredClone(wardrobe.won);
     earn(w=>{if(what!=='finish')return w.quest[id]=(w.quest[id]||0)+1;w.done.push(id);w.embers+=Q.embers||0;for(const [k,n] of Object.entries(Q.bring||{}))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(Q.gives||{}))w.bag[k]=min(STACK,(w.bag[k]||0)+n)});questNews(was,wardrobe.won);return true},
   trade(q,cost,gives,made){const w=wardrobe.won;if(!canPay(w.bag,cost)||made&&w.made.includes(made))return false;earn(w=>{for(const [k,n] of Object.entries(cost))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(gives))w.bag[k]=min(STACK,(w.bag[k]||0)+n);if(made)w.made.push(made)});return true},
@@ -16,7 +20,8 @@ const listOf=cost=>Object.entries(cost).map(([k,n])=>`${n} ${ITEMS[k].name.toLow
 Object.assign(HEAR,{
   node(m){if(!life)return;life.nodes[m.i]=m.up;const [,x,y,z]=nodeAt_(m.i);if(hypot(x-p.x,z-p.z)<90)puff(x,y+1,z,m.up?10:22,m.up?ICE:DUST,3,3,.5)},
   got(m){sound('ember',1,.8);toast(Object.entries(m.got).map(([k,n])=>`+${n} ${ITEMS[k].name}`).join('  '),1100)},
-  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${K('wheel')} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
+  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${K('wheel')} to take it in hand.`:/\(tool/.test(C.name)?'It takes the place of the old one in your wheel.':'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
+  nodig(m){if(performance.now()-(toast.dug||0)>1500){toast.dug=performance.now();toast(m.why,1500)}},
   nocraft(m){bagNote(m.why+'.')},
   built(m){if(!net?.pieces||net.pieces.some(q=>q.id===m.p.id)){if(!net?.solo)return}else pieceAt(m.p,m.from);const q=m.p;puff(q.x/2,q.y/4+.6,q.z/2,18,DUST,4,2,.4);if(q.by===(on_.you?.id||0)||net.solo)sound('land',.5)},
   unbuilt(m){if(!net?.pieces)return;const q=net.pieces.find(q=>q.id===m.id);if(q)pieceGone(m.id,m.to);if(net.solo||q&&hypot(q.x/2-p.x,q.z/2-p.z)<9)sound('land',.5)},

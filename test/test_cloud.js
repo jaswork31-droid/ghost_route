@@ -10,7 +10,7 @@ async function rules(){
   assert(d.may([['a',2]])&&d.may([['a',2]])&&!d.may([['a',2]]));d.fine([['a',2]]);assert(d.may([['a',2]]));
 
   // a database from before passwords keeps its players, and their browsers still open them
-  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gr-')),f=path.join(dir,'ghost-route.db');let D=openStore(f);const old=D.login();D.claim(old.id,'Oldie');D.trade(old.id,{},{wood:7});D.db.exec('DROP TABLE logins;DROP TABLE keys;DROP TABLE meta;PRAGMA user_version=4');D.db.close();D=openStore(f);assert.equal(D.login(old.secret).name,'Oldie');assert.equal(D.bag(old.id).wood,7);assert(!D.cloud(old.id));D.db.close();
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'gr-')),f=path.join(dir,'ghost-route.db');let D=openStore(f);const old=D.login();D.claim(old.id,'Oldie');D.trade(old.id,{},{wood:7});D.db.exec('DROP TABLE logins;DROP TABLE keys;DROP TABLE meta;DROP TABLE digs;PRAGMA user_version=4');D.db.close();D=openStore(f);assert.equal(D.login(old.secret).name,'Oldie');assert.equal(D.bag(old.id).wood,7);assert(!D.cloud(old.id));D.db.close();
 
   let srv=await serve({port:0,data:dir});const A=make(srv,{name:'Ada'});await A.got('welcome');const id=A.log.find(m=>m.k==='you').id;assert.equal(A.log.find(m=>m.k==='you').cloud,false);
   // something to save: a bag, and a place in the endless land

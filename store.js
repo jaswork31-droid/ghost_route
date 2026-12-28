@@ -22,7 +22,9 @@ const CHANGES=[
     CREATE TABLE homes(player INTEGER PRIMARY KEY,visit INTEGER DEFAULT 1,build INTEGER DEFAULT 0,at INTEGER)`),      // the bag, what is built where, and each player's own island
   db=>{db.exec(`CREATE TABLE logins(player INTEGER PRIMARY KEY,salt TEXT,pass TEXT,at INTEGER);CREATE TABLE keys(key TEXT PRIMARY KEY,player INTEGER,at INTEGER) WITHOUT ROWID;CREATE INDEX keys_player ON keys(player);
     CREATE TABLE meta(k TEXT PRIMARY KEY,v TEXT) WITHOUT ROWID`);db.prepare("INSERT INTO meta VALUES('since',?)").run(new Date().toISOString())},      // passwords, the devices signed in with them, and since when this database has been kept
+  db=>db.exec('CREATE TABLE digs(id INTEGER PRIMARY KEY,x INTEGER,y INTEGER,z INTEGER,r INTEGER)'),      // the holes that have been dug in the endless land
 ];
+const DUG=40000;                                      // so many holes are kept; the oldest close again when the server starts
 const BY_KEY='SELECT * FROM players WHERE key=? OR id=(SELECT player FROM keys WHERE key=?)';
 const RENAME=7*864e5;                                 // how often a name can be changed
 const goals=c=>({silver:+(c.times.street*1.1).toFixed(2),gold:c.times.street,platinum:+(c.times.cut*.92).toFixed(2)});
@@ -65,6 +67,7 @@ function open(file){
     pieces:site=>q('SELECT id,kind,x,y,z,r,by FROM pieces WHERE site=? ORDER BY id').all(site),
     build:(site,o,by,cost,now=Date.now())=>all(()=>D.trade(by,cost,{})?Number(q('INSERT INTO pieces(site,kind,x,y,z,r,by,at) VALUES(?,?,?,?,?,?,?,?)').run(site,o.kind,o.x,o.y,o.z,o.r,by,now).lastInsertRowid):0),
     unbuild:(o,cost)=>all(()=>q('DELETE FROM pieces WHERE id=?').run(o.id).changes>0&&D.trade(o.by,{},cost)),
+    digs(){q('DELETE FROM digs WHERE id<=(SELECT MAX(id) FROM digs)-?').run(DUG);return q('SELECT x,y,z,r FROM digs ORDER BY id').all().map(o=>[o.x,o.y,o.z,o.r])}, dug:b=>q('INSERT INTO digs(x,y,z,r) VALUES(?,?,?,?)').run(...b),
     home:id=>q('SELECT visit,build FROM homes WHERE player=?').get(id), claimHome:(id,now=Date.now())=>q('INSERT OR IGNORE INTO homes(player,at) VALUES(?,?)').run(id,now).changes>0,
     openHome:(id,visit,build)=>q('UPDATE homes SET visit=?,build=? WHERE player=?').run(visit,build,id),
     keep:(id,s,now=Date.now())=>q('INSERT OR REPLACE INTO saves VALUES(?,?,?,?,?)').run(id,s.at,JSON.stringify(s.fits),JSON.stringify(s.prefs),now),
