@@ -21,8 +21,8 @@ function bot(url,{name='Bot',delay=0,jitter=0,route='street',key,every=12}={}){
     if(m.k==='results'){clearInterval(B.run);B.K.on=false}
     B.inbox=B.inbox.filter(w=>!(w.k===m.k&&w.f(m)&&(w.ok(m),true)));
   };
-  B.ws.on('open',()=>B.send({k:'hello',name,key,wear:{head:'hood'}}));
-  B.ws.on('message',d=>{const m=JSON.parse(d);if(!delay&&!jitter)return on(m);downAt=Math.max(downAt,performance.now()+wait());later(()=>on(m),downAt)});
+  B.ws.on('open',()=>B.send({k:'hello',bin:1,name,key,wear:{head:'hood'}}));
+  B.ws.on('message',(d,bin)=>{const m=bin?B.S.openSnap(d):JSON.parse(d);if(!delay&&!jitter)return on(m);downAt=Math.max(downAt,performance.now()+wait());later(()=>on(m),downAt)});
   B.ws.on('error',e=>B.error=e);B.close=()=>{clearInterval(B.run);clearInterval(B.pinger);B.ws.close()};return B}
 module.exports={bot};
 if(require.main===module){const [,,url='ws://localhost:8080/ws',n=3]=process.argv;for(let i=0;i<n;i++){const b=bot(url,{name:'Bot '+(i+1),delay:20+i*15,route:['street','high','cut'][i%3]}),go=()=>b.send({k:'queue',mode:'race',course:-1});b.got('welcome').then(go);setInterval(()=>{const r=b.log.findLastIndex(m=>m.k==='results');if(r>=0){b.log.length=0;go()}},3000)}}

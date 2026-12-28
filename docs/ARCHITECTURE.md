@@ -93,6 +93,36 @@ Technical limits found:
 36. **Not drawn is not gone.** Culling decides what is worth drawing this frame. It never touches the lists the rules use: a creature behind you still walks, a chest behind you is still shut. Deleting is something only the rules do, such as when a creature is beaten. In between is sleep: creatures more than 250 m from everybody are put away, with their wounds, and stand there again when somebody comes back.
 37. **Chests in the endless land belong to everybody.** There are too many to remember for each player, so what is inside falls out for whoever is there, and the chest fills again after 10 minutes. Nothing that is counted once per player lies in the land.
 38. **Snapshots look in a grid.** The world sorts everybody into squares as wide as the distance at which players lose sight of each other, and compares each player only with the nine squares round them.
+39. **Snapshots of the world are bytes, everything else is text.** `packSnap()` writes a row for each neighbour in about half the space: 40 players in one place get 18.5 kB/s each instead of 32. A browser says it understands them in `hello` (`bin`); any other still gets text. Races stay text, because at most eight rows hardly matter.
+40. **A message costs what it causes.** Key presses take 1 from a budget of 120 a second, whatever touches the database 10. An empty budget closes the line.
+
+## Speed and safety: what is used and where
+
+**Culling and deleting are different things.** Culling asks "is it worth drawing now?" and answers again every frame. What is culled keeps its place, its hearts and its plans, and other players may be looking right at it. Deleting takes something out of the world for good, and only a rule may do that: a creature beaten, a piece taken down, a player gone. No drawing code can reach the lists the rules work on.
+
+| Wanted | How it is done |
+| --- | --- |
+| Frustum and distance culling, animation culling | `cull()` and `unseen()` for the city, `wanted()` for people, cars and creatures: out of view they are neither drawn nor animated. `landFrame()` for the endless land |
+| Level of detail | People, cars and buildings near and far; ground of the land at 2, 4 and 8 m; trees and rocks in two shapes |
+| Batching, instancing, pooling | `merge()`, `InstancedMesh`; particles, marks, ghosts and dust use fixed pools; grass and trees refill the same buffers |
+| Resolution that adapts | `quality` falls when frames take too long |
+| Worker | Cells of the land are made ahead in one. Without workers the page makes them itself, a few milliseconds a frame |
+| Loading and unloading | Cells are built nearest first and freed behind you; the cache of cells has a limit (`room`) |
+| Fixed step, interpolation, no tunnelling | 120 steps a second on both sides, drawn between two steps. Steps that small need no further sub-steps: each axis is tested on its own, against where the runner was before |
+| Same result everywhere | `courseSum()` compares what both sides built; `node test/race_print.js` prints a number that must not change |
+| Finding what is near | Cells of 64 m in the land (`boxesNear`), a grid for snapshots |
+| Sleep | Creatures far from everybody; an island with nobody on it is closed |
+| Who hears of what | Players and creatures within 160 m, those beyond 70 m three times less often, only what changed |
+| Slow and uneven lines | Clock sync, a delay that adapts (`K.behind`), each neighbour on a timeline of their own. Snapshots are skipped while more than 30 kB wait and sent anew from the latest state; events are never skipped |
+| Cheating | The server plays every key press itself, one per tick. Places, speeds, hits, hearts, items, cooldowns and finishes are its own; no message can state them. `cheats()` in `test/test_world.js` tries |
+| Requests | Types and ranges checked, 8 kB at most, other sites refused, a content policy for the page, 256-bit keys stored as hashes, one line per player |
+
+Not used, because it would not help here:
+
+- **Quadtree, entity component system.** A runner's whole step, collisions included, takes 2 to 4 microseconds. There is nothing to win, and moving the rules would risk the races everybody has recorded.
+- **Dirty rectangles, sprite atlases.** Both are for flat games. Here the camera moves every frame, and there are no sprites.
+- **OffscreenCanvas.** Drawing in a worker would mean splitting the page from the rules it shares a scope with: a rewrite, for a gain only where script and not the graphics card is slow.
+- **Unreliable messages.** WebSocket has none. Skipping old snapshots does the same job, except when the line itself loses packets.
 
 ## Messages added
 

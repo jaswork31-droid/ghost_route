@@ -20,6 +20,17 @@ function parties(){
   for(let i=2;i<=8;i++){P.invite(1,i,0);P.accept(i,1,1)}assert.match(P.invite(1,9,0),/8/);
   assert.throws(()=>config({PORT:'x',WORLD_SIZE:'1'}),/PORT.*WORLD_SIZE/);assert.equal(config({MAX_ROOMS:'5'}).MAX_ROOMS,5);
 }
+function bytes(){                                    // a snapshot comes out of its bytes as it went in, and what does not fit is left as text
+  const {packSnap,openSnap}=openSim('haven'),rows=[[1,0,-1,63,64,-65,'',0,0,0,6],[40,3e6,-3e6,1234567,-628,300,'transformS',2**31,4095,1e9,18],['f268435455',-300000,120,8,-7,19,3,0,18]],head={k:'w',t:123456,gone:['f12',3],m:null,me:[[1.5,-2e-9],0]};
+  for(let i=0;i<400;i++)rows.push([i,...[...Array(5)].map(()=>Math.round((Math.random()-.5)*10**(1+i%9))),['','wave','sit'][i%3],i,i*7,i*99,6]);
+  const b=packSnap(JSON.stringify(head),rows);assert.equal(b[0],1);assert.deepEqual(JSON.parse(JSON.stringify(openSnap(b))),{...head,ps:rows});assert(b.length<JSON.stringify({...head,ps:rows}).length*.65,'smaller');
+  for(const r of [[1,.5,0,0,0,0,'',0,0,0,6],['boss',0,0,0,0,0,1,0,6],[1,0,0,0,0,0,'é',0,0,0,6],[1,null,0,0,0,0,'',0,0,0,6]])assert.equal(packSnap('{}',[r]),null)}
+function cheats(){                                   // a browser that lies. It may say which keys are down, once for each tick of the server's clock, and nothing else
+  const W=world(2),[a,b]=W.seats,[A,B]=W.P,on=k=>{for(let i=0;i<k;i++){W.T++;W.tick()}},far=s=>Math.hypot(s.r.p.x-s.x0,s.r.p.z-s.z0);W.at(0,0,0,14);W.at(1,3,0,14);W.T=600;for(const s of [a,b])Object.assign(s,{x0:s.r.p.x,z0:s.r.p.z});
+  for(let k=0;k<20;k++){const t=W.T+1,i=[1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0];W.input(A,{t,i});for(let j=0;j<40;j++){W.input(B,{t,i});W.input(B,{t:t-300,i});W.input(B,{t:t-6,i});W.input(B,{t:t+1e6,i})}
+    for(const bad of [{t:NaN,i},{t,i:[1,0]},{t,i:[1,.5,0]},{t,i:['1',0,0]},{t,i:Array(363).fill(1)},{t,i:null},{t:'5',i}])W.input(B,bad);W.input(B,{t,i,x:500,p:{x:500},vx:99,me:[1]});on(6)}
+  near(far(b),far(a),.6,'sent forty times over, replayed, dated ahead: no faster');assert(far(a)>5);assert(b.q.size<=130,'and no pile of them in memory');
+  W.life.use(b,'chest',0);W.use(B,'chest',99999);assert(!B.got.some(m=>m.k==='opened'),'a chest out of reach stays shut');assert.equal(W.seats.length,2)}
 const player=id=>({id,name:'P'+id,wear:{},won:{bag:{}},on:true,world:null,got:[],clog:false,send(m,skip){if(this.clog&&skip)return false;this.got.push(typeof m==='string'?JSON.parse(m):m);return true}});
 function world(n,region='haven',size=40){
   const saved=new Map(),ports=[],hub={worlds:new Set(),savePlace:(id,o)=>saved.set(id,o),savePlaces:l=>l.forEach(([id,o])=>saved.set(id,o)),portal:(pl,to)=>ports.push([pl.id,to])},W=new World(hub,region,size),P=[...Array(n)].map((_,i)=>player(i+1));hub.worlds.add(W);
@@ -87,4 +98,4 @@ async function process_(){                             // the real program: refu
   const run=env=>{const c=spawn(process.execPath,['--no-warnings',path.join(__dirname,'../server.js')],{env:{...process.env,DATA_DIR:fs.mkdtempSync(path.join(os.tmpdir(),'gr-')),...env}});c.out='';for(const s of [c.stdout,c.stderr])s.on('data',d=>c.out+=d);c.end=new Promise(f=>c.on('exit',f));return c};
   const bad=run({PORT:'many'});assert.equal(await bad.end,1);assert.match(bad.out,/PORT must be/);
   const c=run({PORT:'0'});await until(()=>/"started"/.test(c.out),'the start');const port=c.out.match(/"port":(\d+)/)[1];assert.equal(await (await fetch(`http://localhost:${port}/health`)).text(),'ok');c.kill('SIGTERM');assert.equal(await c.end,0,c.out);assert.match(c.out,/"stopped"/)}
-(async()=>{names();parties();console.log('names and parties ok');assert.equal(require('./race_print')(),555743094,'the race physics have changed: old records and recordings would no longer be fair. If that is what you want, or another Node rounds differently, print the new number with race_print.js');rules();console.log('world rules ok');await Promise.all([live(),process_()]);console.log('ok');process.exit()})().catch(e=>{console.error(e.stack);process.exit(1)});
+(async()=>{names();parties();bytes();cheats();console.log('names and parties ok');assert.equal(require('./race_print')(),555743094,'the race physics have changed: old records and recordings would no longer be fair. If that is what you want, or another Node rounds differently, print the new number with race_print.js');rules();console.log('world rules ok');await Promise.all([live(),process_()]);console.log('ok');process.exit()})().catch(e=>{console.error(e.stack);process.exit(1)});

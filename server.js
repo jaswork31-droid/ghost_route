@@ -10,6 +10,11 @@ function match(queue,now){
     if(g.length===8||g.length>=4&&wait>=6||g.length>=2&&wait>=14){g.forEach(q=>taken.add(q));const picks=g.map(q=>q.course).filter(c=>c>=0);out.push({mode:a.mode,course:picks.length?picks[Math.random()*picks.length|0]:Math.random()*COURSES.length|0,players:g.map(q=>q.pl)})}}
   return out}
 
+/* What the page may load: itself, its own worker, and the lettering. A script smuggled in could not fetch more or send anything to another site by HTTP */
+const POLICY="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self' ws: wss: data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+/* What a message takes from a player's budget of 120 a second. Key presses come all the time and are cheap; what reads or writes the database is not */
+const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','name','save','friend','unfriend','block','unblock','blocked','challenge','ghostrace','world','visit','report']), costOf=k=>COST[k]||(HEAVY.has(k)?10:3);
+
 // one line of JSON per event, for whatever collects the host's logs. Never names or keys
 const log=(event,o={})=>console.log(JSON.stringify({at:new Date().toISOString(),event,...o}));
 
@@ -23,7 +28,7 @@ function serve({port,data,html:source=page,...more}={}){
     if(url==='/health'){s.statusCode=stopping?503:200;return s.end(stopping?'stopping':'ok')}
     if(url==='/status'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({ok:!stopping,up:Math.round((Date.now()-born)/1000),players:online.size,limit:C.MAX_PLAYERS,races:rooms.size,queue:queue.size,worlds:[...worlds].map(w=>({region:w.region,players:w.seats.length,size:w.size})),loop:{avg:+load.avg.toFixed(2),max:+load.max.toFixed(1)},memory:Math.round(process.memoryUsage().rss/1048576)}))}if(q.method!=='GET'&&q.method!=='HEAD'||url!=='/'){s.statusCode=404;return s.end('Not found')}
     const how=/\bbr\b/.test(q.headers['accept-encoding'])?'br':/\bgzip\b/.test(q.headers['accept-encoding'])?'gzip':null;
-    const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache',etag:tag,vary:'accept-encoding','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer'};if(how)h['content-encoding']=how;
+    const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache',etag:tag,vary:'accept-encoding','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','content-security-policy':POLICY};if(how)h['content-encoding']=how;
     if(q.headers['if-none-match']===tag){s.writeHead(304,h);return s.end()}s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:how?packed[how]:html)});
 
   const hub={rooms,worlds,D,pb:D.pb,caps:D.caps,savePlace:(id,o)=>D.savePlaces([[id,o]]),savePlaces:D.savePlaces,depart:pl=>pl.world?.leave(pl),
@@ -166,16 +171,15 @@ function serve({port,data,html:source=page,...more}={}){
 
   const wss=new WebSocketServer({server:web,path:'/ws',maxPayload:8192,verifyClient:({req})=>{const o=req.headers.origin;if(!o)return true;try{return new URL(o).host===req.headers.host}catch{return false}}});    // other sites may not use a player's session
   wss.on('connection',(ws,req)=>{
-    let pl=null,budget=240,at=performance.now();ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});const late=setTimeout(()=>pl||ws.close(),1e4);
+    if(wss.clients.size>C.MAX_PLAYERS*2+20)return ws.close(4003,'Full');let pl=null,budget=240,at=performance.now();ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});const late=setTimeout(()=>pl||ws.close(),1e4);
     ws.on('message',raw=>{try{got(raw)}catch(e){console.error('A message failed:',e)}});
     const got=raw=>{
-      const now=performance.now();budget=Math.min(240,budget+(now-at)*.12);at=now;if(--budget<0)return ws.close(1008,'Too many messages');
-      let m;try{m=JSON.parse(raw)}catch{return}if(!m||typeof m!=='object'||typeof m.k!=='string')return;
+      const now=performance.now();budget=Math.min(240,budget+(now-at)*.12);at=now;let m;try{m=JSON.parse(raw)}catch{}budget-=costOf(m?.k);if(budget<0)return ws.close(1008,'Too many messages');if(!m||typeof m!=='object'||typeof m.k!=='string')return;
       if(!pl){if(m.k!=='hello')return;const known=D.known(m.key);if(stopping)return ws.close(1012,'Restarting');
         if(online.size>=C.MAX_PLAYERS&&!known||online.size>=C.MAX_PLAYERS*1.1)return ws.close(4003,'Full');if(!known&&!mayStart(addressOf(req)))return ws.close(4004,'Too many new players from here');
         const until=known&&D.known(m.key).banned;if(until>Date.now())return ws.close(4005,String(until));const d=D.login(m.key),old=online.get(d.id);pl=old||{id:d.id,code:d.code,name:d.name,named:!!d.uname,wear:null,look:cleanWear(JSON.parse(d.wear||'{}')),won:D.won(d.id),muted:d.muted,rating:d.rating,room:null,world:null,wait:null};
-        if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;
-        pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>2e5)return false;if(w.bufferedAmount>4e6){w.terminate();return false}w.send(typeof o==='string'?o:JSON.stringify(o));return true};
+        if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;pl.bin=m.bin===1;
+        pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>3e4)return false;if(w.bufferedAmount>4e6){w.terminate();return false}w.send(typeof o==='string'||ArrayBuffer.isView(o)?o:JSON.stringify(o));return true};
         for(const r of rooms){const s=r.live&&r.seats.find(s=>s.pl.id===pl.id&&!s.out);if(s){s.pl=pl;pl.room=r}}       // back in the race they dropped out of
         online.set(pl.id,pl);dressUp(pl,m.wear?cleanWear(m.wear):pl.look);clearTimeout(late);const n=cleanName(m.name);if(n&&!pl.named&&!D.claim(pl.id,n)){pl.name=n;pl.named=true}       // the name this browser used before names were unique, if it is still free
         pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});pl.send({k:'won',won:pl.won});pl.send({k:'saves',saves:D.kept(pl.id)});status(pl);inbox(pl);parties.here(pl.id,true);

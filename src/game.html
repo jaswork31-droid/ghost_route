@@ -991,6 +991,17 @@ function runStep(o,i){                                // one tick of one runner,
 const refOf=o=>!o?0:o.ref||(o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o)), toRef=s=>!s?null:(s==='pland'?CLIFF:s[0]==='p'?boxes.find(b=>b.ref===s):s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
 const wire=o=>{const q=o.p,w=q.wall;return [carried().map(k=>q[k]),w?[refOf(w.b),w.nx,w.nz]:0,refOf(q.lastWall),refOf(q.ride),o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]};
 function unwire(o,[v,w,last,ride,...s]){const q={};carried().forEach((k,i)=>q[k]=v[i]);const b=w&&toRef(w[0]);q.wall=b?{b,g:b.r||b.m?b:null,nx:w[1],nz:w[2]}:null;q.lastWall=toRef(last);q.ride=toRef(ride);o.p=q;[o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]=s}
+/* A snapshot of the world as bytes, about half the size of the text: what does not repeat stays JSON in front, then a row for each neighbour. Whole numbers take as many bytes as they need.
+   packSnap gives null for a row that does not fit the form, and then the text is sent. The first byte is 1, which no JSON begins with */
+function packSnap(head,rows){
+  const o=[1],n=v=>{v=v<0?-v*2-1:v*2;while(v>127){o.push(v%128+128);v=floor_(v/128)}o.push(v)},s=t=>{n(t.length);for(let i=0;i<t.length;i++)o.push(t.charCodeAt(i))};s(head);
+  for(const r of rows){const foe=typeof r[0]==='string',id=foe?+r[0].slice(1):r[0],word=typeof r[6]==='string',v=r.filter((_,i)=>i&&!(word&&i===6));if(foe&&r[0]!=='f'+id||![id,...v].every(Number.isSafeInteger)||word&&/[^\x20-\x7e]/.test(r[6]))return null;
+    o.push(foe|word<<1|r.length<<2);n(id);for(const q of v)n(q);if(word)s(r[6])}
+  return Uint8Array.from(o)}
+function openSnap(b){
+  let i=1;const n=()=>{let v=0,k=1,c;do{c=b[i++];v+=c%128*k;k*=128}while(c>127);return v%2?-(v+1)/2:v/2},s=()=>{let l=n(),t='';while(l--)t+=String.fromCharCode(b[i++]);return t},m=JSON.parse(s()),ps=[];
+  while(i<b.length){const h=b[i++],id=n(),word=h&2,r=[h&1?'f'+id:id];for(let k=1;k<h>>2;k++)r.push(word&&k===6?'':n());if(word)r[6]=s();ps.push(r)}
+  if(ps.length)m.ps=ps;return m}
 const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
 // what a player holds, as sent: bits, heading and pitch in whole steps. Both sides decode the same numbers, so both get the same input
 const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096}, HELD=63, ARMAT=13;      // the last three and the number of the weapon, from bit 13, only count in the world
@@ -3445,9 +3456,9 @@ const myName=()=>{try{return localStorage.getItem(NAME_)||''}catch{return ''}}, 
 const lookFrom=w=>{const o={...DEFAULT};for(const k in SLOTS)if(typeof w?.[k]==='string'&&Object.hasOwn(SLOTS[k][2],w[k]))o[k]=w[k];return o};
 function connect(){
   let key;try{key=localStorage.getItem(KEY_)}catch{}
-  const ws=on_.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');
-  ws.onopen=()=>{on_.tries=0;send_({k:'hello',key,name:myName(),wear:lookFrom(netCloset().fits[netCloset().at].wear)})};
-  on_.heard=performance.now();ws.onmessage=e=>{on_.heard=performance.now();const m=JSON.parse(e.data);if(on_.held&&m.k!=='pong')return on_.held.push(m);
+  const ws=on_.ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/ws');ws.binaryType='arraybuffer';
+  ws.onopen=()=>{on_.tries=0;send_({k:'hello',bin:1,key,name:myName(),wear:lookFrom(netCloset().fits[netCloset().at].wear)})};
+  on_.heard=performance.now();ws.onmessage=e=>{on_.heard=performance.now();const m=typeof e.data==='string'?JSON.parse(e.data):openSnap(new Uint8Array(e.data));if(on_.held&&m.k!=='pong')return on_.held.push(m);
     if(m.k==='results'&&net){on_.held=[m];on_.heldT=setTimeout(release,(party?max(.7,partyLasts()-party.t):2.6)*1000);return}hear(m)};          // let the last finish be seen before the results
   ws.onclose=e=>{if(on_.held)flush();on_.you=null;if(e.code===4001){stayHome(false);offline();say_('The game was opened in another window, so this one is offline. Reload to play here.');drawPage();return}
     if(net&&!net.solo){on_.link.on=false;toast('Connection lost')}if(e.code===4005){const t=new Date(+e.reason);stayHome(false);offline();say_(`You cannot play online until ${isNaN(t)?'further notice':t.toLocaleString()}, because of reports from other players.`);drawPage();return}const wait=e.code===4004?6e4:e.code===4003?15e3:min(1e4,500*2**on_.tries++);setTimeout(connect,wait*(.7+Math.random()*.6));       // spread out, so a restarted server is not met by everybody at once

@@ -73,7 +73,7 @@ class World extends Room{
         const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
       for(const id of s.seen.keys())if(!here.has(id))gone.push(id);      // far off, or gone for good like the guests of an event that is over
       const now=[p.x,p.y,p.z,p.vx,p.vy,p.vz,p.dash,p.down,p.arm,p.mv,s.r.cp].join(),mine=now!==s.mine||T%120===0||s.moved;if(!mine&&!ps.length&&!gone.length&&T%24)continue;
-      const o=`{"k":"w","t":${T}`+(ps.length?`,"ps":${JSON.stringify(ps)}`:'')+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"me":${JSON.stringify(S.wire(s.r))}`:'')+'}';
-      if(!s.pl.send(o,true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}}
+      const head=`{"k":"w","t":${T}`+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"me":${JSON.stringify(S.wire(s.r))}`:'');
+      if(!s.pl.send(s.pl.bin&&ps.length&&S.packSnap(head+'}',ps)||head+(ps.length?`,"ps":${JSON.stringify(ps)}`:'')+'}',true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}}
 }
 module.exports={World};
