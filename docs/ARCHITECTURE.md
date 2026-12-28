@@ -30,6 +30,8 @@ Technical limits found:
 | Shared rules (client and server) | `src/game.html` between `City generator` and `Scene`, plus `src/regions.js` | No DOM in here. Cut out by `sim.js` |
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
 | The endless land: heights, countries, what stands where | `src/land.js` | Shared rules. `makeLand(seed)` is one self-contained function, so a worker thread can run its text |
+| Landmarks and floating islands: which, where, what is solid | `src/wonders.js` | Shared rules. `makeWonders()` is also one self-contained function for the worker. To add a kind: an entry in `KINDS`, a place in `HOME`, a layout in `build` |
+| How landmarks look | `src/wonder_page.js` | One small builder for each shape in `CARVE`. Decides nothing |
 | How the endless land looks | `src/land_page.js` | Ground at three finenesses, instanced trees, rocks and grass, sea, fire, the worker. Decides nothing |
 | Numbers, backups elsewhere, word of a report | `ops.js` | Server only. `test/load.js` measures how much one server carries |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
@@ -112,6 +114,11 @@ Technical limits found:
 51. **Heaps of leaves and snow are only to be looked at.** They come from the seed of the cell, so everybody sees the same ones, but no rule knows them.
 52. **Quality belongs to the device.** It is kept in this browser and not in the account, so a phone and a computer with the same account each keep their own. Automatic guesses from the graphics card and goes down a level when the game stays under 42 frames a second. It never goes up by itself, because a browser does not say how much room is left.
 53. **A finger presses the same actions as a key.** `touch_page.js` only calls `press()` and `DEEDS`, so rules, weapons and the server see no difference. The first touch switches it on, a mouse switches it off.
+54. **Every block of 3 by 3 cells has one landmark.** Its cell and its kind follow from the seed. Each kind of country has ten in a fixed order, and neighbours are 3, 4 or 7 places apart in it, so inside one country two alike never stand side by side; one block in sixteen has the ring instead. The first one is always a giant tree in sight of where you arrive.
+55. **A landmark stands or floats, never halfway.** On dry, fairly even ground the ground is levelled for it; elsewhere, or by chance, it gets an island whose rock ends above the highest hill of its cell. A winding stair of stones, laid from the top down until the ground is one jump away, leads up. The test makes a runner jump all of them.
+56. **Crowns and caps are domes.** Boxes would leave you hovering over a round tree top. `tops` are paraboloids you land on from above and rise through from below; the drawn corners lie on the same curve. Only the endless land has them, so races are untouched.
+57. **Landmarks have no textures of their own.** Colours sit in the corners of the triangles; dents, roughness and dirt come from `grain()` in world space, so no texture coordinates are needed and all of them share four materials. About 3,000 triangles close by, about 2,000 far off.
+58. **The first landmark of each kind counts as a find,** kept as `wilds:<kind>`. Fifteen rows a player at most, however endless the land. This replaces the last sentence of decision 37.
 
 ## Speed and safety: what is used and where
 
@@ -226,5 +233,6 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 5 | The endless land, racing as a party in one step, eight quests, fishing, two more bosses with a region of their own. Ghost Route is played from the world, without health or combat | Done, covered by `test/test_land.js`, `test/test_wilds.js`, `test/test_quests.js` and `test/test_deeds.js` |
 | Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | `/status` and `/metrics`, freezes counted and logged, daily backups to another place, word of a report, `moderate.js look`, a load test, tests on every push | Done, covered by `test/test_ops.js`. One process still carries everything; see the limits |
+| 7 | Landmarks, floating islands and the ways up to them in the endless land | Done, covered by `test/test_wonders.js` |
 | Graphics | Sky light, soft shadows, mirrors in the world, grain, light through snow and leaves, light shafts, quality levels | Done, covered by `test/test_touch.js` and looked at in screenshots |
 | Phones and tablets | Touch controls and layouts | Done, covered by `test/test_touch.js` |

@@ -47,7 +47,7 @@ Object.assign(HEAR,{
     const n=m.bells.filter(t=>t>net.T).length;toast(m.span[1]>net.T?'All the bells ring: a bridge of light stands in the west':`${n} of ${m.bells.length} bells ringing. Ring them all within ${BELLT} seconds`,3500)},
   opened(m){sound('chest');const c=chestAt_(m.i);puff(c.x,c.y+1,c.z,34,STYLES.stars[2],4,5,.9);toast(land?'Chest opened. Whoever is here may take what falls out':`Chest opened: ${c.embers||10} embers`,2200)},
   sealed(){toast('Sealed by three bells',2000)},
-  found(m){sound('finish');toast('Secret found: '+m.name,3000)},
+  found(m){sound('finish');toast((m.mark?'Landmark found: ':'Secret found: ')+m.name,3000)},
   pow(m){if(!net)return;const me_=m.by===on_.race.id;
     if(m.w==='chip'){puff(m.x,m.y,m.z,12,DUST,4,2.5,.35);const o=things.children.find(o=>o.node===m.i);if(o)o.hitAt=performance.now();if(me_)sound('smack',.4)}else if(m.w==='hit'){const n=min(m.n,4),kind=ARMS[m.a];puff(m.x,m.y,m.z,n>1?26:14,kind==='wand'?MAGIC:SPARK,4+n*2,2.5,kind==='wand'?.7:.35);if(kind==='wand')puff(m.x,m.y,m.z,8,HEARTS_,3,3,.8);if(me_){sound('smack',min(1,n/3));shake=max(shake,.12+n*.09)}}else if(m.w==='boom'){puff(m.x,m.y,m.z,60,SPARK,9,5,.5);puff(m.x,m.y,m.z,30,DUST,6,3,.7);if(hypot(m.x-p.x,m.z-p.z)<14)shake=max(shake,.6)}else if(m.w==='blink')puff(m.x,m.y,m.z,26,ICE,3,2,.5);else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
 });

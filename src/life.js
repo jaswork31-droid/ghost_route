@@ -160,6 +160,7 @@ function openLife(id,env){
     if(got){env.trade(q,{},got);env.say(q,{k:'got',got})}
     (R.lights||[]).forEach(([x,y,z],i)=>{if(hypot(x-b.x,y-b.y-.9,z-b.z)<1.9&&!q.won.lights.includes(id+':'+i))env.earn(q,'lights',id+':'+i)});
     for(const o of R.secrets||[])if(far(o,b)<o.r&&!q.won.finds.includes(id+':'+o.id)&&env.earn(q,'finds',id+':'+o.id))env.say(q,{k:'found',name:o.name});
+    const seen=G&&G.cellAt(b.x,b.z).wonder;if(seen&&far(seen,b)<20&&!q.won.finds.includes(id+':'+seen.kind)&&env.earn(q,'finds',id+':'+seen.kind,10))env.say(q,{k:'found',name:wonderName(seen.kind),mark:1});      // landmarks: the first of each kind counts
     if(T%144===0&&q.hp<HEARTS&&T>(q.safeT||0)&&(shrinesBy(b).some(([x,y,z])=>hypot(x-b.x,y-b.y,z-b.z)<4)||R.hearth&&hypot(R.hearth[0]-b.x,R.hearth[1]-b.y,R.hearth[2]-b.z)<6.5)){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}
     const g=R.portals.find(o=>hypot(b.x-o.x,b.z-o.z)<4&&abs(b.y-o.y)<3);if(!g)q.armed=true;else if(q.armed&&hypot(b.x-g.x,b.z-g.z)<1.8){q.armed=false;env.portal(q,g.to)}      // it works again once you have stepped away
   };

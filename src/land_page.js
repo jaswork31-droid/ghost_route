@@ -92,11 +92,12 @@ function groundG(c,step){
 /* Walls, towers and hanging stones: the box that is solid, with its faces divided, roughened by noise and coloured course by course */
 function stonesG(c){
   const P=[],C=[],x0=c.cx*64-32,z0=c.cz*64-32,A=new THREE.Vector3(),B=new THREE.Vector3(),D=new THREE.Vector3();
-  for(const b of c.boxes){if(b.hush)continue;const slab=b.kind==='slab',w=b.x1-b.x0,h=b.y1-b.y0+(slab?w*.55:0),l=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,k=v=>clamp(Math.ceil(v/1.1),1,16);
+  for(const b of c.boxes){if(b.hush)continue;const w=b.x1-b.x0,h=b.y1-b.y0,l=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2;if(b.kind==='slab'){const K=carver();CARVE.stone(K,{x:cx-x0,y:b.y1,z:cz-z0,w},rng(floor_(cx*8+cz*64)));const q=K.H.stone;for(const v of q.p)P.push(v);q.c.forEach((v,i)=>{if(i%4<3)C.push(v)});continue}
+    const k=v=>clamp(Math.ceil(v/1.1),1,16);
     let g=new THREE.BoxGeometry(w,h,l,k(w),k(h),k(l)).translate(cx,b.y1-h/2,cz);const a=g.attributes.position;
-    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),X=floor_(x*20+.5),Y=floor_(y*20+.5),Z=floor_(z*20+.5),t=slab?clamp((b.y1-.35-y)/(h-.35),0,1):0,top=abs(y-b.y1)<.01,s=1-t*t*.8-t*.12,j=slab?.12+t*.5:.09;a.setXYZ(i,cx+(x-cx)*s+jag(X,Y,Z)*j,y+(top?-abs(jag(Z,X,Y))*.05:jag(Z,X,Y)*j),cz+(z-cz)*s+jag(Y,Z,X)*j)}
-    g=g.toNonIndexed();const q=g.attributes.position.array,m=land.mix(cx,cz),green=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*GRASS[i][e],0)),grey_=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*ROCK[i][e],0)*.55+SAND[e]*.42);
-    for(let i=0;i<q.length;i+=9){A.set(q[i+3]-q[i],q[i+4]-q[i+1],q[i+5]-q[i+2]);B.set(q[i+6]-q[i],q[i+7]-q[i+1],q[i+8]-q[i+2]);const up=D.crossVectors(A,B).normalize().y,course=floor_(q[i+1]/.8),v=.84+.32*(jag(course,floor_((q[i]+q[i+2])/1.6),b.y1)+.5),moss=up>.6&&(slab||jag(floor_(q[i]),4,floor_(q[i+2]))>-.1)?1:0;for(let e=0;e<3;e++){for(let o=0;o<3;o++)P.push(q[i+e*3+o]-(o===0?x0:o===2?z0:0));for(let o=0;o<3;o++)C.push((moss?green[o]:grey_[o])*v)}}g.dispose()}
+    for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),X=floor_(x*20+.5),Y=floor_(y*20+.5),Z=floor_(z*20+.5),top=abs(y-b.y1)<.01,j=.09;a.setXYZ(i,x+jag(X,Y,Z)*j,y+(top?-abs(jag(Z,X,Y))*.05:jag(Z,X,Y)*j),z+jag(Y,Z,X)*j)}
+    g=g.toNonIndexed();const q=g.attributes.position.array,m=land.mix(cx,cz),green=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*GRASS[i][e],0)),grey_=[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*ROCK[i][e],0)*.25+TINT.stone[e]*.72);
+    for(let i=0;i<q.length;i+=9){A.set(q[i+3]-q[i],q[i+4]-q[i+1],q[i+5]-q[i+2]);B.set(q[i+6]-q[i],q[i+7]-q[i+1],q[i+8]-q[i+2]);const up=D.crossVectors(A,B).normalize().y,course=floor_(q[i+1]/.8),v=.84+.32*(jag(course,floor_((q[i]+q[i+2])/1.6),b.y1)+.5),moss=up>.6&&(jag(floor_(q[i]),4,floor_(q[i+2]))>-.1)?1:0;for(let e=0;e<3;e++){for(let o=0;o<3;o++)P.push(q[i+e*3+o]-(o===0?x0:o===2?z0:0));for(let o=0;o<3;o++)C.push((moss?green[o]:grey_[o])*v)}}g.dispose()}
   if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();return g}
 
 /* A cell comes into view, changes its fineness, and goes. o: {c, lod, mesh, stone, rows, things} */
@@ -107,7 +108,7 @@ function showCell(c,lod){
     if(c.biome===1){o.litter=rowsOf(heap);o.mound=rowsOf(heap.map(q=>[...q.slice(0,6),q[6].map(v=>v*.5)]))}else o.drift=rowsOf(heap.map(q=>[...q.slice(0,6),[.8,.86,.94]]));
     const s=stonesG(c);if(s){o.stone=new THREE.Mesh(s,stoneL);o.stone.castShadow=o.stone.receiveShadow=true;o.stone.position.set(c.cx*64-32,0,c.cz*64-32);landG.add(o.stone)}}
   if(o.lod===lod)return;const g=groundG(c,LODS[lod]);if(o.mesh){o.mesh.geometry.dispose();o.mesh.geometry=g}else{o.mesh=new THREE.Mesh(g,groundM);o.mesh.position.set(c.cx*64-32,0,c.cz*64-32);o.mesh.receiveShadow=true;landG.add(o.mesh)}o.low=g.boundingSphere.center.y-Math.sqrt(max(0,(g.boundingSphere.radius)**2-46**2))+4;o.mesh.castShadow=lod===0;o.lod=lod}
-function hideCell(o){for(const m of [o.mesh,o.stone])if(m){m.geometry.dispose();landG.remove(m)}bareCell(o);drawn.delete(o.c.key)}
+function hideCell(o){for(const m of [o.mesh,o.stone])if(m){m.geometry.dispose();landG.remove(m)}dropWonder(o);bareCell(o);drawn.delete(o.c.key)}
 function bareCell(o){for(const q of o.things||[]){q.tag?.remove();q.removeFromParent()}o.things=null}
 function fillCell(o){                               // what you can use: made only close by, and in the same lists as on the islands, so everything there works on them unchanged
   const {c}=o,l=o.things=[],put=(g,q,x,y,z,yaw=0)=>{q.position.set(x,y,z);q.rotation.y=yaw;g.add(q);l.push(q);return q},M=(g,m)=>{const q=new THREE.Mesh(g,m);q.castShadow=q.receiveShadow=true;return q};
@@ -120,7 +121,7 @@ const forgetLand=()=>{for(const o of [...drawn.values()])hideCell(o);tiles.clear
 /* Cells ahead of you are made in a worker thread */
 let hand=null, asked=new Set();
 function hire(){hand?.terminate();asked=new Set();hand=null;const of=land;
-  try{const u=URL.createObjectURL(new Blob([`${makeLand};let L;onmessage=e=>{const m=e.data;if(m.seed!==undefined){L=makeLand(m.seed,m.gates);return}for(const [x,z] of m.want){const o=L.make(x,z);postMessage(o,[o.H.buffer])}}`],{type:'text/javascript'}));hand=new Worker(u);URL.revokeObjectURL(u);
+  try{const u=URL.createObjectURL(new Blob([`${makeWonders};${makeLand};let L;onmessage=e=>{const m=e.data;if(m.seed!==undefined){L=makeLand(m.seed,m.gates);return}for(const [x,z] of m.want){const o=L.make(x,z);postMessage(o,[o.H.buffer])}}`],{type:'text/javascript'}));hand=new Worker(u);URL.revokeObjectURL(u);
     hand.onmessage=e=>{const o=e.data;asked.delete(o.key);if(land===of&&!land.cells.has(o.key)){if(o.shrine)o.shrine=land.shrine(...land.blockOf(o.cx*64,o.cz*64));land.give(o)}};hand.onerror=()=>{hand=null;asked.clear()};hand.postMessage({seed:land.seed,gates:land.gates})}catch{hand=null}}
 
 /* Grass round your feet, in squares of 8 m that are sown once and copied in while they can be seen */
@@ -142,7 +143,7 @@ function landFrame(now){
   sea.position.set(e.x,0,e.z);seaM.uniforms.sunDir.value.copy(water.material.uniforms.sunDir.value);
   // what stands in view
   for(const o of ALL_HERDS)o.n=0;let fire=null,fd=70;const lit_=[];
-  for(const o of drawn.values()){const {c}=o,d=hypot(c.cx*64-e.x,c.cz*64-e.z),b=o.mesh.geometry.boundingSphere,seen=!unseen(c.cx*64,b.center.y+3,c.cz*64,b.radius+6,d<90);if(o.stone)o.stone.visible=seen&&d<390;
+  for(const o of drawn.values()){const {c}=o,d=hypot(c.cx*64-e.x,c.cz*64-e.z),b=o.mesh.geometry.boundingSphere,seen=!unseen(c.cx*64,b.center.y+3,c.cz*64,b.radius+6,d<90);if(o.stone)o.stone.visible=seen&&d<390;wonderSeen(o,e);
     if(c.fire){const f=hypot(c.fire[0]-p.x,c.fire[1]-p.y,c.fire[2]-p.z);if(f<120)lit_.push([f,c.fire]);if(f<fd){fd=f;fire=c.fire}}if(!seen)continue;const h=HERDS[c.biome],near=d<74*[.5,.85,1.15][gfx.detail];
     if(d<330)pour(h.trunk,o.trunk);if(near){pour(h.near,o.crown);pour(h.heart,o.heart)}else pour(h.far,o.crown);pour(stones[near?0:1],o.rocks);if(d<130){pour(mounds,o.mound);pour(litter,o.litter);pour(drifts,o.drift)}}
   const R=[2,4,5][gfx.detail],a=floor_(e.x/PLOT_),b=floor_(e.z/PLOT_);let sow=all?1e9:3;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=(a+i+.5)*PLOT_,z=(b+j+.5)*PLOT_;if(hypot(x-e.x,z-e.z)>R*PLOT_)continue;const k=(a+i)+','+(b+j);if(!tiles.has(k)&&sow--<=0)continue;const q=sown(a+i,b+j);if(q.n&&!unseen(x,q.y,z,8,false))pour(tufts,q)}
@@ -152,7 +153,7 @@ function landFrame(now){
   lit_.sort((a,b)=>a[0]-b[0]);lamps.length=0;for(const [,f] of lit_.slice(0,8))lamps.push([f[0],f[1]+1,f[2]]);while(lamps.length<8)lamps.push([0,-500,0]);
 }
 const landLook=()=>{const m=land.mix(p.x,p.z),U=mixM.uniforms;['slope','offs','power'].forEach((n,j)=>U[n].value.set(...[0,1,2].map(e=>m.reduce((s,v,i)=>s+v*LAND_LOOK[i][j][e],0))));U.sat.value=m.reduce((s,v,i)=>s+v*LAND_LOOK[i][3],0)};
-const landWhere=()=>{const m=land.mix(p.x,p.z),d=hypot(p.x,p.z);return `${LAND_NAME[m.indexOf(max(...m))]}, ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} from where you arrived`};
+const landWhere=()=>{const m=land.mix(p.x,p.z),d=hypot(p.x,p.z);const w=land.cellAt(p.x,p.z).wonder;return `${LAND_NAME[m.indexOf(max(...m))]}${w?`, ${wonderName(w.kind)}`:`, ${d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1)+' km'} from where you arrived`}`};
 const landCells=(x,z,r=6)=>new Set([[-r,-r],[r,-r],[-r,r],[r,r]].map(([a,b])=>land.cellAt(x+a,z+b)));      // the cells within reach of somebody
 const nodeAt_=i=>land?land.node(i):ISLANDS[net.region].nodes[i], chestAt_=i=>land?land.chest(i):ISLANDS[net.region].chests[i], nodeUp=i=>land?life.nodes[i]!==0:!!life.nodes?.[i];
 Object.assign(HEAR,{lid(m){if(!life)return;m.up?life.lids.add(m.i):life.lids.delete(m.i)}});

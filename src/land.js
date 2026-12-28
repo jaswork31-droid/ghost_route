@@ -2,10 +2,11 @@
    One seed, one land: the height of the ground and everything that stands on it follow from (seed, x, z) alone, so the server, every browser and the
    worker thread make the same land without sending any of it. Only + - * /, floor and sqrt are used for heights: every machine rounds those the same way.
    The land is made in cells of CELL metres. H holds heights every GAP metres; collision and drawing both use these triangles, so you stand on what you see.
-   cell: {cx, cz, H, biome, boxes, trees:[x,y,z,size,turn], rocks:[x,y,z,size,turn], nodes:[kind,x,y,z], foes:[kind,x,y,z], chest, fire, shrine}
-   makeLand uses nothing from outside itself, because the worker gets it as text */
+   Landmarks and floating islands come from wonders.js: one in every block of 3 by 3 cells.
+   cell: {cx, cz, H, biome, boxes, trees:[x,y,z,size,turn], rocks:[x,y,z,size,turn], nodes:[kind,x,y,z], foes:[kind,x,y,z], chest, fire, shrine, wonder}
+   makeLand uses nothing from outside itself but makeWonders, because the worker gets it as text */
 function makeLand(seed,gates=[]){                    // gates: boxes that always stand in the first cell
-  const CELL=64, GAP=2, N=CELL/GAP, W=N+1, BLOCK=4, EDGE_=30000, cells=new Map(), sets=new Map(), shrines=new Map(), {floor,sqrt,imul}=Math, abs=Math.abs, min=Math.min, max=Math.max;
+  const CELL=64, GAP=2, N=CELL/GAP, W=N+1, BLOCK=4, EDGE_=30000, cells=new Map(), sets=new Map(), shrines=new Map(), wonders=makeWonders(), {floor,sqrt,imul}=Math, abs=Math.abs, min=Math.min, max=Math.max;
   const dice=s=>()=>{s=s+0x6D2B79F5|0;let t=imul(s^s>>>15,1|s);t=t+imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const hash=(a,b,c)=>{let h=imul(a,374761393)+imul(b,668265263)+imul(c^seed,1274126177)|0;h=imul(h^h>>>13,1103515245);h=imul(h^h>>>15,1597334677);return (h^h>>>16)>>>0};
   const ease=(a,b,v)=>{v=min(1,max(0,(v-a)/(b-a)));return v*v*(3-2*v)}, D=.7071067811865476, GX=[1,-1,0,0,D,D,-D,-D], GZ=[0,0,1,-1,D,-D,D,-D];
@@ -28,17 +29,27 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
     if(!gx&&!gz)s={x:0,z:0,y:4};else for(let i=0;i<8;i++){const cx=gx*BLOCK-2+floor(r()*BLOCK),cz=gz*BLOCK-2+floor(r()*BLOCK),x=cx*CELL+floor(r()*17)-8,z=cz*CELL+floor(r()*17)-8,y=raw(x,z);s={x,z,y:max(1.5,floor(y*4)/4)};if(y>1.5&&y<40)break}
     s.code=code;s.cell=floor(s.x/CELL+.5)+','+floor(s.z/CELL+.5);if(shrines.size>4000)shrines.clear();shrines.set(key,s);return s}
   const shrineAt=(x,z)=>shrine(...blockOf(x,z)), shrineOf=code=>shrine(code<<16>>24,code<<24>>24);
+  // the cell of a block of 3 by 3 that has the landmark, and which one it is. Not where a shrine is. The first one, in sight of where everybody arrives, is always a giant tree on the ground
+  function wonderIn(cx,cz){
+    const a=floor((cx+1)/3),b=floor((cz+1)/3),k=hash(a,b,41)%9;if(!a&&!b)return cx===0&&cz===-1?'tree':null;const mine=(cx+1-a*3)+(cz+1-b*3)*3;
+    for(let i=0;i<9;i++){const n=(k+i)%9,x=a*3-1+n%3,z=b*3-1+floor(n/3);if(shrine(...blockOf(x*CELL,z*CELL)).cell===x+','+z)continue;if(n!==mine)return null;
+      if(hash(a,b,42)%16===0)return 'ring';const m=mix(x*CELL,z*CELL);return wonders.HOME[m.indexOf(max(...m))][(((a*4+b*7+hash(0,0,43))%10)+10)%10]}
+    return null}
   const KINDS_=[['tree','tree','bush','bush','rock'],['tree','tree','bush','rock','ore'],['rock','geode','ore','tree','geode'],['rock','ore','rock','bush','ore']];
   const EASY=[['crab','leech'],['puffer','leech'],['drone','crab'],['spitter','crab']], MID=[['spitter','drone'],['hunter','puffer'],['wisp','drone'],['sharpshooter','aerobat']], HARD=[['mantis','hunter'],['hunter','wisp'],['sentinel','wisp'],['golem','sharpshooter']];
   function make(cx,cz){
     const x0=cx*CELL-CELL/2,z0=cz*CELL-CELL/2,H=new Float32Array(W*W),r=dice(hash(cx,cz,31)),boxes=[],trees=[],rocks=[],nodes=[],foes=[];
     for(let j=0;j<W;j++)for(let i=0;i<W;i++)H[j*W+i]=raw(x0+i*GAP,z0+j*GAP);
-    const key=cx+','+cz,mx=cx*CELL,mz=cz*CELL,m=mix(mx,mz),biome=m.indexOf(max(...m)),out=sqrt(mx*mx+mz*mz),s=shrine(...blockOf(mx,mz)),holy=s.cell===key,o={cx,cz,key,H,biome,boxes,trees,rocks,nodes,foes,chest:null,fire:null,shrine:holy?s:null};
+    const key=cx+','+cz,mx=cx*CELL,mz=cz*CELL,m=mix(mx,mz),biome=m.indexOf(max(...m)),out=sqrt(mx*mx+mz*mz),s=shrine(...blockOf(mx,mz)),holy=s.cell===key,seen=out<EDGE_-900&&wonderIn(cx,cz),o={cx,cz,key,H,biome,boxes,trees,rocks,nodes,foes,chest:null,fire:null,shrine:holy?s:null,wonder:null};
     const at=(x,z)=>sample(H,x-x0,z-z0),steep=(x,z)=>max(abs(at(x+1,z)-at(x-1,z)),abs(at(x,z+1)-at(x,z-1)))/2,round=v=>floor(v*4+.5)/4;
     const put=(kind,x,z,w,l,y0,y1,more)=>{const b={x0:x-w/2,x1:x+w/2,y0,y1,z0:z-l/2,z1:z+l/2,kind,ref:'p'+key+'/'+boxes.length,...more};boxes.push(b);return b};
     const level_=(x,z,y,flat,soft)=>{for(let j=0;j<W;j++)for(let i=0;i<W;i++){const X=x0+i*GAP-x,Z=z0+j*GAP-z,d=sqrt(X*X+Z*Z);if(d<soft)H[j*W+i]=y+(H[j*W+i]-y)*ease(flat,soft,d)}};
     let fx=mx+floor(r()*13)-6,fz=mz+floor(r()*13)-6,keep=0;const u=r(),fy=raw(fx,fz),foesOf=out<420?EASY:out<1300?MID:HARD,kind=k=>foesOf[biome][k%2];
     if(holy){fx=s.x;fz=s.z;keep=key==='0,0'?30:9;if(key!=='0,0')level_(fx,fz,s.y,6,14);if(key==='0,0'){for(const [a,b,h] of [[-14,-10,5],[14,-10,3.4],[-14,10,2.6],[14,12,4.4]])put('ruin',a,b,1.4,1.4,3,4+h);gates.forEach((b,i)=>boxes.push({...b,ref:'pgate'+i}))}}
+    else if(seen){                                     // a landmark: on ground that can be levelled for it, or else in the sky, clear of the highest hill below
+      let lo=1e9,hi=-1e9;for(let j=0;j<W;j++)for(let i=0;i<W;i++){const h=H[j*W+i];lo=min(lo,h);hi=max(hi,h)}const mid=round(raw(mx,mz)),[,sky,deep]=wonders.KINDS[seen],first=!cx&&cz===-1,air=!first&&(sky===2||sky===1&&(mid<1.5||hi-lo>15||r()<.45)),y=air?floor(max(hi,0))+deep+4+floor(r()*6):max(1.5,mid);
+      fx=mx;fz=mz;keep=air?0:20;if(!air)level_(mx,mz,y,18,30);const w=o.wonder=wonders.build(seen,{x:mx,y,z:mz,air,r,ground:(x,z)=>at(x,z)});
+      for(const [x,z,w_,l,y0,y1] of w.boxes)put('ruin',x,z,w_,l,y0,y1,{hush:true});nodes.push(...w.nodes);w.foes.forEach(([x,y,z],i)=>{if(out>200)foes.push([kind(i),x,y,z])});o.chest=w.chest;o.fire=w.fire;w.boxes=w.nodes=w.foes=null}
     else if(fy<.8&&u>.1||fy>62){keep=0}                  // open water, or a high ridge: nothing is built there
     else if(u<.17){                                  // a camp: broken walls round a fire, and whoever lives in them
       const y=max(1.5,round(fy)),n=2+floor(r()*2)+(out>700?1:0);keep=15;level_(fx,fz,y,11,19);o.fire=[fx,y,fz];
@@ -82,7 +93,7 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
     slope(x,z){return [(h(x+.4,z)-h(x-.4,z))/.8,(h(x,z+.4)-h(x,z-.4))/.8]}};
   return L}
 let land=null;                                       // the land that is under us now, or null anywhere else
-const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH={kind:'earth',y0:-1e3,y1:0}, STEEP=1.55;      // a slope of more than 57 degrees is a wall
+const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH={kind:'earth',y0:-1e3,y1:0}, LEAFY={kind:'leaf'}, BOUNCY={kind:'canopy'}, STEEP=1.55;      // a slope of more than 57 degrees is a wall
 const boxesNear=(x,z)=>{if(land)boxes=land.around(x,z)};
 const spotOf=i=>{if(!land)return checkpoints[i]||checkpoints[0];const s=land.shrineOf(i|0);return [s.x,s.y,-s.z]}, goodCp=i=>Number.isInteger(i)&&i>=0&&i<(land?65536:checkpoints.length);
 /* Walking on it. Called by step() after each sideways move and after the vertical one */
@@ -92,7 +103,8 @@ function landSide(ax,v,d){
   p[ax]-=d;const n=d>0?-1:1,was=p[v];p[v]=0;p.wall={b:CLIFF,g:null,nx:k?0:n,nz:k?n:0};p.wallT=.15;
   if((p.dashT>0||p.dive)&&!p.ground){const o=k?'vx':'vz';p[o]=clamp(hypot(was,p[o]),21,VCAP)*(Math.sign(p[o])||-1);p.vy=clamp(p.vy,-9,7);p.dashT=0;p.dive=false;p.stuck=p.wslide=true}}
 function landDown(on,wasGround,wasRide){
-  if(on)return on;const g=land.h(p.x,p.z);if(p.y>g+(wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0))return null;
+  if(on)return on;const near_=wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0,g=land.h(p.x,p.z),t=p.vy<=0&&domeAt(p.x,p.z,max(p.oy,p.y)+(wasGround?.6:.05));
+  if(t&&t.y>g&&p.y<=t.y+near_){p.y=t.y;return t.soft?BOUNCY:LEAFY}if(p.y>g+near_)return null;
   const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(p.vy>0&&p.y>=g)return null;p.y=max(p.y,g);
   if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;p.vx-=a/l*18*DT;p.vz-=b/l*18*DT;if(!p.climb)p.vy=max(p.vy,-6);return null}      // too steep to stand on: you slide off, and may still jump or climb
   if(p.vy>0)return null;p.y=g;EARTH.y1=g;return EARTH}

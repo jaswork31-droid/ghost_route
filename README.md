@@ -73,7 +73,7 @@ node moderate.js backup
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
 - `src/quests.js`: quests and fish. `src/deeds_page.js`: how they and a boss's health are shown.
-- `src/land.js`: the endless land, worked out from its seed. `src/land_page.js`: how it looks.
+- `src/land.js`: the endless land, worked out from its seed. `src/land_page.js`: how it looks. `src/wonders.js`: its 15 kinds of landmark and the floating islands. `src/wonder_page.js`: how those look.
 - `src/items.js`: materials, recipes and building pieces.
 - `src/weapons.js`: what every weapon is and does. `src/weapon_page.js`: how weapons look, move and sound, the weapon wheel, the wand's transformation. `src/keys_page.js`: every control, its default and the page that changes it.
 - `src/look_page.js`: quality levels, shadows, sky light and materials. `src/touch_page.js`: touch controls.
@@ -87,7 +87,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, the endless land, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
+`npm test` checks the world, the endless land and its landmarks, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
 
 ## Credits
 
