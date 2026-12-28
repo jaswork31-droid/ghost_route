@@ -42,6 +42,7 @@ Technical limits found:
 | Transport, matchmaking, routing of messages | `server.js` | |
 | Configuration | `config.js` | Every environment variable, checked at start |
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
+| How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 270 to 550 flat triangles, each with a 64 x 64 texture painted in code |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
 | Bag, making and building on the page | `src/craft_page.js` | The bag's three pages, build mode, how pieces and plants look, and the singleplayer versions of paying and storing |
 
@@ -69,7 +70,7 @@ Technical limits found:
 
 19. **Singleplayer runs the server's rules in the page.** `soloLink()` has the same shape as `makeLink()`, so drawing, menus and movement do not know the difference. It steps only while you play, so the menu stops time. The server is told nothing about it, and a dropped line does not disturb it.
 20. **Combat is decided by the server.** A page sends the punch key and nothing else. The server moves the runner, looks 9 ticks later at what stands within reach and in front, and applies damage, knockback, cooldown (0.42 s) and 1.25 s of safety after a hit. Dash, slide and dive avoid damage. Two players can only hit each other while both stand in a region's `ring`. Falling costs no hearts.
-21. **Creatures share the players' snapshots.** They are rows with ids such as `f3`, so distance limits, timelines and lost packets work as they do for players. A creature sleeps when nobody is within 75 m.
+21. **Creatures share the players' snapshots.** They are rows with ids such as `f3`, so distance limits, timelines and lost packets work as they do for players. A creature sleeps when nobody is within 75 m. A shot is told once when it leaves (place, speed, fall) and once when it lands; every page works out the rest, the server alone decides whom it hits.
 22. **Loot is shared, treasure is not.** Embers and hearts on the ground go to whoever takes them first. Lights, chests and secret places are found once by each player, one row each in `won`.
 23. **The bridge of light is a span of ticks,** not a moment: it starts 0.3 s after the last bell, so every page knows in time and a replayed prediction finds it as it was.
 24. **The bag is changed in one place.** `trade(player, cost, gives, made)` in `store.js` takes and gives in one transaction, or does nothing. Gathering, making, building and drinking a tonic all go through it. A page asks for a recipe by its name; costs come from the server's own copy of `src/items.js`. Things made for good (`made`) are rows in `won`, so the wardrobe treats them like any other unlock, and they change looks only.
@@ -108,7 +109,7 @@ Technical limits found:
 | `myhome`, `claimed` | Your island's settings; it is now yours |
 | `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
-A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`), the emote its hearts and the emote's start the moment the state began.
+A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`) plus 8 for each attack further on in its `moves`, the emote its hearts and the emote's start the moment the state began.
 
 ## Adding a region
 
@@ -116,7 +117,7 @@ Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<i
 
 A material, a recipe or a building piece is a line in `src/items.js`; `test/test_craft.js` checks that every one of them can be had and paid for. Plants and rocks (`nodes`), workbenches (`stations`) and building ground (`plot`) are fields of a region.
 
-A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/life_page.js`). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
+A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/beast_page.js`); its `move` picks one of the attacks there are (lunge, swoop, slam, shoot, laser, blink, burst). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
 
 ## Known limits
 
@@ -140,7 +141,7 @@ A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/l
 | 0 | Inspection, this document | Done |
 | 1 | Server, networking, identity, two small regions, parties, reconnect, hosting | Done, covered by `test/test_world.js` and `test/test_island.js` |
 | 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
-| 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, three creatures, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
+| 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, fourteen creatures and a boss's island, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
 | 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

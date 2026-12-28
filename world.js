@@ -58,7 +58,7 @@ class World extends Room{
      What was sent is written down only when the socket took it: a row lost to a clogged line is sent again */
   snapshot(){
     const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT];return {id:s.id,s,p,v,key:v.join()}}),
-      foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),f.state,f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes];      // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
+      foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),this.life.look(f),f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes];      // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
     for(const a of rows){const {s,p}=a;if(s.lost)continue;const ps=[],gone=[],set=[];
       for(const b of all){if(b===a)continue;const id=b.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
         if(d>(was?LOSE:SIGHT)){if(was)gone.push(id);continue}

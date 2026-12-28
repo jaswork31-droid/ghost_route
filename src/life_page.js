@@ -5,7 +5,7 @@ let life=null;                                       // {hp, drops, bells, span,
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
 function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
-  beginRace(m);on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});toast(ISLANDS[m.region].name,2200)}
+  beginRace(m);on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
 /* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
 function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
@@ -24,7 +24,7 @@ function soloLink(){
     if(playing)for(K.left+=dt;K.left>=DT&&K.on;K.left-=DT){
       worldStep();runStep(K.me,read());K.life.one(K.q);K.life.all([K.q]);const b=K.me.p;if(b.ground&&!K.q.out&&stands(b))K.safe={region:net.region,x:b.x,y:b.y,z:b.z,yaw:b.yaw};if(net.T%600===0)keepSolo()}
     p=K.me.p;return K.left/DT};
-  K.others=()=>{const k=((K.life.T%2)+K.left/DT)*DT;return new Map(K.life.foes.map(f=>[f.id,{x:f.x+f.vx*k,y:f.y,z:f.z+f.vz*k,yaw:f.yaw,pose:f.state,act:f.hp,et:(K.life.T-f.at)/120,vx:f.vx,vy:f.vy,vz:f.vz}]))};
+  K.others=()=>{const k=((K.life.T%2)+K.left/DT)*DT;return new Map(K.life.foes.map(f=>[f.id,{x:f.x+f.vx*k,y:f.y,z:f.z+f.vz*k,yaw:f.yaw,pose:K.life.look(f),act:f.hp,et:(K.life.T-f.at)/120,vx:f.vx,vy:f.vy,vz:f.vz}]))};
   return K}
 function enterSolo(to){                              // to: another island, through a portal
   if(loading)return;if(!on_.solo){offline();stayHome(false);send_({k:'away'});send_({k:'leave'});on_.room=on_.wait=on_.results=null}
@@ -46,41 +46,11 @@ Object.assign(HEAR,{
   sealed(){toast('Sealed by three bells',2000)},
   found(m){sound('finish');toast('Secret found: '+m.name,3000)},
   pow(m){if(!net)return;const me_=m.by===on_.race.id;
-    if(m.w==='chip'){puff(m.x,m.y,m.z,12,DUST,4,2.5,.35);const o=things.children.find(o=>o.node===m.i);if(o)o.hitAt=performance.now();if(me_)sound('smack',.4)}else if(m.w==='hit'){puff(m.x,m.y,m.z,m.n>1?26:14,SPARK,4+m.n*2,2.5,.35);if(me_){sound('smack',m.n/2);shake=max(shake,.2+m.n*.12)}}else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
+    if(m.w==='chip'){puff(m.x,m.y,m.z,12,DUST,4,2.5,.35);const o=things.children.find(o=>o.node===m.i);if(o)o.hitAt=performance.now();if(me_)sound('smack',.4)}else if(m.w==='hit'){puff(m.x,m.y,m.z,m.n>1?26:14,SPARK,4+m.n*2,2.5,.35);if(me_){sound('smack',m.n/2);shake=max(shake,.2+m.n*.12)}}else if(m.w==='boom'){puff(m.x,m.y,m.z,60,SPARK,9,5,.5);puff(m.x,m.y,m.z,30,DUST,6,3,.7);if(hypot(m.x-p.x,m.z-p.z)<14)shake=max(shake,.6)}else if(m.w==='blink')puff(m.x,m.y,m.z,26,ICE,3,2,.5);else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
 });
 const useIt=(what,i)=>net.solo?on_.link.life.use(on_.link.q,what,i):send_({k:'use',what,i});
 
-/* Creatures: a few faceted shapes each, coloured per vertex, with arms or wings that move */
-const wildM=mat('#fff',{vertexColors:true,flatShading:true,roughness:.8}), ball=(r,x,y,z,sy=1)=>new THREE.IcosahedronGeometry(r,1).scale(1,sy,1).translate(x,y,z), eyes_=(x,y,z,r,c='#fff3d9')=>[-1,1].flatMap(s=>[[ball(r,x*s,y,z),c],[ball(r*.5,x*s,y,z-r*.72),'#10302f']]);
-const LOOK={
-  burr(){const l=[[ball(.55,0,.58,0,.92),'#7a4a6a'],[ball(.4,0,.5,-.2,.8),'#e6b48a'],...eyes_(.17,.62,-.55,.11)];
-    for(let i=0;i<34;i++){const y=1-i/33*1.5,a=i*2.4,r=Math.sqrt(max(0,1-y*y)),v=new THREE.Vector3(cos(a)*r,y,sin(a)*r);if(v.z<-.45&&v.y<.6)continue;l.push([new THREE.ConeGeometry(.09,.42,5).translate(0,.62,0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),v)).translate(0,.58,0),i%4?'#5a3350':'#e2452b'])}
-    return {body:l,parts:[[-.22,.12,-.1],[.22,.12,-.1]].map(at=>({at,l:[[ball(.15,0,0,0,.7),'#c98a5a']]}))}},
-  kite(){const wing=s=>[[new THREE.ConeGeometry(.75,1.7,3).scale(1,1,.12).rotateX(Math.PI/2).rotateZ(-s*Math.PI/2).translate(s*.8,0,.1),'#2f8f9a'],[new THREE.ConeGeometry(.35,.8,3).scale(1,1,.16).rotateX(Math.PI/2).rotateZ(-s*Math.PI/2).translate(s*.75,.05,.1),'#fff3d9']];
-    return {body:[[ball(.42,0,.4,0,.75),'#3aa6a0'],[new THREE.ConeGeometry(.12,.4,5).rotateX(-Math.PI/2).translate(0,.34,-.52),'#ffb14a'],...eyes_(.17,.5,-.34,.09),...[0,1,2].map(i=>[new THREE.OctahedronGeometry(.2-i*.04).translate(0,.38-i*.04,.62+i*.36),i%2?'#fff3d9':'#e2452b'])],parts:[-1,1].map(s=>({at:[s*.25,.42,0],l:wing(s)}))}},
-  warden(){const arm=s=>[[bx(.5,1,.5,0,-.45,0),'#cbb394'],[ball(.48,0,-1.15,0),'#b39a7c'],[bx(.56,.14,.56,0,-.2,0),'#e2452b']];
-    return {body:[[bx(1.5,1.2,1,0,1.45,0),'#d9c4a0'],[bx(1.1,.5,.8,0,.65,0),'#b39a7c'],[bx(.42,.6,.5,-.36,.3,0),'#cbb394'],[bx(.42,.6,.5,.36,.3,0),'#cbb394'],[bx(.8,.6,.7,0,2.35,-.1),'#e6d3b8'],[bx(1.7,.18,1.1,0,2.02,0),'#7a8f4a'],[ball(.17,0,2.35,-.45),'#ff7a3a'],[bx(.3,.3,.06,0,1.5,-.52),'#e2452b']],parts:[-1,1].map(s=>({at:[s*1.05,1.95,0],l:arm(s)}))}},
-};
-const LOOKED={}, slamM=new THREE.MeshBasicMaterial({color:new THREE.Color('#ff5a2a').multiplyScalar(1.8),transparent:true,opacity:.6,depthWrite:false}), slamG=new THREE.RingGeometry(.93,1,48).rotateX(-Math.PI/2);
-function beast(id,type){
-  let o=wild.children.find(o=>o.foe===id);if(o)return o;const G=LOOKED[type]??=(q=>({body:mergeC(q.body),parts:q.parts.map(e=>({at:e.at,g:mergeC(e.l)}))}))(LOOK[type]());
-  o=new THREE.Group();o.foe=id;const b=new THREE.Mesh(G.body,wildM);b.castShadow=b.receiveShadow=true;o.add(b);o.parts=G.parts.map(e=>{const w=new THREE.Mesh(e.g,wildM);w.castShadow=true;w.position.set(...e.at);o.add(w);return w});
-  if(FOES[type].move==='slam'){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}wild.add(o);return o}
-const typeOf=id=>{const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'burr'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
-function drawBeasts(now){
-  const here=new Set();
-  for(const [id,a] of on_.at||[]){
-    if(typeof id!=='string')continue;here.add(id);const type=typeOf(id),F=FOES[type],o=beast(id,type),t=calm?0:now/1000,sp=hypot(a.vx,a.vz),st=a.pose,[l,r]=o.parts,wind=st===WARN?clamp(a.et/F.wind,0,1):0;
-    let k=st===GONE?1-a.et/.3:1;o.visible=k>0;if(o.ring)o.ring.visible=false;if(!o.visible){if(o.tag)o.tag.hidden=true;continue}
-    const hurt_=st===HURT||a.act<(o.hp??a.act)?1:0;if(a.act!==o.hp){if(o.hp>a.act)o.hitAt=now;o.hp=a.act}const pop=max(0,1-(now-(o.hitAt||-1e9))/180);
-    o.position.set(a.x,a.y,a.z);o.rotation.set(0,a.yaw,0);let sx=1+pop*.25,sy=1-pop*.25;
-    if(type==='burr'){const hop=st===STRIKE?0:abs(sin(t*9+a.x))*min(1,sp/3)*.18;o.position.y+=hop;sy*=1-wind*.35;sx*=1+wind*.15;if(wind)o.position.x+=calm?0:sin(now/16)*.04;if(st===STRIKE)o.rotation.x=-a.et*14;if(st===HURT)o.rotation.x=a.et*9;l.position.y=.12+max(0,sin(t*14))*.12*min(1,sp);r.position.y=.12+max(0,-sin(t*14))*.12*min(1,sp)}
-    else if(type==='kite'){const f=st===STRIKE?-.5:sin(t*(wind?16:6)+a.z)*.45+wind*.5;l.rotation.z=-f;r.rotation.z=f;o.position.y+=wind*.6;o.rotation.x=st===STRIKE?-.6:0}
-    else{const w=sin(t*5)*min(1,sp/3)*.5;l.rotation.x=r.rotation.x=0;if(st===WARN)l.rotation.x=r.rotation.x=wind*2.9;else if(st===STRIKE)l.rotation.x=r.rotation.x=2.9-min(1,a.et/.12)*2.2;else{l.rotation.x=w;r.rotation.x=-w}
-      if((wind||st===STRIKE)&&o.ring){o.ring.visible=true;o.ring.position.set(a.x,groundAt(a.x,a.z,a.y+.5)+.06,a.z);o.ring.scale.setScalar((F.reach+1)*(st===STRIKE?1:max(.05,wind)))}if(st===STRIKE&&o.st!==STRIKE){puff(a.x,a.y,a.z,40,DUST,8,2,.6);if(hypot(a.x-p.x,a.z-p.z)<12)shake=max(shake,.4)}}
-    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if(st===IDLE_&&a.act===F.hp||hypot(a.x-p.x,a.z-p.z)>30)o.tag.hidden=true}
-  for(const o of [...wild.children])if(o.foe&&!here.has(o.foe)){o.tag?.remove();if(o.ring)wild.remove(o.ring);wild.remove(o)}
-}
+const wildM=mat('#fff',{vertexColors:true,flatShading:true,roughness:.8}), ball=(r,x,y,z,sy=1)=>new THREE.IcosahedronGeometry(r,1).scale(1,sy,1).translate(x,y,z);
 /* Loot, lights, chests, bells, water, the bridge and the people */
 const glowM=(c,k,o)=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(k),...o}), haloM=c=>glowM(c,1,{transparent:true,opacity:.22,blending:THREE.AdditiveBlending,depthWrite:false});
 const ITEMM={}, itemG=new THREE.DodecahedronGeometry(.24), emberG=new THREE.OctahedronGeometry(.2).scale(1,1.4,1), heartG=merge([ball(.17,-.12,.1,0),ball(.17,.12,.1,0),new THREE.ConeGeometry(.27,.4,8).rotateX(Math.PI).translate(0,-.12,0)]), heartM=glowM('#ff4a32',1.6), lightG=new THREE.IcosahedronGeometry(.2,1), lightM=glowM('#fff0b0',2.2), haloG=new THREE.SphereGeometry(.55,14,10), haloW=haloM('#ffd08a');
@@ -100,7 +70,7 @@ function markThings(){
 let talking=null;                                    // {who, pages, i}
 function drawLife(mv,now){
   drawBuilt(now);drawBuild();
-  if(!life)return;const R=ISLANDS[net.region],won=mine(),t=calm?0:now/1000;drawBeasts(now);poolM.normalMap.offset.set(t*.02,t*.013);
+  if(!life)return;const R=ISLANDS[net.region],won=mine(),t=calm?0:now/1000;drawBeasts(now);drawShots(now);poolM.normalMap.offset.set(t*.02,t*.013);
   for(const o of things.children){
     if(o.light){o.visible=!won.lights.includes(o.light);o.position.y=o.y0+sin(t*1.6+o.position.x)*.12}
     else if(o.lid){const c=R.chests[o.chest],open=won.chests.includes(net.region+':'+o.chest),to=open?1.9:0;o.lid.rotation.x+=(to-o.lid.rotation.x)*min(1,mv*6);if(o.seal)o.seal.visible=!open&&net.T>=life.span[1]}

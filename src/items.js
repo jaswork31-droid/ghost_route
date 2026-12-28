@@ -75,8 +75,10 @@ function wrongPlace(q){
   return foot.some(a=>there.some(b=>crosses(a,b,-.06,-.06)))?null:'It needs something to stand on or lean on'}
 /* What stands on an island at any tick, so that a replayed prediction finds it as it was. Pieces come and go at a tick everybody is told beforehand */
 function pieceAt(q,from){net.pieces.push(q);boxesOf(q).forEach((b,i)=>net.built.push({...b,built:q.id,ref:`p${q.id}.${i}`,from,to:Infinity}));if(from>0)net.turns.push(from);net.turned=-2}
+/* A platform left by a sticky orb: you can jump up through it and stand on it, and it is gone after a while */
+function discAt(o){if(net.built.some(b=>b.built==='d'+o.id))return;net.built.push({x0:o.x-1.5,x1:o.x+1.5,z0:o.z-1.5,z1:o.z+1.5,y0:o.y-.2,y1:o.y,kind:'disc',built:'d'+o.id,ref:'pd'+o.id,from:o.from,to:o.to});net.turns.push(o.from,o.to);net.turned=-2}
 function pieceGone(id,to){net.pieces=net.pieces.filter(q=>q.id!==id);for(const b of net.built)if(b.built===id&&b.to>to)b.to=to;net.turns.push(to);net.turned=-2}
 function piecesAt(t){
   let n=0;for(const k of net.turns)if(k<=t)n++;if(n===net.turned)return;net.turned=n;
-  const now=net.built.filter(b=>b.from<=t&&t<b.to),cloth_=b=>b.kind==='canopy';boxes=boxes.filter(b=>!b.built).concat(now.filter(b=>!cloth_(b)));awnings.splice(0,1e9,...awnings.filter(b=>!b.built),...now.filter(cloth_));      // cloth is open from below, like the awnings of the city
+  const now=net.built.filter(b=>b.from<=t&&t<b.to),cloth_=b=>b.kind==='canopy'||b.kind==='disc';boxes=boxes.filter(b=>!b.built).concat(now.filter(b=>!cloth_(b)));awnings.splice(0,1e9,...awnings.filter(b=>!b.built),...now.filter(cloth_));      // cloth is open from below, like the awnings of the city
   const old=net.T-2*RING;if(net.turns.length>200&&net.turns[0]<old){net.built=net.built.filter(b=>b.to>old);net.turns=net.turns.filter(k=>k>old);net.turned=-2}}

@@ -5,7 +5,7 @@ const three=lib('three.min.js'),parts={
   THREE:'!'+three.slice(three.indexOf('/**')),                      // without its deprecation notice
   CLIPS:lib('clips.json'),
   JOLT:lib('jolt-physics.wasm-compat.js').replace('export default Jolt;',''),
-  ITEMS:fs.readFileSync(path.join(__dirname,'src/items.js'),'utf8'),REGIONS:fs.readFileSync(path.join(__dirname,'src/regions.js'),'utf8'),LIFE:fs.readFileSync(path.join(__dirname,'src/life.js'),'utf8'),WORLD:fs.readFileSync(path.join(__dirname,'src/world_page.js'),'utf8')+fs.readFileSync(path.join(__dirname,'src/life_page.js'),'utf8')+fs.readFileSync(path.join(__dirname,'src/craft_page.js'),'utf8')};
+  ITEMS:fs.readFileSync(path.join(__dirname,'src/items.js'),'utf8'),REGIONS:fs.readFileSync(path.join(__dirname,'src/regions.js'),'utf8'),LIFE:fs.readFileSync(path.join(__dirname,'src/life.js'),'utf8'),WORLD:fs.readFileSync(path.join(__dirname,'src/world_page.js'),'utf8')+fs.readFileSync(path.join(__dirname,'src/life_page.js'),'utf8')+fs.readFileSync(path.join(__dirname,'src/beast_page.js'),'utf8')+fs.readFileSync(path.join(__dirname,'src/craft_page.js'),'utf8')};
 let s=fs.readFileSync(path.join(__dirname,'src/game.html'),'utf8');
 for(const k in parts){if(parts[k].includes('</script'))throw Error(k+' would end its script early');s=s.replace(`/*${k}*/`,()=>parts[k])}
 fs.writeFileSync(path.join(__dirname,'index.html'),s);

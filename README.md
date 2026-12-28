@@ -64,7 +64,7 @@ node moderate.js backup
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
 - `src/items.js`: materials, recipes and building pieces.
-- `src/world_page.js`, `src/life_page.js`, `src/craft_page.js`: the page's side of the shared world, how life on it looks and runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
+- `src/world_page.js`, `src/life_page.js`, `src/beast_page.js`, `src/craft_page.js`: the page's side of the shared world, how life and creatures on it look, how it runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
 - `progress.js`, `chat.js`, `moderate.js`: what players own and may wear, the rules for chat, the owner's tool for reports.

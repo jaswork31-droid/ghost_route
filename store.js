@@ -50,7 +50,7 @@ function open(file){
     /* What a player has earned. Everything is a row that exists once, or a count that goes up inside the same transaction as the run it is for, so nothing is given twice */
     gain:(id,kind,key,now=Date.now())=>q('INSERT OR IGNORE INTO won(player,kind,id,at) VALUES(?,?,?,?)').run(id,kind,key,now).changes>0,
     more:(id,kind,key,k=1,now=Date.now())=>q('INSERT INTO won(player,kind,id,n,at) VALUES(?,?,?,?,?) ON CONFLICT DO UPDATE SET n=n+excluded.n').run(id,kind,key,k,now),
-    won(id){const w={levels:[],records:0,wins:D.wins(id),golds:q('SELECT COUNT(*) n FROM tally WHERE player=? AND medals&4').get(id).n,sky:{},areas:[],secrets:[],chal:[],regions:{},lights:[],chests:[],finds:[],embers:0,made:[],bag:D.bag(id)};
+    won(id){const w={levels:[],records:0,wins:D.wins(id),golds:q('SELECT COUNT(*) n FROM tally WHERE player=? AND medals&4').get(id).n,sky:{},areas:[],secrets:[],chal:[],regions:{},lights:[],chests:[],finds:[],embers:0,made:[],beat:[],bag:D.bag(id)};
       for(const r of q('SELECT kind,id,n FROM won WHERE player=?').all(id))if(r.kind==='records'||r.kind==='embers')w[r.kind]=r.n;else if(r.kind==='regions')w.regions[r.id]=r.n;else if(r.kind==='stars'){const [c,i]=r.id.split(':');w.sky[c]=(w.sky[c]||0)|1<<i}else w[r.kind].push(r.id);return w},
     /* The bag. trade takes everything in cost and adds everything in gives, or does nothing and says false. A full stack stays full */
     bag:id=>Object.fromEntries(q('SELECT item,n FROM items WHERE player=? AND n>0').all(id).map(r=>[r.item,r.n])),
