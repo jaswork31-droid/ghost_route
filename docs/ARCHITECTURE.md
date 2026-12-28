@@ -31,6 +31,7 @@ Technical limits found:
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
 | The endless land: heights, countries, what stands where | `src/land.js` | Shared rules. `makeLand(seed)` is one self-contained function, so a worker thread can run its text |
 | How the endless land looks | `src/land_page.js` | Ground at three finenesses, instanced trees, rocks and grass, sea, fire, the worker. Decides nothing |
+| Numbers, backups elsewhere, word of a report | `ops.js` | Server only. `test/load.js` measures how much one server carries |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
 | Quests and fish | `src/quests.js` | Data, `questOf()` (how far somebody is) and `castAt()` (where a line lands). Shared. `src/life.js` applies them, `src/deeds_page.js` shows them, with the line in the water and a boss's health |
 | Materials, recipes, building pieces and where they may stand | `src/items.js` | Data and pure rules, the same on both sides |
@@ -101,6 +102,8 @@ Technical limits found:
 43. **The server times the bite.** The page hears of it when it happens and has 1.25 s to answer. Pulling early, late, walking off or punching ends it. A program could answer every bite, but bites come 2 to 7 s apart whatever it does.
 44. **A party races on one message.** Only the leader can send `partyrace`. The server makes a private race, seats every member who is not racing, tells them, and starts after 5 s. Leaving the lobby is the way to say no. Being in a party is the consent, as it is for `goto`.
 45. **The server waits for keys instead of guessing them.** Each runner has a tick of their own (`s.at`, sent as `mt`). When keys are late, because the server froze, the line hung or the player's machine drew a slow frame, `turn()` in `room.js` holds that runner for up to 60 ticks and then runs the missed ticks with the real keys, in the world as it was (`worldAt`). Before, it ran on with the old keys and players were pulled back by up to 60 m. Nobody gains by waiting: the race clock goes on, and a tick still counts once. After a pause of the whole process, `run()` lets the waiting messages in first. More than 480 ticks behind, a race or an island moves its start and says so (`start`). Browsers bend their two clocks (`K.lead`, `K.behind`), never step them. `test/test_stall.js` freezes the server and makes a player draw in hitches.
+46. **What only the owner needs is in `ops.js`, and off until it is set up.** Backups are signed for S3 by hand (Signature Version 4 is 10 lines) instead of through a library. The webhook says that there is a report, not about whom. `/metrics` answers 404 without its key.
+47. **One process, on purpose.** 30 players on an island or 5 races of two take about a tenth of a processor each. Players, races and islands only meet in `hub` (`server.js`), so that is where a second process would be split off, once `node test/load.js` shows the need.
 
 ## Speed and safety: what is used and where
 
@@ -185,9 +188,9 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 - Other players' weapons point level: how far up or down somebody aims is not sent. Their shots do fly where they were aimed.
 - Online, your own arrow or spell appears when the server answers; the swing and its sound come at once.
 - One process on one machine. If it stops, everybody waits for it to come back.
-- The word filter is a short English list. It will miss things and other languages. Reports are read by the owner with `moderate.js`; nobody is told automatically.
+- The word filter is a short English list. It will miss things and other languages. Reports are read by the owner with `moderate.js`; `REPORT_WEBHOOK` tells them that there is one.
 - A banned player can come back as a new player, because identity is only a key in the browser. `NEW_PER_HOUR` slows that down.
-- Backups lie on the same disk as the database. They help against a damaged file, not against a lost disk. The host's own volume backups cover that.
+- Without `BACKUP_URL`, backups lie on the same disk as the database and do not help against a lost disk.
 - What was said is kept in memory only, except the last lines of somebody who is reported.
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
 - A punch is judged where things are on the server now, not where the puncher saw them. The reach is generous to make up for it; players with a slow line will still miss fast targets sometimes.
@@ -210,4 +213,4 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
 | 5 | The endless land, racing as a party in one step, eight quests, fishing, two more bosses with a region of their own. Ghost Route is played from the world, without health or combat | Done, covered by `test/test_land.js`, `test/test_wilds.js`, `test/test_quests.js` and `test/test_deeds.js` |
 | Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
-| 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |
+| 6 | `/status` and `/metrics`, freezes counted and logged, daily backups to another place, word of a report, `moderate.js look`, a load test, tests on every push | Done, covered by `test/test_ops.js`. One process still carries everything; see the limits |

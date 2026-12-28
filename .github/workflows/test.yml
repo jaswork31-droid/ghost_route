@@ -1,0 +1,25 @@
+# Runs on every push: the packed page must match its sources, and all rules must hold. Then two rounds through the game in a real browser
+name: test
+on: [push, pull_request]
+permissions: { contents: read }
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node build.js && git diff --exit-code index.html
+      - run: npm test
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - run: node --no-warnings test/test_menu.js
+      - run: node --no-warnings test/test_solo.js

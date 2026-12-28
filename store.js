@@ -70,6 +70,7 @@ function open(file){
     blocked:a=>q('SELECT p.id pid,p.name FROM blocks b JOIN players p ON p.id=b.b WHERE b.a=? ORDER BY p.name').all(a), apart:(a,b)=>!!q('SELECT 1 FROM blocks WHERE (a=? AND b=?) OR (a=? AND b=?)').get(a,b,b,a),
     mutual:(a,b)=>q('SELECT COUNT(*) n FROM friends WHERE (a=? AND b=?) OR (a=? AND b=?)').get(a,b,b,a).n===2,
     report:(by,about,why,said,now=Date.now())=>q('INSERT INTO reports(by,about,why,said,at) VALUES(?,?,?,?,?)').run(by,about,why,JSON.stringify(said),now), reported:(by,since)=>q('SELECT COUNT(*) n FROM reports WHERE by=? AND at>?').get(by,since).n,
+    about:id=>q('SELECT r.id,r.why,r.said,r.at,r.done,b.name byName,b.code byCode FROM reports r JOIN players b ON b.id=r.by WHERE r.about=? ORDER BY r.id').all(id),
     reports:()=>q('SELECT r.id,r.why,r.said,r.at,a.name,a.code,b.name byName,b.code byCode,(SELECT COUNT(DISTINCT by) FROM reports WHERE about=r.about) people FROM reports r JOIN players a ON a.id=r.about JOIN players b ON b.id=r.by WHERE done=0 ORDER BY r.id').all(), settled:id=>q('UPDATE reports SET done=1 WHERE id=?').run(id).changes,
     hush:(id,until)=>q('UPDATE players SET muted=? WHERE id=?').run(until,id), ban:(id,until)=>q('UPDATE players SET banned=? WHERE id=?').run(until,id), unname:id=>q("UPDATE players SET name='Runner #'||code,uname=NULL,named_at=0 WHERE id=?").run(id),
     standing:id=>q('SELECT name,uname,muted,banned FROM players WHERE id=?').get(id), touched:()=>q('PRAGMA data_version').get().data_version,      // changes when another program, such as moderate.js, writes

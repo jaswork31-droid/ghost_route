@@ -59,6 +59,13 @@ node moderate.js backup
 
 `mute` takes minutes and `ban` days; 0 lifts either. The server makes a backup every day in `DATA_DIR/backups` and keeps seven. If the database is damaged, it restores the newest good one by itself. To go back by hand, stop the server, move `ghost-route.db` and any `ghost-route.db-wal` and `-shm` files elsewhere, copy a backup to `ghost-route.db`, and start again.
 
+### Watch it
+
+- `/status` shows players, races, memory, how long a round of work takes (`loop`, in ms) and `freezes`: how often and how long the whole server stood still. Freezes above half a second mean that the plan is too small or shares its processor.
+- `BACKUP_URL`, `BACKUP_KEY` and `BACKUP_SECRET` send each day's backup to a private S3 bucket. `REPORT_WEBHOOK` tells a Discord or Slack channel that a player was reported. `METRICS_KEY` opens `/metrics` for Prometheus. `.env.example` describes them.
+- `node --no-warnings moderate.js look <code>` shows everything ever reported about a player.
+- `node --no-warnings test/load.js 30 5 30` plays with 30 players in the world and 5 races for 30 seconds, and prints what that costs.
+
 ## Files
 
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
@@ -69,7 +76,7 @@ node moderate.js backup
 - `src/weapons.js`: what every weapon is and does. `src/weapon_page.js`: how weapons look, move and sound, the weapon wheel, the wand's transformation. `src/keys_page.js`: every control, its default and the page that changes it.
 - `src/world_page.js`, `src/life_page.js`, `src/beast_page.js`, `src/craft_page.js`: the page's side of the shared world, how life and creatures on it look, how it runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
-- `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
+- `world.js`, `party.js`, `names.js`, `config.js`, `ops.js`: one copy of an island, parties, the rules for names, settings, backups elsewhere and metrics.
 - `progress.js`, `chat.js`, `moderate.js`: what players own and may wear, the rules for chat, the owner's tool for reports.
 - `sim.js`: takes the race rules out of `index.html`, so the server and the page run the same code.
 - `courses.json`: the online courses. Run `node build_courses.js` after changing the course generator. Add new courses only at the end of its list: records are kept by position.
@@ -77,7 +84,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, the endless land, fights and treasure, weapons, making and building, quests and fishing, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
+`npm test` checks the world, the endless land, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with two rounds in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
 
 ## Credits
 

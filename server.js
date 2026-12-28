@@ -18,15 +18,18 @@ const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','
 // one line of JSON per event, for whatever collects the host's logs. Never names or keys
 const log=(event,o={})=>console.log(JSON.stringify({at:new Date().toISOString(),event,...o}));
 
+const {sendBackup,tellOwner,Pulse,metrics,sameKey}=require('./ops');
 function serve({port,data,html:source=page,...more}={}){
-  const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null,over=false;      // over: the database is closed, so a line that drops now has nothing left to save
+  const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null,told=0,over=false;      // over: the database is closed, so a line that drops now has nothing left to save
   if(data!==':memory:')fs.mkdirSync(data,{recursive:true});
   const file=data===':memory:'?data:path.join(data,'ghost-route.db');if(data!==':memory:')openStore.rescue(file,log);
-  const D=openStore(file),chat=new Chat(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0};
+  const D=openStore(file),chat=new Chat(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0},pulse=new Pulse(log),sum={in:0,out:0,sent:0};
   const html=Buffer.from(source.replace(/<html/,'<html data-online')),packed={br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}),gzip:zlib.gzipSync(html)},tag='"'+require('crypto').createHash('sha256').update(html).digest('hex').slice(0,16)+'"';
   const web=http.createServer((q,s)=>{const url=q.url.split('?')[0];
     if(url==='/health'){s.statusCode=stopping?503:200;return s.end(stopping?'stopping':'ok')}
-    if(url==='/status'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({ok:!stopping,up:Math.round((Date.now()-born)/1000),players:online.size,limit:C.MAX_PLAYERS,races:rooms.size,queue:queue.size,worlds:[...worlds].map(w=>({region:w.region,players:w.seats.length,size:w.size})),loop:{avg:+load.avg.toFixed(2),max:+load.max.toFixed(1)},memory:Math.round(process.memoryUsage().rss/1048576)}))}if(q.method!=='GET'&&q.method!=='HEAD'||url!=='/'){s.statusCode=404;return s.end('Not found')}
+    if(url==='/status'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({ok:!stopping,up:Math.round((Date.now()-born)/1000),players:online.size,limit:C.MAX_PLAYERS,races:rooms.size,queue:queue.size,worlds:[...worlds].map(w=>({region:w.region,players:w.seats.length,size:w.size})),loop:{avg:+load.avg.toFixed(2),max:+load.max.toFixed(1)},freezes:pulse.now,memory:Math.round(process.memoryUsage().rss/1048576)}))}
+    if(url==='/metrics'&&sameKey((q.headers.authorization||'').replace(/^Bearer /,''),C.METRICS_KEY)){s.setHeader('content-type','text/plain; version=0.0.4');return s.end(metrics({players:online.size,races:rooms.size,islands:worlds.size,queue:queue.size,loop_ms:load.avg.toFixed(3),loop_max_ms:load.max.toFixed(2),freezes_total:pulse.count,freeze_longest_ms:pulse.longest,memory_bytes:process.memoryUsage().rss,cpu_seconds_total:(process.cpuUsage().user+process.cpuUsage().system)/1e6,messages_in_total:sum.in,messages_out_total:sum.out,uptime_seconds:Math.round((Date.now()-born)/1000),backup_sent_time_seconds:Math.round(sum.sent/1000)}))}
+    if(q.method!=='GET'&&q.method!=='HEAD'||url!=='/'){s.statusCode=404;return s.end('Not found')}
     const how=/\bbr\b/.test(q.headers['accept-encoding'])?'br':/\bgzip\b/.test(q.headers['accept-encoding'])?'gzip':null;
     const h={'content-type':'text/html; charset=utf-8','cache-control':'no-cache',etag:tag,vary:'accept-encoding','x-content-type-options':'nosniff','x-frame-options':'DENY','referrer-policy':'no-referrer','content-security-policy':POLICY};if(how)h['content-encoding']=how;
     if(q.headers['if-none-match']===tag){s.writeHead(304,h);return s.end()}s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:how?packed[how]:html)});
@@ -127,7 +130,7 @@ function serve({port,data,html:source=page,...more}={}){
     unblock(pl,m){if(int(m.pid,1,1e12)){D.unblock(pl.id,m.pid);blocked(pl)}}, blocked,
     report(pl,m){                                     // kept for the owner of the server: see moderate.js
       if(!int(m.pid,1,1e12)||m.pid===pl.id||!['chat','name'].includes(m.why)||!D.player(m.pid))return;if(D.reported(pl.id,Date.now()-36e5)>=5)return pl.send({k:'no',why:'You have sent several reports already. Try again later.'});
-      D.report(pl.id,m.pid,m.why,chat.said(m.pid));log('report',{about:m.pid,why:m.why});pl.send({k:'ok',text:'Thank you. The report was sent.'})},
+      D.report(pl.id,m.pid,m.why,chat.said(m.pid));log('report',{about:m.pid,why:m.why});if(Date.now()-told>6e4){told=Date.now();tellOwner(C,'Ghost Route: a player was reported. To read it, run: node --no-warnings moderate.js reports').catch(e=>console.error('Nobody was told of the report:',e.message))}pl.send({k:'ok',text:'Thank you. The report was sent.'})},
     save(pl,m){                                       // outfits and settings. Several changes in quick succession are written once
       const s=cleanSave(m);if(!s)return;pl.savingN=int(m.n,0,1e9)?m.n:0;pl.saving=s;pl.timer??=setTimeout(()=>{pl.timer=null;store(pl)},250)},
     friendly(pl,m){if(int(m.pid,1,1e12)&&m.pid!==pl.id&&pl.world?.seat({id:m.pid}))befriend(pl,m.pid)},
@@ -179,14 +182,14 @@ function serve({port,data,html:source=page,...more}={}){
   const wss=new WebSocketServer({server:web,path:'/ws',maxPayload:8192,verifyClient:({req})=>{const o=req.headers.origin;if(!o)return true;try{return new URL(o).host===req.headers.host}catch{return false}}});    // other sites may not use a player's session
   wss.on('connection',(ws,req)=>{
     if(wss.clients.size>C.MAX_PLAYERS*2+20)return ws.close(4003,'Full');let pl=null,budget=240,at=performance.now();ws.alive=true;ws.on('pong',()=>ws.alive=true);ws.on('error',()=>{});const late=setTimeout(()=>pl||ws.close(),1e4);
-    ws.on('message',raw=>{try{got(raw)}catch(e){console.error('A message failed:',e)}});
+    ws.on('message',raw=>{sum.in++;try{got(raw)}catch(e){console.error('A message failed:',e)}});
     const got=raw=>{
       const now=performance.now();budget=Math.min(240,budget+(now-at)*.12);at=now;let m;try{m=JSON.parse(raw)}catch{}budget-=costOf(m?.k);if(budget<0)return ws.close(1008,'Too many messages');if(!m||typeof m!=='object'||typeof m.k!=='string')return;
       if(!pl){if(m.k!=='hello')return;const known=D.known(m.key);if(stopping)return ws.close(1012,'Restarting');
         if(online.size>=C.MAX_PLAYERS&&!known||online.size>=C.MAX_PLAYERS*1.1)return ws.close(4003,'Full');if(!known&&!mayStart(addressOf(req)))return ws.close(4004,'Too many new players from here');
         const until=known&&D.known(m.key).banned;if(until>Date.now())return ws.close(4005,String(until));const d=D.login(m.key),old=online.get(d.id);pl=old||{id:d.id,code:d.code,name:d.name,named:!!d.uname,wear:null,look:cleanWear(JSON.parse(d.wear||'{}')),won:D.won(d.id),muted:d.muted,rating:d.rating,room:null,world:null,wait:null};
         if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;pl.bin=m.bin===1;
-        pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>3e4)return false;if(w.bufferedAmount>4e6){w.terminate();return false}w.send(typeof o==='string'||ArrayBuffer.isView(o)?o:JSON.stringify(o));return true};
+        pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>3e4)return false;if(w.bufferedAmount>4e6){w.terminate();return false}sum.out++;w.send(typeof o==='string'||ArrayBuffer.isView(o)?o:JSON.stringify(o));return true};
         for(const r of rooms){const s=r.live&&r.seats.find(s=>s.pl.id===pl.id&&!s.out);if(s){s.pl=pl;pl.room=r}}       // back in the race they dropped out of
         online.set(pl.id,pl);dressUp(pl,m.wear?cleanWear(m.wear):pl.look);clearTimeout(late);const n=cleanName(m.name);if(n&&!pl.named&&!D.claim(pl.id,n)){pl.name=n;pl.named=true}       // the name this browser used before names were unique, if it is still free
         pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});pl.send({k:'won',won:pl.won});pl.send({k:'saves',saves:D.kept(pl.id)});status(pl);inbox(pl);parties.here(pl.id,true);
@@ -194,7 +197,7 @@ function serve({port,data,html:source=page,...more}={}){
       if(pl.ws!==ws||!Object.hasOwn(ON,m.k))return;try{ON[m.k](pl,m)}catch(e){console.error('Message',m.k,'failed:',e)}};
     ws.on('close',()=>{clearTimeout(late);if(over||!pl||pl.ws!==ws)return;pl.on=false;clearTimeout(pl.timer);pl.timer=null;store(pl);online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true);pl.world?.leave(pl,true);parties.here(pl.id,false)});
   });
-  const loop=setInterval(()=>{const now=performance.now();for(const r of rooms)try{r.run(now)}catch(e){console.error('Race stopped:',e);r.all({k:'no',why:'The race stopped because of a server error.'});r.close()}
+  const loop=setInterval(()=>{const now=performance.now();pulse.beat(now);for(const r of rooms)try{r.run(now)}catch(e){console.error('Race stopped:',e);r.all({k:'no',why:'The race stopped because of a server error.'});r.close()}
     for(const w of worlds)try{w.run(now)}catch(e){console.error('World stopped:',e);w.all({k:'lost'});w.close()}      // places are saved, and every browser asks to come back
     const took=performance.now()-now;load.avg+=(took-load.avg)*.01;load.max=Math.max(load.max*.9995,took)},8);
   const slow=setInterval(()=>{for(const g of match(queue,Date.now())){const r=open(g.players[0],{mode:g.mode,course:g.course,quick:true});if(!r)break;for(const pl of g.players){queue.delete(pl.wait);pl.wait=null;enter(pl,r)}r.load()}waiting();
@@ -202,7 +205,8 @@ function serve({port,data,html:source=page,...more}={}){
   /* moderate.js writes to the same database: notice it, and act on whoever is online */
   let seen=D.touched();const watch=setInterval(()=>{try{const v=D.touched();if(v===seen)return;seen=v;
     for(const pl of [...online.values()]){const s=D.standing(pl.id);pl.muted=s.muted;if(s.banned>Date.now()){pl.ws.close(4005,String(s.banned));continue}if(s.name!==pl.name){pl.name=s.name;pl.named=!!s.uname;pl.world?.rename(pl);status(pl)}}}catch(e){console.error('Checking for moderation failed:',e)}},2000);
-  const backup=()=>D.backup().then(f=>f&&log('backup',{file:path.basename(f)}),e=>console.error('The backup failed:',e.message));backup();
+  let away='';                                       // the newest backup that has reached the other place; one that did not is tried again within the hour
+  const backup=async()=>{try{const f=await D.backup();if(f)log('backup',{file:path.basename(f)});const last=C.BACKUP_URL&&openStore.backups(file)[0];if(last&&last!==away){const bytes=await sendBackup(last,C);away=last;sum.sent=Date.now();log('backup_sent',{file:path.basename(last),bytes})}}catch(e){console.error('The backup failed:',e.message)}};backup();
   const hourly=setInterval(()=>{fresh.clear();backup()},36e5);
   const beat=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue}ws.alive=false;ws.ping()}},15e3);
   function close(){for(const w of [...worlds])w.close();for(const pl of online.values()){clearTimeout(pl.timer);store(pl)}for(const t of [loop,slow,beat,hourly,watch])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();over=true;D.db.close()}
