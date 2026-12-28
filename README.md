@@ -33,6 +33,7 @@ The server needs a host that keeps one process running and allows WebSockets. Th
 | `MAX_ROOMS` | Races at the same time | `60` |
 | `MAX_PLAYERS` | Players connected at once | `200` |
 | `WORLD_SIZE`, `MAX_WORLDS` | Players in one copy of an island, and copies of all islands | `40`, `8` |
+| `MAX_HOMES` | Home islands open at once. One closes when its last visitor leaves | `60` |
 | `NEW_PER_HOUR`, `TRUST_PROXY` | New players per address per hour. See `.env.example` before setting the second | `60`, `0` |
 | `DRAIN_SECONDS` | How long a stopping server waits for races to finish | `8` |
 | `NODE_ENV` | `development` or `production` | |
@@ -62,7 +63,8 @@ node moderate.js backup
 
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
-- `src/world_page.js`, `src/life_page.js`: the page's side of the shared world, and how life on it looks and runs in singleplayer. All four are packed into `index.html`.
+- `src/items.js`: materials, recipes and building pieces.
+- `src/world_page.js`, `src/life_page.js`, `src/craft_page.js`: the page's side of the shared world, how life on it looks and runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
 - `progress.js`, `chat.js`, `moderate.js`: what players own and may wear, the rules for chat, the owner's tool for reports.
@@ -72,7 +74,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, fights and treasure, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
+`npm test` checks the world, fights and treasure, making and building, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
 
 ## Credits
 

@@ -2,7 +2,8 @@
    Used by the server for everybody and by the page for the world you explore alone, so the rules are the same in both. Never loaded for a race.
    openLife(region, env) keeps one island. Every tick: one(q) for each player after they moved, then all(players).
    A player q: {id, r: runner, won: what they have found so far, hp}. env says what happens: say(q,m) to one player, near(x,y,z,m) and tell(m) to everybody,
-   earn(q,kind,key,embers) returns whether it was new, more(q,n) gives embers, portal(q,to) */
+   earn(q,kind,key,embers) returns whether it was new, more(q,n) gives embers, portal(q,to), trade(q,cost,gives,made) pays and receives in one step or not at all.
+   What is built: may(q,piece) says who may take a piece away or, without a piece, add one; keep(q,piece,cost) pays for it, stores it and returns it with its number, drop(q,piece) deletes it and gives its cost back */
 const HEARTS=5, BELLT=40, SPANT=60, LOOTT=40, EVERY=300;           // seconds: a bell rings, the bridge of light stays, loot lies about, between two events
 /* A new creature is a new line. see: how far it notices you; leash: how far it goes from home; reach, wind: how close it comes and how long it warns you; hit: hearts; move: what the attack is */
 const FOES={
@@ -17,12 +18,12 @@ const EVENTS={
   swarm:{name:'Burr swarm',text:'Burrs are coming up from below. Drive them off together',secs:90,begin(L){L.guests(4)},step:L=>!L.foes.some(f=>f.guest&&f.state!==GONE)},
 };
 function openLife(id,env){
-  const R=ISLANDS[id], far=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z), L={T:0,foes:[],drops:[],bells:(R.bells||[]).map(()=>0),span:[0,0],event:null,next:EVERY*120,players:[]};let n=0;
+  const R=ISLANDS[id], far=(a,b)=>hypot(a.x-b.x,a.y-b.y,a.z-b.z), L={T:0,foes:[],drops:[],bells:(R.bells||[]).map(()=>0),span:[0,0],nodes:(R.nodes||[]).map(([k])=>({left:NODES[k].hits,until:0})),event:null,next:EVERY*120,players:[]};let n=0;
   const foe=(type,x,y,z,o)=>{const F=FOES[type];return {id:'f'+ ++n,type,F,home:{x,y,z},x,y:y+(F.fly||0),z,yaw:0,vx:0,vy:0,vz:0,hp:F.hp,state:IDLE_,at:0,wait:0,think:n*7%60,goal:null,prey:null,hits:new Map(),...o}};
   for(const [type,x,y,z] of R.foes||[])L.foes.push(foe(type,x,y,z));
   const go=(f,s)=>{f.state=s;f.at=L.T}, well=q=>q.hp>0&&!q.out, calmPlace=o=>R.shrines.some(([x,y,z])=>hypot(o.x-x,o.z-z)<7&&abs(o.y-y)<5), inRing=o=>R.ring&&hypot(o.x-R.ring.x,o.z-R.ring.z)<R.ring.r&&abs(o.y-R.ring.y)<4;
   const drop=(kind,x,y,z,from=0)=>{const d={id:++n,kind,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),until:L.T+LOOTT*120};if(L.drops.length>80)L.drops.shift();L.drops.push(d);env.tell({k:'drop',d,from})};
-  L.state=q=>({hp:q.hp,drops:L.drops,bells:L.bells,span:L.span,event:L.event&&{id:L.event.id,until:L.event.until}});
+  L.state=q=>({hp:q.hp,nodes:L.nodes.map(o=>o.left>0?1:0),drops:L.drops,bells:L.bells,span:L.span,event:L.event&&{id:L.event.id,until:L.event.until}});
   L.rain=()=>{const l=R.shower;for(let i=0;i<9;i++){const [x0,x1,z0,z1]=l[Math.random()*l.length|0],x=x0+Math.random()*(x1-x0),z=z0+Math.random()*(z1-z0),y=groundAt(x,z,90);if(y>-6)return drop('ember',x,y,z,14)}};
   L.guests=k=>{const [x,y,z]=R.den;for(let i=0;i<k;i++)L.foes.push(foe('burr',x+cos(i*2.4)*5,y,z+sin(i*2.4)*5,{guest:true}))};
   L.start=id=>{const E=EVENTS[id];L.event={id,until:L.T+E.secs*120};env.tell({k:'event',id,until:L.event.until});E.begin?.(L)};
@@ -36,10 +37,32 @@ function openLife(id,env){
     const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?[dx/(d||1),dz/(d||1)]:null};
     for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n});
       if(f.hp<=0){defeat(f,q);continue}if(f.F.heavy&&n<2)continue;const k=f.F.heavy?5:11+n*3;Object.assign(f,{vx:d[0]*k,vz:d[1]*k,vy:f.F.fly?2:5});go(f,HURT)}
+    (R.nodes||[]).forEach(([,x,y,z],i)=>{if(at({x,y,z},.6,2))chip(q,i,n)});
     if(inRing(b))for(const o of L.players)if(o!==q&&well(o)&&inRing(o.r.p)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}      // players can only hit each other inside the ring
   }
+  /* Materials: a few blows and what it holds lies on the ground, for whoever walks over it */
+  function chip(q,i,n=1){
+    const o=L.nodes[i],[kind,x,y,z]=R.nodes[i],N=NODES[kind];if(o.left<=0)return;o.left-=n;env.near(x,y+.8,z,{k:'pow',w:'chip',i,by:q.id});if(o.left>0)return;
+    o.until=L.T+N.back*120;env.tell({k:'node',i,up:0});let a=i;for(const [item,k] of Object.entries(N.gives))for(let j=0;j<k;j++,a+=2.4)drop(item,x+cos(a)*.9,y,z+sin(a)*.9)}
+  /* Making things, at the right station: one that belongs to the island or one that somebody built */
+  const spots=()=>[...(R.stations||[]).map(([kind,x,y,z])=>({kind,x,y,z})),...(net?.pieces||[]).filter(o=>PIECES[o.kind].station).map(o=>({kind:PIECES[o.kind].station,x:o.x/2,y:o.y/4,z:o.z/2}))];
+  L.at=q=>new Set(spots().filter(o=>far(o,q.r.p)<4.5).map(o=>o.kind));
+  L.craft=(q,id)=>{const C=CRAFTS.find(c=>c.id===id);if(!C||!well(q))return;const no=why=>env.say(q,{k:'nocraft',why});if(!L.at(q).has(C.at))return no(`You need a ${STATIONS[C.at]} for that`);
+    if(C.made&&q.won.made.includes(C.made))return no('You have this already');if(C.item&&(q.won.bag[C.item[0]]||0)+C.item[1]>STACK)return no('Your bag is full of those');
+    if(!env.trade(q,C.cost,C.item?{[C.item[0]]:C.item[1]}:{},C.made))return no('You do not have what it takes');env.say(q,{k:'crafted',id})};
+  L.eat=(q,id)=>{const I=Object.hasOwn(ITEMS,id)&&ITEMS[id];if(!I?.heal||!well(q)||q.hp>=HEARTS||!env.trade(q,{[id]:1},{}))return;q.hp=min(HEARTS,q.hp+I.heal);env.say(q,{k:'hp',hp:q.hp,why:'heal'})};
+  /* Building. Everybody hears of a change before it counts, so that nobody's own prediction is caught out */
+  L.build=(q,o)=>{
+    const no=why=>env.say(q,{k:'nobuild',why}),b=q.r.p,G=R.plot;if(!Object.hasOwn(PIECES,o.kind)||![o.x,o.y,o.z,o.r].every(Number.isInteger)||o.r<0||o.r>3||!well(q)||!G||L.T<(q.built||0))return;q.built=L.T+12;
+    if(!env.may(q))return no('Only the owner of this island may build here');if(hypot(o.x/2-b.x,o.y/4-b.y,o.z/2-b.z)>18)return no('Too far away');
+    if(net.pieces.length>=G.limit)return no('This island is full');if(net.pieces.reduce((n,p)=>n+(p.by===q.pid?1:0),0)>=G.each)return no(`You can place ${G.each} pieces here`);
+    const why=wrongPlace(o);if(why)return no(why);const l=boxesOf(o);if(L.players.some(k=>l.some(a=>overlap(a,k.r.p.x,k.r.p.y,k.r.p.z,k.r.p.h))))return no('Somebody is standing there');
+    const {kind,x,y,z,r}=o,p=env.keep(q,{kind,x,y,z,r},PIECES[kind].cost);if(!p)return no('You do not have what it takes');const from=net.T+env.lag;pieceAt(p,from);env.tell({k:'built',p,from})};
+  L.unbuild=(q,id)=>{const o=net?.pieces.find(o=>o.id===id),b=q.r.p;if(!o||!well(q)||L.T<(q.built||0)||hypot(o.x/2-b.x,o.y/4-b.y,o.z/2-b.z)>18)return;q.built=L.T+12;
+    if(!env.may(q,o))return env.say(q,{k:'nobuild',why:'This belongs to somebody else'});env.drop(q,o);const to=net.T+env.lag;pieceGone(id,to);env.tell({k:'unbuilt',id,to})};
   /* What F does to a thing on the island. The caller has checked nothing: distance and state are checked here */
   L.use=(q,kind,i)=>{
+    if(kind==='node'){const N=R.nodes?.[i];if(N&&well(q)&&L.T>=(q.pick||0)&&far({x:N[1],y:N[2],z:N[3]},q.r.p)<3.4){q.pick=L.T+48;chip(q,i)}return}
     const o=kind==='chest'?R.chests?.[i]:kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
     if(kind==='chest'){if(q.won.chests.includes(id+':'+i))return;if(o.sealed&&L.T>=L.span[1])return env.say(q,{k:'sealed'});if(env.earn(q,'chests',id+':'+i,o.embers||10))env.say(q,{k:'opened',i})}
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
@@ -48,7 +71,10 @@ function openLife(id,env){
     if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const yaw=b.yaw;q.r.p=spawn();q.r.p.yaw=yaw;env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
     if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
     if(T%12)return;
-    for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='ember'||q.hp<HEARTS)){d.gone=true;env.tell({k:'took',id:d.id,by:q.id});if(d.kind==='ember')env.more(q,1);else{q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}}
+    let got=null;const bag=q.won.bag;
+    for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='heart'?q.hp<HEARTS:d.kind==='ember'||(bag[d.kind]||0)+(got?.[d.kind]||0)<STACK)){
+      d.gone=true;env.tell({k:'took',id:d.id,by:q.id});if(d.kind==='ember')env.more(q,1);else if(d.kind==='heart'){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}else{got??={};got[d.kind]=(got[d.kind]||0)+1}}
+    if(got){env.trade(q,{},got);env.say(q,{k:'got',got})}
     (R.lights||[]).forEach(([x,y,z],i)=>{if(hypot(x-b.x,y-b.y-.9,z-b.z)<1.9&&!q.won.lights.includes(id+':'+i))env.earn(q,'lights',id+':'+i)});
     for(const o of R.secrets||[])if(far(o,b)<o.r&&!q.won.finds.includes(id+':'+o.id)&&env.earn(q,'finds',id+':'+o.id))env.say(q,{k:'found',name:o.name});
     if(T%144===0&&q.hp<HEARTS&&T>(q.safeT||0)&&(R.shrines.some(([x,y,z])=>hypot(x-b.x,y-b.y,z-b.z)<4)||R.hearth&&hypot(R.hearth[0]-b.x,R.hearth[1]-b.y,R.hearth[2]-b.z)<6.5)){q.hp++;env.say(q,{k:'hp',hp:q.hp,why:'heal'})}
@@ -56,7 +82,7 @@ function openLife(id,env){
   };
   L.all=players=>{
     const T=++L.T;L.players=players;if(net)net.span=L.span;
-    if(T%60===0){L.drops=L.drops.filter(d=>!d.gone&&d.until>T);const E=L.event;if(E&&(T>=E.until||EVENTS[E.id].step(L)===true))end();else if(!E&&T>=L.next&&R.events&&players.length)L.start(R.events[(T/120|0)%R.events.length])}
+    if(T%60===0){L.nodes.forEach((o,i)=>{if(o.left<=0&&T>=o.until){o.left=NODES[R.nodes[i][0]].hits;env.tell({k:'node',i,up:1})}});L.drops=L.drops.filter(d=>!d.gone&&d.until>T);const E=L.event;if(E&&(T>=E.until||EVENTS[E.id].step(L)===true))end();else if(!E&&T>=L.next&&R.events&&players.length)L.start(R.events[(T/120|0)%R.events.length])}
     else if(L.event?.id==='shower')EVENTS.shower.step(L);
     if(T%2)return;for(const f of L.foes)live(f,players,2*DT);
   };

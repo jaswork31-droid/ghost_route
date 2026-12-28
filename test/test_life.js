@@ -2,7 +2,7 @@
 const assert=require('assert'),{World}=require('../world'),{openSim,ISLANDS}=require('../sim'),openStore=require('../store'),K={f:1,jump:16,slide:32,jumpP:64,dashP:128,punch:512};
 const near=(a,b,e,m)=>assert(Math.abs(a-b)<=e,`${m}: ${a} against ${b}`),yaw=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535;
 function island(n=1,region='haven'){                  // a world of its own with a real, empty database
-  const D=openStore(':memory:'),ports=[],hub={worlds:new Set(),savePlace(){},savePlaces(){},portal:(pl,to)=>ports.push(to),embers(pl,k){D.more(pl.id,'embers','',k);pl.won=D.won(pl.id)},
+  const D=openStore(':memory:'),ports=[],hub={D,worlds:new Set(),trade(pl,...a){const ok=D.trade(pl.id,...a);pl.won=D.won(pl.id);return ok},savePlace(){},savePlaces(){},portal:(pl,to)=>ports.push(to),embers(pl,k){D.more(pl.id,'embers','',k);pl.won=D.won(pl.id)},
     earn(pl,kind,key,embers){const was=pl.won[kind].includes(key);if(was||!D.gain(pl.id,kind,key))return false;if(embers)D.more(pl.id,'embers','',embers);pl.won=D.won(pl.id);return true}},W=new World(hub,region,40);
   for(let i=0;i<n;i++){const pl={id:D.login().id,name:'P'+i,wear:{},on:true,world:null,got:[],send(m){this.got.push(typeof m==='string'?JSON.parse(m):m);return true}};pl.won=D.won(pl.id);W.add(pl);W.ready(pl)}
   const S=W.seats;return Object.assign(W,{D,ports,go(k,keys=()=>[0,0,0]){for(let i=0;i<k;i++){W.T++;for(const s of W.seats){s.q.set(W.T,keys(s,W.T,i)||[0,0,0]);s.heard=W.T}W.tick()}},at(i,x,y,z){W.put(S[i],{x,y,z})},
@@ -45,5 +45,5 @@ const punch=(dx,dz)=>(s,t,i)=>[i===2?K.punch:0,yaw(dx,dz),0];
   const run=k=>{const S=openSim(0);S.openWorld({seed:1,mode:'race'});const o=S.newRunner();for(let t=1;t<600;t++){S.worldStep();S.runStep(o,[1|(t%50?0:k),0,0])}return [o.p.x,o.p.y,o.p.z,o.p.punch,S.poseOf(o.p)]};assert.deepEqual(run(K.punch),run(0));assert.equal(run(K.punch)[3],0)}
 { // every light, chest, bell and person can be stood next to, and each needs only what exists
   const {CATALOGUE}=require('../sim');for(const id in ISLANDS){const S=openSim(id),R=ISLANDS[id];S.openWorld({seed:1,mode:'world',region:id});R.lights.forEach(([x,y,z],i)=>assert(S.free(x,y-.9,z,1.7)&&y-S.groundAt(x,z,y)<2.2,`${id} light ${i}`));
-    for(const o of [...R.chests,...R.bells||[],...R.people])assert(S.stands(o),`${id} ${JSON.stringify(o).slice(0,60)}`);for(const e of R.events)assert(S.EVENTS[e]);for(const q of R.people){for(const [need] of q.talk)if(need)CATALOGUE.meets(need,{lights:[],chests:[],finds:[],embers:0});assert.equal(q.talk.at(-1)[0],'');for(const [k,v] of Object.entries(q.wear))assert(CATALOGUE.SLOTS[k][2][v],q.name+' '+v)}}}
+    for(const o of [...R.chests,...R.bells||[],...R.people])assert(S.stands(o),`${id} ${JSON.stringify(o).slice(0,60)}`);for(const e of R.events)assert(S.EVENTS[e]);for(const q of R.people){for(const [need] of q.talk)if(need)CATALOGUE.meets(need,{lights:[],chests:[],finds:[],embers:0,made:[]});assert.equal(q.talk.at(-1)[0],'');for(const [k,v] of Object.entries(q.wear))assert(CATALOGUE.SLOTS[k][2][v],q.name+' '+v)}}}
 console.log('ok');

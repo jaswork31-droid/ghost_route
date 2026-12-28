@@ -7,6 +7,8 @@
    bells: ring all of them in time and the bridge (x,z,w,l,y) appears. secrets: places worth finding. ring: where players may punch each other. foes: [kind of FOES, x,y,z of its home]
    people: somebody to talk to. talk is a list of [need, pages]; you hear the first whose need you have not met yet, and the last has none
    events: names from EVENTS, with shower: [x0,x1,z0,z1] fields where embers fall and den: where a swarm comes up
+   nodes: [kind of NODES, x,y,z]; stations: [kind of STATIONS, x,y,z, quarter turns]
+   plot: the ground where pieces may be placed (x0,x1,z0,z1,y, h high), how many it holds (limit) and how many one player may add (each). own: every player has an island of this kind. one: there is only ever one copy, because what is built there is shared
    portals: to is 'race' or 'region:<id>'; yaw is the way it faces */
 const WIDE=150;                                      // half the width of a region; nobody can go further out
 const ISLANDS={
@@ -20,11 +22,12 @@ const ISLANDS={
     secrets:[{id:'nook',name:'The Drowned Nook',x:8,y:-5.5,z:93,r:3},{id:'wall',name:'The Top of the Long Wall',x:40,y:7,z:-72.5,r:3}],
     foes:[['burr',58,1,92],['burr',72,1,88],['burr',66,1,76]],
     events:['shower'],shower:[[-28,28,-24,32],[-15,15,-88,-56]],
+    stations:[['bench',26,0,2,1]],nodes:[['tree',-8,0,-20],['tree',6,0,-24],['tree',-28,0,8],['tree',10,0,-66],['bush',-6,0,30],['bush',22,0,-22],['bush',-10,0,-70],['bush',-66,-2,-12],['rock',29,0,-20],['rock',12,0,-82],['rock',-84,-2,-30],['rock',56,1,76],['rock',80,1,90],['geode',92,4,8],['flower',72,1,94]],
     people:[
       {name:'Wick',x:13,y:0,z:-9.4,yaw:-.9,wear:{head:'mushroom',main:'sage',neck:'short'},talk:[['lights:5',['Welcome to First Light. Sit down whenever you like: the fire mends you, and so do the shrines.','Small lights hang about these islands. Some are high, some are under water. Bring back five and I will have more to say.']],['finds:1',['Five lights! They suit you.','Look at the lake in the south some time. I do not mean the top of it.']],['',['You know these islands better than I do now. Come and sit.']]]},
       {name:'Pim',x:-10.6,y:0,z:-12,yaw:-1.6,wear:{head:'cat',main:'sky',back:'none'},talk:[['chests:1',['See the cliff? Jump at it and keep pushing. You get about eight metres before your hands give up, so rest on the ledge.','There are three bells: one up here, one on the small islands in the east, one just west of us. Ring all three within forty seconds and look west.']],['',['You found a chest! There is one more for every place that looks too far to reach.']]]},
       {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Burrs live over there. Q is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They curl up before they jump. Dash, slide or dive at that moment and they go straight past you.']],['',['Ten embers. Good hands. There are kites and a warden in High Reach, through the blue gate.']]]}],
-    portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2}],
+    portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2},{to:'region:home',name:'Your island',x:29,y:0,z:26,yaw:Math.PI/2},{to:'region:commons',name:'The Commons',x:-29,y:0,z:26,yaw:Math.PI/2}],
     build({isle,cliff,ruin,put}){
       isle(0,4,64,64,0);                             // the meadow, with a cliff to climb and a tower to glide from
       cliff(-23,-16,18,24,-.4,6);cliff(-25,-21,10,10,5.6,13);
@@ -45,17 +48,29 @@ const ISLANDS={
     secrets:[{id:'eyrie',name:'The Far Side of the Tower',x:0,y:2,z:-92,r:4}],
     foes:[['kite',34,-1.5,-14],['kite',0,1.5,-33],['warden',84,-3,-42]],
     events:['shower','swarm'],shower:[[-19,19,-19,19],[41,63,-51,-29]],den:[84,-3,-34],
+    nodes:[['ore',46,-3,-48],['ore',60,-3,-32],['ore',14,0,-16],['ore',92,-3,-32],['geode',-15,0,-15],['geode',44,-3,-32],['geode',76,-3,-50],['rock',16,0,14],['rock',58,-3,-50],['tree',-8,0,-16],['bush',-4,0,-16],['flower',-3,7,-63],['flower',3,2,-90]],
     people:[{name:'Orrin',x:-6,y:0,z:7,yaw:-2.2,wear:{head:'pilot',main:'gold',back:'none'},talk:[['chests:3',['High Reach. Mind the kites: they hang back, then swoop. Jump and punch, or step aside.','The warden in the east lifts its arms before it hits the ground. Be in the air when it lands.']],['',['The ring by the pillars is for friends who want to spar. Step in together, and step out to stop.']]]}],
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:18,yaw:0}],
     build({isle,cliff,ruin}){
       isle(0,0,40,40,0);isle(0,-33,12,12,1.5);cliff(0,-58,16,16,-4,7,false);isle(52,-40,24,24,-3);isle(34,-14,10,10,-1.5);
       ruin(-14,-6,1.2,1.2,0,5);ruin(14,-6,1.2,1.2,0,5);cliff(-13,8,10,12,-.4,5);isle(84,-40,26,26,-3);isle(0,-92,8,8,2)}},
+  commons:{name:'The Commons',one:true,plot:{x0:-32,x1:32,z0:-34,z1:24,y:0,h:30,limit:500,each:60},
+    shrines:[[0,0,28]],lights:[[0,4,-52],[-56,2,-8],[56,2,8],[-30,1,30],[30,1,30],[0,1,-34.5]],
+    stations:[['bench',11,0,30,2],['forge',18,0,30,2],['altar',25,0,30,0]],nodes:[['tree',-46,1,-6],['tree',-54,1,-2],['tree',-46,1,6],['tree',-55,1,8],['bush',-50,1,-9],['bush',-50,1,3],['bush',-57,1,3],['rock',44,1,-8],['rock',52,1,-3],['rock',45,1,4],['ore',56,1,-8],['ore',56,1,2],['geode',50,1,9],['flower',2,3,-54]],
+    chests:[],secrets:[],events:[],people:[{name:'Tamsin',x:-9,y:0,z:29,yaw:-.6,wear:{head:'knight',main:'dusk',neck:'short',back:'none'},talk:[['made:1',['This ground belongs to everybody. Wood and plants grow in the west, stone, metal and crystals in the east. The benches are over there.','Press I to see your bag and what you can make. Press G to build. Whatever you put down stays, and only you can take it away again.','If you trust your friends with it, you can say so on the Home page of your bag.']],['',['Look at what everybody has made of the place. There is room for more.']]]}],
+    portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:33.6,yaw:0}],
+    build({isle}){isle(0,0,72,72,0);isle(-50,0,20,24,1);isle(50,0,20,24,1);isle(0,-52,10,10,3)}},
+  home:{name:'Home island',own:true,plot:{x0:-24,x1:24,z0:-24,z1:24,y:0,h:30,limit:250,each:250},
+    shrines:[[0,0,16]],lights:[],chests:[],secrets:[],events:[],people:[],stations:[],nodes:[['tree',33,1,-12],['tree',40,1,-4],['bush',32,1,-4],['rock',40,1,-12]],
+    portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:22.5,yaw:0}],
+    build({isle}){isle(0,0,52,52,0);isle(36,-8,14,14,1)}},
 };
 function regionCourse(id){
   const R=ISLANDS[id],boxes=[],put=(kind,x,z,w,l,y0,y1,o)=>boxes.push({x0:x-w/2,x1:x+w/2,y0,y1,z0:z-l/2,z1:z+l/2,kind,...o});
   const ruin=(x,z,w,l,y0,y1)=>put('ruin',x,z,w,l,y0,y1);
   R.build({put,ruin,isle:(x,z,w,l,y)=>put('isle',x,z,w,l,y-1.6,y),cliff:(x,z,w,l,y0,y1,on=true)=>put('isle',x,z,w,l,y0,y1,{on})});
   for(const q of R.portals){const c=Math.abs(Math.cos(q.yaw))>.5,at=(o,w,y0,y1)=>c?ruin(q.x+o,q.z,w,1.2,y0,y1):ruin(q.x,q.z+o,1.2,w,y0,y1);at(-3.2,1.2,q.y,q.y+5.4);at(3.2,1.2,q.y,q.y+5.4);at(0,8.6,q.y+5.4,q.y+6.6)}
+  for(const [k,x,y,z,r=0] of R.stations||[])for(const b of boxesOf({kind:k,x:x*2,y:y*4,z:z*2,r}))boxes.push({...b,kind:'set'});
   return {boxes,paths:[],movers:[],drives:[],plates:[],walkers:[],checkpoints:R.shrines.map(([x,y,z])=>[x,y,-z]),FINISH:1e9,rain:false,awnings:[]};
 }
 const stands=q=>[q.x,q.y,q.z].every(Number.isFinite)&&abs(q.x)<WIDE&&abs(q.z)<WIDE&&free(q.x,q.y+.05,q.z,TALL)&&abs(groundAt(q.x,q.z,q.y+.3)-q.y)<.4;   // can somebody be put back here?

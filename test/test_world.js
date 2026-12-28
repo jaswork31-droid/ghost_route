@@ -20,7 +20,7 @@ function parties(){
   for(let i=2;i<=8;i++){P.invite(1,i,0);P.accept(i,1,1)}assert.match(P.invite(1,9,0),/8/);
   assert.throws(()=>config({PORT:'x',WORLD_SIZE:'1'}),/PORT.*WORLD_SIZE/);assert.equal(config({MAX_ROOMS:'5'}).MAX_ROOMS,5);
 }
-const player=id=>({id,name:'P'+id,wear:{},on:true,world:null,got:[],clog:false,send(m,skip){if(this.clog&&skip)return false;this.got.push(typeof m==='string'?JSON.parse(m):m);return true}});
+const player=id=>({id,name:'P'+id,wear:{},won:{bag:{}},on:true,world:null,got:[],clog:false,send(m,skip){if(this.clog&&skip)return false;this.got.push(typeof m==='string'?JSON.parse(m):m);return true}});
 function world(n,region='haven',size=40){
   const saved=new Map(),ports=[],hub={worlds:new Set(),savePlace:(id,o)=>saved.set(id,o),savePlaces:l=>l.forEach(([id,o])=>saved.set(id,o)),portal:(pl,to)=>ports.push([pl.id,to])},W=new World(hub,region,size),P=[...Array(n)].map((_,i)=>player(i+1));hub.worlds.add(W);
   for(const q of P){W.add(q);W.ready(q)}Object.assign(W,{P,saved,ports,go(k,keys=()=>[0,0,0]){for(let i=0;i<k&&W.live;i++){W.T++;for(const s of W.seats)if(s.here&&!s.lost){s.q.set(W.T,keys(s,W.T)||[0,0,0]);s.heard=W.T}W.tick()}},at(i,x,y,z,o={}){W.put(W.seats[i],{x,y,z});Object.assign(W.seats[i].r.p,o)}});return W}

@@ -2,33 +2,38 @@
 const {Room}=require('./room'),{openSim,ISLANDS}=require('./sim');
 const SNAP=6, FAR=18, NEAR=70, SIGHT=160, LOSE=175, HOLD=2e4, IDLE=60, SAVE=30*120, TALK=8, {hypot}=Math, cm=v=>Math.round(v*100);
 class World extends Room{
-  constructor(hub,region,size){
-    super(hub,{mode:'world',course:region});Object.assign(this,{region,size,state:'race',T:0,start:performance.now(),S:openSim(region)});
-    this.S.openWorld({seed:1,mode:'world',region});this.S.net.auth=true;
+  constructor(hub,region,size,host=null){              // host: {pid,name} of the player whose island this is
+    super(hub,{mode:'world',course:region});Object.assign(this,{region,size,host,site:host?'home:'+host.pid:region,state:'race',T:0,start:performance.now(),S:openSim(region)});
+    this.S.openWorld({seed:1,mode:'world',region,pieces:ISLANDS[region].plot?hub.D.pieces(this.site).filter(o=>Object.hasOwn(this.S.PIECES,o.kind)).map(o=>[o,0]):[]});this.S.net.auth=true;
     this.life=this.S.openLife(region,{say:(s,m)=>s.pl.send(m),tell:m=>this.all(m),near:(x,y,z,m)=>{const o=JSON.stringify({...m,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2)});for(const s of this.seats)if(s.here&&hypot(s.r.p.x-x,s.r.p.y-y,s.r.p.z-z)<NEAR)s.pl.send(o)},
-      earn:(s,kind,key,embers)=>hub.earn(s.pl,kind,key,embers),more:(s,k)=>hub.embers(s.pl,k),portal:(s,to)=>hub.portal(s.pl,to)});this.sum=this.S.courseSum()}
+      earn:(s,kind,key,embers)=>hub.earn(s.pl,kind,key,embers),more:(s,k)=>hub.embers(s.pl,k),portal:(s,to)=>hub.portal(s.pl,to),
+      trade:(s,cost,gives,made)=>hub.trade(s.pl,cost,gives,made),may:(s,o)=>this.may(s.pl.id,o),keep:(s,o,cost)=>hub.keep(this.site,s.pl,o,cost),drop:(s,o)=>hub.drop(o),lag:36});this.sum=this.S.courseSum()}
+  /* On a home island its owner decides everything, and friends they trust may add pieces and take their own away. On common ground everybody adds, and your pieces are yours and those friends' */
+  may(me,o){const h=this.host?.pid;if(h===me)return true;if(h)return this.hub.helps(h,me)&&(!o||o.by===me);return !o||o.by===me||this.hub.helps(o.by,me)}
   get full(){return this.seats.length>=this.size}
   add(pl,at){                                         // at: where to stand, if that is still a good place; otherwise the first shrine
     const old=this.seat(pl);if(old){old.pl=pl;old.here=false;pl.world=this;return old}if(this.full)return null;
-    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won}};
+    let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won},get pid(){return this.pl.id}};
     if(at&&this.S.stands(at))this.put(s,at);else{const p=s.r.p,a=Math.random()*6.283,q={x:p.x+Math.cos(a)*3,y:p.y,z:p.z+Math.sin(a)*3,yaw:0};if(this.S.stands(q))this.put(s,q)}
     s.safe=this.whereOf(s);this.seats.push(s);pl.world=this;return s}
   put(s,q){const p=s.r.p;Object.assign(p,{x:q.x,y:q.y,z:q.z,ox:q.x,oy:q.y,oz:q.z,vx:0,vy:0,vz:0,yaw:q.yaw||0,ground:true});if(Number.isInteger(q.cp)&&q.cp>=0&&q.cp<this.S.checkpoints.length)s.r.cp=q.cp}
   whereOf(s){const p=s.r.p;return {region:this.region,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2),cp:s.r.cp,hp:s.hp}}
+  placeOf(s){return this.host&&this.host.pid!==s.pl.id?null:s.safe}      // a visit is not where you live
   who(s){return {id:s.id,pid:s.pl.id,name:s.pl.name,wear:s.pl.wear}}
   sync(pl,s){                                         // the browser has built the island: everything it needs to join in, whenever that is
     if(!s)return;const first=!s.here;Object.assign(s,{here:true,lost:0,heard:this.T,moved:false,mine:''});s.seen.clear();s.q.clear();
-    pl.send({k:'home',mode:'world',region:this.region,seed:1,start:this.start,t:this.T,me:this.S.wire(s.r),id:s.id,players:this.seats.filter(q=>q.here).map(q=>this.who(q)),phantoms:[],rel:[],hits:[],cars:[],gates:[],done:[],bottles:[],life:this.life.state(s)});
+    pl.send({k:'home',mode:'world',region:this.region,seed:1,start:this.start,t:this.T,me:this.S.wire(s.r),id:s.id,players:this.seats.filter(q=>q.here).map(q=>this.who(q)),phantoms:[],rel:[],hits:[],cars:[],gates:[],done:[],bottles:[],host:this.host,pieces:this.S.net.pieces.map(o=>[o,this.S.net.built.find(b=>b.built===o.id)?.from||0]),names:this.names(),life:this.life.state(s)});
     if(first)for(const q of this.seats)if(q!==s)q.pl.send({k:'who',who:this.who(s)})}
+  names(){return Object.fromEntries([...new Set(this.S.net.pieces.map(o=>o.by))].map(id=>[id,this.hub.D.player(id)?.name||'Somebody']))}
   ready(pl){this.sync(pl,this.seat(pl))}
   rename(pl){const s=this.seat(pl);if(s?.here)this.all({k:'who',who:this.who(s)})}
   input(pl,m){const s=this.seat(pl);if(!s?.here)return;super.input(pl,m);s.heard=this.T}
   leave(pl,gone){                                     // gone: the line dropped, so the seat is held for 20 s
-    const s=this.seat(pl);if(!s)return;this.hub.savePlace(pl.id,s.safe);
+    const s=this.seat(pl);if(!s)return;const at=this.placeOf(s);if(at)this.hub.savePlace(pl.id,at);
     if(gone){s.lost=Date.now();return}
     pl.hp=s.hp;this.seats=this.seats.filter(q=>q!==s);pl.world=null;for(const q of this.seats)q.seen.delete(s.id);this.all({k:'out',id:s.id});if(!this.seats.length)this.close()}
   close(){this.state='closed';this.save();for(const s of this.seats)if(s.pl.world===this)s.pl.world=null;this.seats=[];this.hub.worlds.delete(this)}
-  save(){this.hub.savePlaces(this.seats.map(s=>[s.pl.id,s.safe]))}
+  save(){this.hub.savePlaces(this.seats.filter(s=>this.placeOf(s)).map(s=>[s.pl.id,s.safe]))}
   load(){} checkReady(){} lobby(){}
   run(now){const was=this.start;super.run(now);if(this.start!==was)for(const s of this.seats)s.moved=true}      // after a stall everybody is told the new clock
   tick(){
@@ -43,6 +48,7 @@ class World extends Room{
     if(!this.live)return;this.life.all(this.seats.filter(s=>s.here&&!s.lost));
     if(T%SNAP===0)this.snapshot();if(T%SAVE===0)this.save()}
   use(pl,kind,i){const s=this.seat(pl);if(s?.here)this.life.use(s,kind,i)}
+  act(pl,f){const s=this.seat(pl);if(s?.here)f(this.life,s)}
   emote(pl,id){const s=this.seat(pl),p=s?.r.p;if(s&&p.ground&&hypot(p.vx,p.vz)<=1.5){s.act=id;s.actT=this.T}}
   near(pl,pid){const a=this.seat(pl),b=this.seats.find(s=>s.pl.id===pid&&s.here);return a&&b&&a!==b&&hypot(a.r.p.x-b.r.p.x,a.r.p.y-b.r.p.y,a.r.p.z-b.r.p.z)<TALK?[a,b]:null}
   byFire(pl){const s=this.seat(pl),h=ISLANDS[this.region].hearth,p=s?.r.p;return !!(p&&h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<7)}

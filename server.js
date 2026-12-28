@@ -1,6 +1,6 @@
 // The game online: serves the page, runs the shared world and the races.  node server.js   (settings: config.js)
 const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('zlib'),{WebSocketServer}=require('ws');
-const {page,COURSES,ISLANDS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat');
+const {page,COURSES,ISLANDS,THINGS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat');
 const MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
@@ -27,9 +27,13 @@ function serve({port,data,html:source=page,...more}={}){
     if(q.headers['if-none-match']===tag){s.writeHead(304,h);return s.end()}s.writeHead(200,h);s.end(q.method==='HEAD'?undefined:how?packed[how]:html)});
 
   const hub={rooms,worlds,D,pb:D.pb,caps:D.caps,savePlace:(id,o)=>D.savePlaces([[id,o]]),savePlaces:D.savePlaces,depart:pl=>pl.world?.leave(pl),
-    portal(pl,to){if(to==='race')pl.send({k:'portal'});else if(to.startsWith('region:'))travel(pl,to.slice(7),null)},
+    portal(pl,to){if(to==='race')pl.send({k:'portal'});else if(to==='region:home')visit(pl,pl.id);else if(to.startsWith('region:'))travel(pl,to.slice(7),null)},
     earn(pl,kind,key,embers=0){                       // a feat on the way. Known ones are common (somebody standing where a secret is), so look before writing. True when it was new; embers come in the same transaction
       const w=pl.won,known=kind==='stars'?(w.sky[key.split(':')[0]]||0)>>key.split(':')[1]&1:w[kind].includes(key);if(known||!D.all(()=>D.gain(pl.id,kind,key)&&(embers&&D.more(pl.id,'embers','',embers),true)))return false;refresh(pl);return true},
+    trade(pl,cost,gives,made){const ok=D.trade(pl.id,cost,gives,made);if(ok)refresh(pl);return ok},
+    keep(site,pl,o,cost){const id=D.build(site,o,pl.id,cost);if(!id)return null;refresh(pl);return {...o,id,by:pl.id}},
+    drop(o){D.unbuild(o,THINGS.PIECES[o.kind].cost);const pl=online.get(o.by);if(pl)refresh(pl)},
+    helps:(owner,me)=>!!D.home(owner)?.build&&D.mutual(owner,me)&&!D.apart(owner,me),
     embers(pl,n){D.more(pl.id,'embers','',n);refresh(pl)},
     saveRun(room,s){                                  // called the moment somebody finishes. Only times the server itself simulated ever get here
       const r=D.all(()=>hub.record(room,s));refresh(s.pl);return r},      // the run, its medals and what it unlocks: all of it or none
@@ -47,7 +51,7 @@ function serve({port,data,html:source=page,...more}={}){
       if(room.solo||l.length<2)return;const was=l.map(s=>s.pl.rating);
       l.forEach((s,i)=>{let d=0;l.forEach((o,j)=>{if(i!==j&&!(s.t===null&&o.t===null))d+=(i<j?1:0)-1/(1+10**((was[j]-was[i])/400))});s.pl.rating=was[i]+24*d/(l.length-1);D.rate(s.pl.id,s.pl.rating)})}};
   function tell(to,kind,by,c,t,mine,run){D.note(to,kind,by,c,t,mine,run);const p=online.get(to);if(p){p.send({k:'news',kind,name:D.player(by).name,course:c,t,mine});inbox(p)}}
-  const inbox=pl=>pl.send({k:'inbox',list:D.notes(pl.id)}), friends=pl=>pl.send({k:'friends',list:D.friends(pl.id).map(f=>{const o=online.get(f.pid);return {...f,on:!!o,live:!!o?.room?.live,world:!!o?.world}})}), blocked=pl=>pl.send({k:'blocked',list:D.blocked(pl.id)});
+  const inbox=pl=>pl.send({k:'inbox',list:D.notes(pl.id)}), friends=pl=>pl.send({k:'friends',list:D.friends(pl.id).map(f=>{const o=online.get(f.pid);return {...f,on:!!o,live:!!o?.room?.live,world:!!o?.world,home:!!D.home(f.pid)&&welcome(pl,f.pid)}})}), blocked=pl=>pl.send({k:'blocked',list:D.blocked(pl.id)});
   // after anything was earned: tell the player, and let everybody see clothes they had chosen but could not show yet
   const refresh=pl=>{pl.won=D.won(pl.id);pl.send({k:'won',won:pl.won});if(pl.look)dressUp(pl,pl.look)};
   const dressUp=(pl,look)=>{const was=JSON.stringify(pl.wear);pl.look=look;pl.wear=owned(look,pl.won);D.dress(pl.id,look);if(was!==JSON.stringify(pl.wear))pl.world?.rename(pl)};
@@ -62,10 +66,17 @@ function serve({port,data,html:source=page,...more}={}){
   const seatOf=pid=>{for(const w of worlds){const s=w.seats.find(s=>s.pl.id===pid);if(s)return [w,s]}return null};
   function pickWorld(pl,region){
     const mates=parties.get(pl.id)?.members,pals=new Set(D.friends(pl.id).map(f=>f.pid)),score=w=>w.seats.length+(w.seats.some(s=>mates?.has(s.pl.id))?1e4:w.seats.some(s=>pals.has(s.pl.id))?1e3:0);
-    const w=[...worlds].filter(w=>w.region===region&&!w.full).sort((a,b)=>score(b)-score(a))[0];if(w)return w;if(worlds.size>=C.MAX_WORLDS)return null;const n=new World(hub,region,C.WORLD_SIZE);worlds.add(n);return n}
+    const w=[...worlds].filter(w=>w.region===region&&!w.full).sort((a,b)=>score(b)-score(a))[0];if(w)return w;const shared=[...worlds].filter(w=>!w.host);if(shared.length>=C.MAX_WORLDS||ISLANDS[region].one&&shared.some(w=>w.region===region))return null;const n=new World(hub,region,C.WORLD_SIZE);worlds.add(n);return n}
   function travel(pl,region,at,into){                 // into a region, from the menu, from another region or to a party member
     const w=into||pickWorld(pl,region);if(!w)return pl.send({k:'no',why:'Every island is full. Try again in a minute.'});
     const held=seatOf(pl.id);if(held&&held[0]!==w)held[0].leave(pl);const s=w.add(pl,at);if(!s)return pl.send({k:'no',why:'That island is full.'});pl.send({k:'world',region:w.region,sum:w.sum});tellParty(pl.id)}
+  /* Home islands: a copy of their own, open while somebody is on it. Who may come is the owner's choice: 0 nobody, 1 friends, 2 everybody */
+  const welcome=(pl,pid)=>{const h=D.home(pid);return pid===pl.id||!!h&&!D.apart(pl.id,pid)&&(h.visit===2||h.visit===1&&D.mutual(pl.id,pid))};
+  function visit(pl,pid,at){
+    const fresh=pid===pl.id&&D.claimHome(pid);if(!welcome(pl,pid))return pl.send({k:'no',why:'Their island is not open to you.'});let w=[...worlds].find(w=>w.host?.pid===pid);
+    if(!w){if([...worlds].filter(w=>w.host).length>=C.MAX_HOMES)return pl.send({k:'no',why:'Too many home islands are in use. Try again in a minute.'});w=new World(hub,'home',12,{pid,name:D.player(pid).name});worlds.add(w)}
+    travel(pl,'home',at,w);if(!w.seats.length)w.close();home(pl);if(fresh)pl.send({k:'claimed'})}
+  const home=pl=>pl.send({k:'myhome',...(D.home(pl.id)||{visit:1,build:0})});
   function tellParty(pid){const p=parties.get(pid);if(p)parties.changed(p)}
   const whereNow=pid=>{const o=online.get(pid);return !o?'offline':o.room?.live?'in a race':o.room?'waiting for a race':o.world?ISLANDS[o.world.region].name:'in the menus'};
   const parties=new Parties(pid=>{const pl=online.get(pid);if(!pl)return;const p=parties.get(pid);
@@ -79,17 +90,24 @@ function serve({port,data,html:source=page,...more}={}){
     world(pl){                                        // into the world: back to a seat that is still held, or to where you were last time
       if(stopping)return;if(!pl.named)return pl.send({k:'no',why:'Choose a name first.'});if(pl.room?.live&&pl.room.seat(pl))return;
       const held=seatOf(pl.id);if(held){held[0].add(pl);return pl.send({k:'world',region:held[0].region,sum:held[0].sum})}
-      const at=D.place(pl.id);pl.hp??=at?.hp;travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
+      const at=D.place(pl.id);pl.hp??=at?.hp;home(pl);if(at?.region==='home')return visit(pl,pl.id,at);travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
     here:pl=>pl.world?.ready(pl), away(pl){pl.world?.leave(pl);tellParty(pl.id);pl.send({k:'away'})},
     name(pl,m){const name=cleanName(m.name);if(name!==String(m.name).normalize('NFC').trim())return pl.send({k:'named',ok:false,why:'Use up to 16 letters, digits, spaces, dots, dashes or underscores.'});claim(pl,name,true)},
-    use(pl,m){if((m.what==='chest'||m.what==='bell')&&int(m.i,0,99))pl.world?.use(pl,m.what,m.i)},
+    /* What a player makes, eats and builds. life.js checks the rest: where they stand, what they have, whether it fits and whether they may */
+    craft(pl,m){if(typeof m.id==='string')pl.world?.act(pl,(L,s)=>L.craft(s,m.id))}, eat(pl,m){if(typeof m.id==='string')pl.world?.act(pl,(L,s)=>L.eat(s,m.id))},
+    build(pl,m){if(typeof m.kind==='string'&&int(m.x,-400,400)&&int(m.y,-40,400)&&int(m.z,-400,400)&&int(m.r,0,3))pl.world?.act(pl,(L,s)=>L.build(s,{kind:m.kind,x:m.x,y:m.y,z:m.z,r:m.r}))},
+    unbuild(pl,m){if(int(m.id,1,1e12))pl.world?.act(pl,(L,s)=>L.unbuild(s,m.id))},
+    visit(pl,m){if(pl.room?.live||!pl.named||stopping||Date.now()-(pl.jumped||0)<1000)return;pl.jumped=Date.now();const id=m.pid===undefined?pl.id:m.pid;if(int(id,1,1e12))visit(pl,id)},
+    homeset(pl,m){                                    // who may come and who may help. Whoever is no longer welcome is sent back to First Light
+      if(!int(m.visit,0,2)||!int(m.build,0,1))return;D.claimHome(pl.id);D.openHome(pl.id,m.visit,m.build);home(pl);const w=[...worlds].find(w=>w.host?.pid===pl.id);if(w)for(const s of [...w.seats])if(!welcome(s.pl,pl.id)){travel(s.pl,'haven',null);s.pl.send({k:'no',why:'This island was closed to visitors.'})}},
+    use(pl,m){if(['chest','bell','node'].includes(m.what)&&int(m.i,0,99))pl.world?.use(pl,m.what,m.i)},
     greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
     invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});
       if(Date.now()-(pl.asked||0)<1000)return;pl.asked=Date.now();const why=parties.invite(pl.id,m.pid);if(!why)o.send({k:'invited',pid:pl.id,name:pl.name});said(pl,why,`Invitation sent to ${o.name}.`)},
     accept(pl,m){if(int(m.pid,1,1e12)){const why=parties.accept(pl.id,m.pid);if(why)pl.send({k:'no',why})}},
     quit:pl=>parties.leave(pl.id), kick(pl,m){if(int(m.pid,1,1e12))parties.kick(pl.id,m.pid)},
     goto(pl,m){                                       // to somebody's side. Being in one party, or being each other's friend, is what gives consent
-      const id=m.pid;if(!int(id,1,1e12)||pl.room?.live||!pl.named)return;if(!parties.together(pl.id,id)&&!D.mutual(pl.id,id)||D.apart(pl.id,id))return pl.send({k:'no',why:'You can visit party members, and friends who have added you too.'});const f=seatOf(id);if(!f)return pl.send({k:'no',why:'They are not in the world right now.'});
+      const id=m.pid;if(!int(id,1,1e12)||pl.room?.live||!pl.named)return;if(!parties.together(pl.id,id)&&!D.mutual(pl.id,id)||D.apart(pl.id,id))return pl.send({k:'no',why:'You can visit party members, and friends who have added you too.'});const f=seatOf(id);if(!f)return pl.send({k:'no',why:'They are not in the world right now.'});if(f[0].host&&!welcome(pl,f[0].host.pid))return pl.send({k:'no',why:'That island is not open to you.'});
       if(f[0]===pl.world){const s=f[0].seat(pl);if(Date.now()-(pl.jumped||0)>2000){pl.jumped=Date.now();f[0].put(s,f[1].safe)}}else travel(pl,f[0].region,f[1].safe,f[0])},
     /* Talking and keeping the peace */
     say(pl,m){

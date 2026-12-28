@@ -30,6 +30,7 @@ Technical limits found:
 | Shared rules (client and server) | `src/game.html` between `City generator` and `Scene`, plus `src/regions.js` | No DOM in here. Cut out by `sim.js` |
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
+| Materials, recipes, building pieces and where they may stand | `src/items.js` | Data and pure rules, the same on both sides |
 | World simulation | `world.js` | `World extends Room`: inputs, clock and reconnect are inherited |
 | Ghost Route sessions | `room.js` | Knows nothing about the world |
 | Identity | `names.js` (rules), `store.js` (uniqueness) | |
@@ -42,6 +43,7 @@ Technical limits found:
 | Configuration | `config.js` | Every environment variable, checked at start |
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
+| Bag, making and building on the page | `src/craft_page.js` | The bag's three pages, build mode, how pieces and plants look, and the singleplayer versions of paying and storing |
 
 ## Decisions
 
@@ -70,6 +72,11 @@ Technical limits found:
 21. **Creatures share the players' snapshots.** They are rows with ids such as `f3`, so distance limits, timelines and lost packets work as they do for players. A creature sleeps when nobody is within 75 m.
 22. **Loot is shared, treasure is not.** Embers and hearts on the ground go to whoever takes them first. Lights, chests and secret places are found once by each player, one row each in `won`.
 23. **The bridge of light is a span of ticks,** not a moment: it starts 0.3 s after the last bell, so every page knows in time and a replayed prediction finds it as it was.
+24. **The bag is changed in one place.** `trade(player, cost, gives, made)` in `store.js` takes and gives in one transaction, or does nothing. Gathering, making, building and drinking a tonic all go through it. A page asks for a recipe by its name; costs come from the server's own copy of `src/items.js`. Things made for good (`made`) are rows in `won`, so the wardrobe treats them like any other unlock, and they change looks only.
+25. **Buildings are pieces, not terrain.** One row in `pieces` for each piece: site, kind, place in half metres, quarter turn, who. A row is written when a piece is placed and deleted when it goes, and nothing else is ever saved. Every side works out the same solid boxes from it with `boxesOf`.
+26. **A piece counts from a tick in the near future,** 0.3 s after the server agrees, like the bridge of light. So every page has it in time, and a replayed prediction finds the island as it was. Solid boxes from pieces carry their own reference (`p12.0`), because places in the list of boxes shift.
+27. **Home islands are copies of one region with a host,** opened when somebody goes there and closed when the last one leaves. The owner decides who visits (nobody, friends, everybody) and whether friends may build. A trusted friend may add pieces and take their own away, never the owner's. A visit does not change where you are saved.
+28. **The Commons is one shared island** (`one: true`): there is never a second copy, because what stands there belongs to everybody. Only whoever placed a piece, or a friend they trust, can take it away. 500 pieces in all, 60 for each player.
 
 ## Messages added
 
@@ -80,7 +87,10 @@ Technical limits found:
 | `greet {pid}`, `friendly {pid}` | Wave to, or befriend, somebody on the same island |
 | `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
 | `save {n, at, fits, prefs}` | Outfits and settings |
-| `use {what, i}` | Open chest `i` or ring bell `i`. The server checks distance and state |
+| `use {what, i}` | Open chest `i`, ring bell `i` or gather from plant or rock `i`. The server checks distance and state |
+| `craft {id}`, `eat {id}` | Make a recipe, drink a tonic |
+| `build {kind, x, y, z, r}`, `unbuild {id}` | Place or take away a piece. The server checks place, cost, distance, limits and permission |
+| `visit {pid?}`, `homeset {visit, build}` | Go to a home island, your own without `pid`; who may come and help |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 
 | Server to client | Meaning |
@@ -93,6 +103,9 @@ Technical limits found:
 | `won`, `saves`, `kept {n}` | What you have earned; the server's copy of outfits; a save arrived |
 | `hp {hp, why}`, `dodge`, `pow {w, x, y, z}` | Your hearts; a dodge; a hit somewhere near |
 | `drop`, `took`, `opened`, `sealed`, `found`, `bells`, `event` | Loot, chests, secrets, the bridge, world events |
+| `node`, `got`, `crafted`, `nocraft` | A plant was used up or is back; what you picked up; how making went |
+| `built {p, from}`, `unbuilt {id, to}`, `nobuild {why}` | A piece from this tick on, or until it; why not |
+| `myhome`, `claimed` | Your island's settings; it is now yours |
 | `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
 A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`), the emote its hearts and the emote's start the moment the state began.
@@ -100,6 +113,8 @@ A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start ti
 ## Adding a region
 
 Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<id>'` in another one. `npm run build`, then `npm test`, which checks that every shrine and portal stands on firm ground and leads somewhere. `lights`, `chests`, `bells`, `foes`, `people`, `pools`, `ring`, `events` and `secrets` are optional lists, described at the top of the file. Keep the order of `lights` and `chests` once players have found some: they are recorded by position.
+
+A material, a recipe or a building piece is a line in `src/items.js`; `test/test_craft.js` checks that every one of them can be had and paid for. Plants and rocks (`nodes`), workbenches (`stations`) and building ground (`plot`) are fields of a region.
 
 A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/life_page.js`). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
 
@@ -112,6 +127,7 @@ A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/l
 - What was said is kept in memory only, except the last lines of somebody who is reported.
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
 - A punch is judged where things are on the server now, not where the puncher saw them. The reach is generous to make up for it; players with a slow line will still miss fast targets sometimes.
+- A piece cannot be placed where a player stands, so somebody can be in the way on purpose. The owner can close the island to visitors; in The Commons, blocking does not help.
 - Whole islands load one at a time, with a loading screen. There is no loading while you walk; that is worth building when a region outgrows 300 m.
 - Singleplayer progress lives in the browser only. Clearing its storage deletes it, and it can be edited by whoever owns the browser, which is why it never counts online.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
@@ -125,6 +141,6 @@ A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/l
 | 1 | Server, networking, identity, two small regions, parties, reconnect, hosting | Done, covered by `test/test_world.js` and `test/test_island.js` |
 | 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
 | 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, three creatures, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
-| 4 | Next. Inventory, crafting, plots, building together | Not started |
+| 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
 | 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |
