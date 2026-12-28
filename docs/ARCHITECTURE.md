@@ -43,7 +43,7 @@ Technical limits found:
 | Transport, matchmaking, routing of messages | `server.js` | |
 | Configuration | `config.js` | Every environment variable, checked at start |
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
-| How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 270 to 550 flat triangles, each with a 64 x 64 texture painted in code |
+| How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 1,100 to 4,700 flat triangles, each with a 64 x 64 texture painted in code. `cowl()` makes a face with a real hollow behind it, `sleeve()` limbs and bodies, `cloak()` and `web()` cloth and wings |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
 | Controls | `src/keys_page.js` | Every action, its default keys, the page that changes them, and `tell()`, which puts your keys into texts |
 | How weapons look, the wheel, the transformation | `src/weapon_page.js` | Models, swings, effects, sounds, the wand's outfit. Nothing in it decides a hit |
