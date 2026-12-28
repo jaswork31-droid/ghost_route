@@ -111,13 +111,14 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #hud:has(#build:not([hidden])) :is(#hint,#prompt){display:none}#hud:has(+#menu:not([hidden])) #build{display:none}
 #arm{position:absolute;right:20px;bottom:20px;display:flex;gap:10px;align-items:center;background:#10302fd9;color:var(--cream);padding:6px 14px 6px 8px;border-radius:12px;font-weight:600}#arm[hidden],#arm [hidden],#wheel[hidden]{display:none}#arm img{width:54px;height:54px}#arm b{display:block;font:400 20px/1.1 "Lilita One",Rubik,sans-serif}#arm small{font-weight:400;font-size:14px}
 #arm span{display:block;height:5px;margin-top:5px;border-radius:3px;background:#fff3d92e;overflow:hidden}#arm i{display:block;height:100%;background:#a9c9e9;transform-origin:left}#arm i.full{background:var(--hot)}#hud:has(+#menu:not([hidden])) :is(#arm,#wheel){display:none}#hud:has(#build:not([hidden])) #arm{display:none}
+@media(max-width:640px){#binds{grid-template-columns:1fr!important}#binds .items{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
 @media(max-width:560px){#arm{padding:6px}#arm :is(b,small){display:none}#arm div{width:44px}#arm span{margin:0}#arm{right:8px;bottom:8px;flex-direction:column;gap:4px}}
 #hud.world #aim::before{content:'';position:absolute;inset:-11px;border-radius:50%;background:conic-gradient(var(--hot) calc(var(--pull,0)*360deg),#0000 0);mask:radial-gradient(circle,#0000 14px,#000 15px)}
 #wheel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#10302f8c,#10302f40 62%);animation:fade .12s both}#wheel>*{grid-area:1/1}#wheel svg{width:min(560px,92vmin);height:min(560px,92vmin);animation:bloom .2s cubic-bezier(.2,1.5,.4,1) both}@keyframes bloom{from{transform:scale(.8) rotate(-9deg)}}
 .seg>path:first-child{fill:#10302fd4;stroke:#fff3d938;stroke-width:1.5;transition:fill .12s}.seg{transition:transform .14s}.seg .fist{fill:var(--cream)}.seg.held>path:first-child{stroke:var(--cream);stroke-width:4}.seg.on{transform:scale(1.05)}.seg.on>path:first-child{fill:var(--hot)}.seg.shut image{filter:brightness(.18);opacity:.75}.seg.shut.on>path:first-child{fill:#5a6a68}.seg .lock{fill:var(--cream)}#wheelDot{fill:var(--cream)}
 #wheelSay{width:min(218px,35vmin);max-height:min(230px,38vmin);display:grid;align-content:center;text-align:center;color:var(--cream);background:#10302fe6;border-radius:50%;aspect-ratio:1;padding:16px;gap:3px;font-size:clamp(11px,2.2vmin,14px);line-height:1.25}#wheelSay b{font:400 clamp(15px,3.4vmin,22px)/1.05 "Lilita One",Rubik,sans-serif}#wheelSay small{color:#ffd08a;font-size:clamp(10px,2vmin,12.5px)}#wheel svg{z-index:1}
 #hud.wheeling :is(#hint,#prompt,#talk,#arm,#toast,#chat,#aim,#tags,#racers){visibility:hidden}#hud.calm :is(#wheel,#wheel svg){animation:none}#hud.calm .seg{transition:none}
-#binds{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;font-weight:600}#bindNote{min-height:1.4em;margin:6px 0 10px!important}#magic{font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+#binds h3{grid-column:1/-1;margin:14px 0 0}#binds .items{display:grid;grid-template-columns:repeat(3,112px);gap:6px}#binds .item{padding-inline:4px}#binds{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;font-weight:600}#bindNote{min-height:1.4em;margin:6px 0 10px!important}#magic{font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
 #bag{width:min(640px,100%)}#bag ol{list-style:none;margin:0;padding:0;border-top:2px solid #10302f26}#bag li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:5px 0;min-height:46px;border-bottom:1px solid #10302f26}#bag li .who{flex:1 1 150px;font-weight:600}#bag .small{font-size:14px}#bag .num{min-width:2.4em;text-align:right;font:400 22px "Lilita One",Rubik,sans-serif}#bag .none :is(.dot,.num){opacity:.35}#bag .dot{width:22px;height:22px;border-radius:7px;border:2px solid var(--ink)}#bag .item:disabled{opacity:.45;cursor:default}
 #bagNote{min-height:1.5em;margin:10px 0 4px!important;font-weight:600;color:#9a2712}#bagBody{margin-bottom:18px}#bagBody h3:first-child{margin-top:6px}
 #menu{animation:fade .4s both}
@@ -134,7 +135,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="talk" role="status" hidden><b id="talkName"></b><span id="talkText"></span><small id="talkMore"></small></div>
   <div id="arm" hidden><img id="armIcon" alt=""><div><b id="armName"></b><small id="armKeys"></small><span><i id="armBar"></i></span></div></div>
   <div id="wheel" role="dialog" aria-label="Weapons" hidden><svg viewBox="-236 -236 472 472" aria-hidden="true"><g id="wheelRing"></g><circle id="wheelDot" r="7"/></svg><div id="wheelSay" role="status"><b id="wheelName"></b><small id="wheelKind"></small><span id="wheelText"></span><small id="wheelMoves"></small></div></div>
-  <div id="build" role="group" aria-label="Building" hidden><div id="kinds"></div><div id="piece"></div><small id="buildSay"></small><small>1 to 9 choose. R turns, T and Y raise and lower, G ends</small></div>
+  <div id="build" role="group" aria-label="Building" hidden><div id="kinds"></div><div id="piece"></div><small id="buildSay"></small><small>1 to 9 choose. <span data-k="turn">R</span> turns, <span data-k="raise">T</span> and <span data-k="lower">Y</span> raise and lower, <span data-k="build">G</span> ends</small></div>
   <div id="chat"><ol id="log" role="log" aria-label="Chat"></ol><form id="sayBox" hidden><label for="say" id="sayTo">Nearby</label><input id="say" maxlength="140" autocomplete="off" enterkeyhint="send"></form></div><div id="speed"></div>
   <div id="tags"></div><ol id="racers" aria-label="Standings"></ol><div id="count" role="status"></div><div id="flask" hidden><span id="flaskText"></span><i id="flaskBar"></i></div>
   <div id="finale" role="status" hidden><b>Finish!</b><span id="finaleTime"></span><span id="finaleNote"></span><small>Space to skip</small></div><div id="spect" hidden><b id="spectName"></b><span id="spectHow"></span></div>
@@ -148,6 +149,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <button id="toOnline" class="big">Multiplayer</button>
     <button id="toWardrobe" class="plain" hidden>Wardrobe</button>
     <button id="toSettings" class="plain">Settings</button>
+    <button id="toKeys" class="plain">Controls</button>
     <button id="toControls" class="plain">How to play</button>
     <button id="quit" class="plain" hidden>Main menu</button>
     <p id="credit">Motion capture: mocap.cs.cmu.edu, created with funding from NSF EIA-0196217. Physics: Jolt.</p>
@@ -173,10 +175,16 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <section id="settings" class="card" aria-labelledby="settingsTop" hidden>
     <h2 id="settingsTop" tabindex="-1">Settings</h2>
     <div id="sliders"></div>
-    <h3>Weapons in the world</h3>
-    <div id="binds"></div><p id="bindNote" class="note" role="status"></p>
     <p><label for="magic">Wand transformation, after the first time</label> <select id="magic"><option value="2">In full</option><option value="1">Short</option><option value="0">Skip</option></select></p>
     <button id="settingsBack">Done</button>
+  </section>
+  <section id="keys" class="card" aria-labelledby="keysTop" hidden>
+    <h2 id="keysTop" tabindex="-1">Controls</h2>
+    <p>Press what you want to change, then the new key or mouse button. The last column is for a controller. Escape always pauses.</p>
+    <p id="bindNote" class="note" role="status"></p>
+    <div id="binds"></div>
+    <p><button id="bindReset" class="item">Change to default</button></p>
+    <button id="keysBack">Done</button>
   </section>
   <section id="wardrobe" class="card" aria-labelledby="wardrobeTop" hidden>
     <h2 id="wardrobeTop" tabindex="-1">Wardrobe</h2>
@@ -206,25 +214,25 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <h2 id="controlsTop" tabindex="-1">How to play</h2>
     <p>The world is yours to explore. In Ghost Route, reach the end of the city as fast as you can: the safe street, the high line or the shortcut. Your best run comes back as a ghost. Pass it and it turns solid, so you can bounce on it, ride it or wall-jump off it. Hit it and then get past it, and it is caught in your backpack bottle.</p>
     <dl>
-      <dt>WASD + mouse</dt><dd>Run and steer (arrow keys also turn)</dd>
-      <dt>Space</dt><dd>Jump, wall-jump. Hold it landing on a solid ghost to bounce</dd>
-      <dt>Shift / left click</dt><dd>Air dash toward the crosshair, up or down too</dd>
-      <dt>E / right click</dt><dd>Slide on the ground, for about a second before you grind to a halt, or along a wall you are running on; in the air, dive toward the crosshair. Dash or dive into a wall and you slide along it by yourself</dd>
-      <dt>Q in Ghost Route</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold Space to spring off), once for each time you catch the ghost</dd>
+      <dt><span data-k="f l b r">WASD</span> + mouse</dt><dd>Run and steer (<span data-k="tl tr">← →</span> also turn)</dd>
+      <dt><span data-k="jump">Space</span></dt><dd>Jump, wall-jump. Hold it landing on a solid ghost to bounce</dd>
+      <dt><span data-k="dash">Shift / Left click</span></dt><dd>Air dash toward the crosshair, up or down too</dd>
+      <dt><span data-k="slide">E / Right click</span></dt><dd>Slide on the ground, for about a second before you grind to a halt, or along a wall you are running on; in the air, dive toward the crosshair. Dash or dive into a wall and you slide along it by yourself</dd>
+      <dt><span data-k="ghost">Q</span> in Ghost Route</dt><dd>With a bottled ghost, three platforms. On the ground, one lands in front of you and bounces you as you run onto it. In the air, one lands under your feet (hold <span data-k="jump">Space</span> to spring off), once for each time you catch the ghost</dd>
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
-      <dt>In the world</dt><dd>Hold Space while falling to glide. Jump at a wall and keep pushing to climb. In water, Space swims up and leaps out, E swims down</dd>
-      <dt>Q in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
-      <dt>Weapons in the world</dt><dd>Hold Tab or the middle mouse button (LB on a controller) for the weapon wheel, point at a weapon and let go. Left click or Q attacks, hold it to charge; right click or V is the second attack, R the special. Shift still dashes and E still slides. The wheel says how to get the weapons you do not have. Your keys are in the settings</dd>
-      <dt>F in the world</dt><dd>Talk, open, ring, gather, use a workbench, sit by the fire, wave, or accept a party invitation</dd>
-      <dt>I in the world</dt><dd>Your bag: what you have gathered, what you can make from it, and your own island. T drinks a berry tonic</dd>
-      <dt>G in the world</dt><dd>Build, on your own island or in The Commons. 1 to 9 choose a kind of piece, and the same key again the next one. R turns it, T and Y raise and lower it, left click places, right click takes away and gives the materials back</dd>
-      <dt>Enter</dt><dd>Chat, in the multiplayer world: people near you hear it, and Tab switches to your party</dd>
-      <dt>1 to 0</dt><dd>Emotes, while standing still</dd>
-      <dt>Z X C V B N H</dt><dd>Dances, while standing still, each with its own tune</dd>
-      <dt>Online races</dt><dd>Run into another player to bottle their ghost. Q throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold Space to bounce off it</dd>
-      <dt>R</dt><dd>Restart. Only a finished run that sets a new best becomes the ghost</dd>
-      <dt>M</dt><dd>Sound on or off</dd>
+      <dt>In the world</dt><dd>Hold <span data-k="jump">Space</span> while falling to glide. Jump at a wall and keep pushing to climb. In water, <span data-k="jump">Space</span> swims up and leaps out, <span data-k="slide">E</span> swims down</dd>
+      <dt><span data-k="ghost">Q</span> in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
+      <dt>Weapons in the world</dt><dd>Hold <span data-k="wheel">Tab / Middle click</span> (LB on a controller) for the weapon wheel, point at a weapon and let go. <span data-k="atk">Left click / Q</span> attacks, hold it to charge; <span data-k="alt">Right click / V</span> is the second attack, <span data-k="spec">R</span> the special. A key the weapon does not use still dashes and slides. The wheel says how to get the weapons you do not have. Every key can be changed under Controls</dd>
+      <dt><span data-k="use">F</span> in the world</dt><dd>Talk, open, ring, gather, use a workbench, sit by the fire, wave, or accept a party invitation</dd>
+      <dt><span data-k="bag">I</span> in the world</dt><dd>Your bag: what you have gathered, what you can make from it, and your own island. <span data-k="tonic">T</span> drinks a berry tonic</dd>
+      <dt><span data-k="build">G</span> in the world</dt><dd>Build, on your own island or in The Commons. 1 to 9 choose a kind of piece, and the same key again the next one. <span data-k="turn">R</span> turns it, <span data-k="raise">T</span> and <span data-k="lower">Y</span> raise and lower it, <span data-k="place">Left click</span> places, <span data-k="take">Right click</span> takes away and gives the materials back</dd>
+      <dt><span data-k="say">Enter</span></dt><dd>Chat, in the multiplayer world: people near you hear it, and Tab switches to your party</dd>
+      <dt><span data-k="e0 e1 e2 e3 e4 e5 e6 e7 e8 e9">1234567890</span></dt><dd>Emotes, while standing still</dd>
+      <dt><span data-k="e10 e11 e12 e13 e14 e15 e16">ZXCVBNH</span></dt><dd>Dances, while standing still, each with its own tune</dd>
+      <dt>Online races</dt><dd>Run into another player to bottle their ghost. <span data-k="ghost">Q</span> throws it: it bursts half a second ahead of you and repeats their move, solid for 6 seconds. Hold <span data-k="jump">Space</span> to bounce off it</dd>
+      <dt><span data-k="restart">R</span></dt><dd>Restart. Only a finished run that sets a new best becomes the ghost</dd>
+      <dt><span data-k="mute">M</span></dt><dd>Sound on or off</dd>
       <dt>Esc</dt><dd>Pause</dd>
     </dl>
     <button id="controlsBack">Done</button>
@@ -2443,7 +2451,7 @@ const CHUNKS={
       lead('high');C.way('high',[roofs[0].a+4,3.5]);C.hops('high',up,roofs[0]);C.way('high',[up[2].b,0]);
       C.box(-8.4,.8,2,12.5,roofs[0].b-2,roofs[2].a+3,'wall');
       lead('cut');C.way('cut',[roofs[0].a+3,-3.4],[roofs[0].b-1.2,-11,'jJ'],[roofs[0].b+6,-11,'J'],[roofs[2].a-3.5,-2.6,'jJ'],[roofs[2].a+6,-3]);C.hops('cut',[roofs[3]],roofs[2]);C.way('cut',[end+.5,0])},
-    hint:s=>`Rooftops. Follow the roofs, climb to the yellow decks on the ${side(s)}, or wall-run the billboard on the ${side(-s)}. Hold E on a wall to slide for speed.`},
+    hint:s=>`Rooftops. Follow the roofs, climb to the yellow decks on the ${side(s)}, or wall-run the billboard on the ${side(-s)}. Hold {slide} on a wall to slide for speed.`},
   works:{name:'Construction zone',ports:[[0,0],[0,ROOF]],crowd:{stand:2,cross:2,group:1},
     build(C){const {r,h}=C,p1=38.5+h*2.5,sw=.6+h*.9;C.road(0,34);C.road(p1,86);C.L=100;
       C.box(0,14,0,.95,14,14.6,'barrier');C.way('street',[1,0],[9.8,0,'jJ'],[17,0]);
@@ -3204,7 +3212,7 @@ const ISLANDS={
     people:[
       {name:'Wick',x:13,y:0,z:-9.4,yaw:-.9,wear:{head:'mushroom',main:'sage',neck:'short'},talk:[['lights:5',['Welcome to First Light. Sit down whenever you like: the fire mends you, and so do the shrines.','Small lights hang about these islands. Some are high, some are under water. Bring back five and I will have more to say.']],['finds:1',['Five lights! They suit you.','Look at the lake in the south some time. I do not mean the top of it.']],['',['You know these islands better than I do now. Come and sit.']]]},
       {name:'Pim',x:-10.6,y:0,z:-12,yaw:-1.6,wear:{head:'cat',main:'sky',back:'none'},talk:[['chests:1',['See the cliff? Jump at it and keep pushing. You get about eight metres before your hands give up, so rest on the ledge.','There are three bells: one up here, one on the small islands in the east, one just west of us. Ring all three within forty seconds and look west.']],['',['You found a chest! There is one more for every place that looks too far to reach.']]]},
-      {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Crabs, drones and leeches live over there. Q is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They draw back before they strike. Dash, slide or dive at that moment and they go straight past you.','And keep away from the round ones with spikes. When they swell up, run.']],['',['Ten embers. Good hands. Harder ones live in High Reach, through the blue gate, and the worst of all beyond that.']]]}],
+      {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Crabs, drones and leeches live over there. {ghost} is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They draw back before they strike. Dash, slide or dive at that moment and they go straight past you.','And keep away from the round ones with spikes. When they swell up, run.']],['',['Ten embers. Good hands. Harder ones live in High Reach, through the blue gate, and the worst of all beyond that.']]]}],
     portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2},{to:'region:home',name:'Your island',x:29,y:0,z:26,yaw:Math.PI/2},{to:'region:commons',name:'The Commons',x:-29,y:0,z:26,yaw:Math.PI/2}],
     build({isle,cliff,ruin,put}){
       isle(0,4,64,64,0);                             // the meadow, with a cliff to climb and a tower to glide from
@@ -3249,7 +3257,7 @@ const ISLANDS={
   commons:{name:'The Commons',one:true,plot:{x0:-32,x1:32,z0:-34,z1:24,y:0,h:30,limit:500,each:60},
     shrines:[[0,0,28]],lights:[[0,4,-52],[-56,2,-8],[56,2,8],[-30,1,30],[30,1,30],[0,1,-34.5]],
     stations:[['bench',11,0,30,2],['forge',18,0,30,2],['altar',25,0,30,0]],nodes:[['tree',-46,1,-6],['tree',-54,1,-2],['tree',-46,1,6],['tree',-55,1,8],['bush',-50,1,-9],['bush',-50,1,3],['bush',-57,1,3],['rock',44,1,-8],['rock',52,1,-3],['rock',45,1,4],['ore',56,1,-8],['ore',56,1,2],['geode',50,1,9],['flower',2,3,-54]],
-    chests:[],secrets:[],events:[],people:[{name:'Tamsin',x:-9,y:0,z:29,yaw:-.6,wear:{head:'knight',main:'dusk',neck:'short',back:'none'},talk:[['made:1',['This ground belongs to everybody. Wood and plants grow in the west, stone, metal and crystals in the east. The benches are over there.','Press I to see your bag and what you can make. Press G to build. Whatever you put down stays, and only you can take it away again.','If you trust your friends with it, you can say so on the Home page of your bag.']],['',['Look at what everybody has made of the place. There is room for more.']]]}],
+    chests:[],secrets:[],events:[],people:[{name:'Tamsin',x:-9,y:0,z:29,yaw:-.6,wear:{head:'knight',main:'dusk',neck:'short',back:'none'},talk:[['made:1',['This ground belongs to everybody. Wood and plants grow in the west, stone, metal and crystals in the east. The benches are over there.','Press {bag} to see your bag and what you can make. Press {build} to build. Whatever you put down stays, and only you can take it away again.','If you trust your friends with it, you can say so on the Home page of your bag.']],['',['Look at what everybody has made of the place. There is room for more.']]]}],
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:33.6,yaw:0}],
     build({isle}){isle(0,0,72,72,0);isle(-50,0,20,24,1);isle(50,0,20,24,1);isle(0,-52,10,10,3)}},
   home:{name:'Home island',own:true,plot:{x0:-24,x1:24,z0:-24,z1:24,y:0,h:30,limit:250,each:250},
@@ -5476,28 +5484,19 @@ function ambience(dt,sp,going){                       // every frame: what the m
 /* ---------- Input ---------- */
 const keys={}, edge={}; let yaw=0,pitch=0,playing=false;
 const EMOTE_KEYS='1234567890ZXCVBNH';                // one for each emote, in order
-const ACT={Space:'jump',ShiftLeft:'dash',ShiftRight:'dash',KeyE:'slide',KeyQ:'ghost',KeyW:'f',KeyS:'b',KeyA:'l',KeyD:'r',ArrowLeft:'tl',ArrowRight:'tr',ArrowUp:'f',ArrowDown:'b'};
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
   if(e.target.id==='say')return;                      // typing a message
-  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden&&!$('resume').hidden&&!net)play(true);return}
+  if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(bind.restart.keys.includes(codeOf(e))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden&&!$('resume').hidden&&!net)play(true);return}
   if(laying&&!e.ctrlKey&&!e.metaKey&&buildKey(e))return e.preventDefault();
-  if(wheel_.on&&wheelInput(e)||!e.ctrlKey&&!e.metaKey&&armInput(e.code,true,e))return;
-  if(ACT[e.code]){e.preventDefault();press(ACT[e.code],true)}
-  else if(/^(Digit|Key)/.test(e.code)&&EMOTE_KEYS.includes(e.code.at(-1))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote(EMOTE_KEYS.indexOf(e.code.at(-1)));
-  else if(e.repeat||e.ctrlKey||e.metaKey)return;
-  else if(e.code==='KeyR'){if(!net)start(true)}
-  else if(e.code==='KeyF')interact();
-  else if(e.code==='KeyI')openBag();
-  else if(e.code==='KeyG'&&inWorld())building(!laying);
-  else if(e.code==='KeyT'&&inWorld())mine().bag.tonic?ask('eat',{id:'tonic'}):toast('No berry tonic in your bag');
-  else if(e.code==='Enter'&&net&&!net.solo){e.preventDefault();openSay()}
-  else if(e.code==='KeyM'){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')}
-  else if(e.code==='Escape')pause();
+  if(wheel_.on&&wheelInput(e)||!e.ctrlKey&&!e.metaKey&&armInput(codeOf(e),true,e))return;
+  if(e.code==='Escape'){if(!e.repeat&&!e.ctrlKey&&!e.metaKey)pause();return}
+  const a=whose('base',codeOf(e));if(!a)return;
+  if(STEADY.includes(a)){e.preventDefault();press(a,true)}else if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();perform_(a,e)}
 });
-addEventListener('keyup',e=>{armInput(e.code,false);if(ACT[e.code])press(ACT[e.code],false)});
-addEventListener('mousedown',e=>{if(playing)grabMouse();if(playing&&laying)return e.button===2?takeAway():place_();if(playing&&wheel_.on)return closeWheel(e.button!==2);if(playing&&armInput('Mouse'+e.button,true,e))return;if(playing)press(e.button===2?'slide':'dash',true)});
-addEventListener('mouseup',e=>{armInput('Mouse'+e.button,false);press(e.button===2?'slide':'dash',false)});
+addEventListener('keyup',e=>{const c=codeOf(e),a=whose('base',c);armInput(c,false);if(STEADY.includes(a))press(a,false)});
+addEventListener('mousedown',e=>{if(!playing)return;grabMouse();if(laying){const a=mouseDoes('lay',e.button);if(a)return DEEDS[a](e)}if(wheel_.on)return closeWheel(e.button!==2);if(armInput('Mouse'+e.button,true,e))return;const a=mouseDoes('base',e.button);if(a)perform_(a,e)});
+addEventListener('mouseup',e=>{armInput('Mouse'+e.button,false);const a=mouseDoes('base',e.button);if(STEADY.includes(a))press(a,false)});
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('mousemove',e=>{if(playing&&wheel_.on)return document.pointerLockElement?leanWheel(wheel_.x+e.movementX*.7,wheel_.y+e.movementY*.7):leanWheel((e.clientX-innerWidth/2)*.6,(e.clientY-innerHeight/2)*.6);if(playing){yaw-=e.movementX*.0024;pitch=clamp(pitch+e.movementY*.002,-.85,1.2)}});
 addEventListener('blur',()=>{if(playing)pause()});
@@ -5534,12 +5533,12 @@ function fill(){                                     // the panel for the open t
   document.querySelectorAll('#fits button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===wardrobe.at);b.textContent=wardrobe.fits[i].name});if(document.activeElement!==$('fitName'))$('fitName').value=fit().name;
   const group=(name,buttons,note)=>{const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='items';d.setAttribute('role','group');d.setAttribute('aria-label',name);d.append(...buttons);box.append(h,d);if(note){const q=document.createElement('p');q.className='note';q.textContent=note;box.append(q)}};
   const name=TABS[stage.tab];
-  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).filter(([,e])=>!e[2].hide).map(([id,e],i)=>button(`${EMOTE_KEYS[i]} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the key shown. Moving ends the emote, but the clock keeps running.'),
+  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).filter(([,e])=>!e[2].hide).map(([id,e],i)=>button(`${K('e'+i)} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the key shown. Moving ends the emote, but the clock keeps running.'),
     group(SLOTS.finish[1],Object.entries(SLOTS.finish[2]).map(([id,e])=>button(e[0],w.finish===id,!have(e[1])&&e[1],()=>wear({finish:id}))),'What you do after crossing the line. Each outfit has its own, and online everyone sees it.')}
   else if(name==='Sets')for(const [title,patch] of Object.values(SETS)){const got=Object.entries(patch).filter(([s,id])=>have(needOf(s,id))).length;
     group(title,[button(`Whole set (${got} of 4)`,Object.entries(patch).every(([s,id])=>w[s]===id),got<4&&needOf(...Object.entries(patch).find(([s,id])=>!have(needOf(s,id)))),()=>wear(patch)),...Object.entries(patch).map(([s,id])=>button(SLOTS[s][2][id][0],w[s]===id,!have(needOf(s,id))&&needOf(s,id),()=>wear({[s]:id})))])}
   else for(const [slot,[tab,title,items]] of Object.entries(SLOTS))if(tab===name)group(title,Object.entries(items).map(([id,it])=>{const n=needOf(slot,id),b=button(it[0],w[slot]===id,!have(n)&&n,()=>wear({[slot]:id}));if(items===PALETTE||slot==='sig'){const c=document.createElement('i');c.style.background=it[1];b.prepend(c)}return b}),
-    slot==='sigOn'?`Every runner wears one red or orange item. Right now: ${({neck:'neck',back:'back',head:'headwear',face:'face',belt:'belt',boots:'boot soles'})[sigSlot(w)]}.`:slot==='arms'?'Only the look: a weapon is as strong in any colour. They are used in the world, never in Ghost Route. Hold '+keyName(bind.wheel.keys[0])+' there to choose one.':'');
+    slot==='sigOn'?`Every runner wears one red or orange item. Right now: ${({neck:'neck',back:'back',head:'headwear',face:'face',belt:'belt',boots:'boot soles'})[sigSlot(w)]}.`:slot==='arms'?'Only the look: a weapon is as strong in any colour. They are used in the world, never in Ghost Route. Hold '+K('wheel')+' there to choose one.':'');
   if(keep>=0)document.querySelectorAll('#wardrobe button')[keep]?.focus({preventScroll:true});
 }
 function openCloset(on){                             // called whenever a menu page is shown
@@ -5578,8 +5577,8 @@ function menu(title,msg,btn,home=false){
 }
 let base='main';                                     // where Done leads back to
 function show(id){
-  for(const k of ['main','solo','settings','controls','wardrobe','online','bag'])$(k).hidden=k!==id;if(['main','solo','online'].includes(id)){base=id;useSave(id==='online')}
-  if(id==='solo')describe();$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;(id==='main'?[...$('main').querySelectorAll('button')].find(b=>!b.hidden):$(id+'Top')).focus({preventScroll:id!=='main'})}
+  for(const k of ['main','solo','settings','keys','controls','wardrobe','online','bag'])$(k).hidden=k!==id;if(['main','solo','online'].includes(id)){base=id;useSave(id==='online')}
+  if(id==='solo')describe();if(id==='keys')drawBinds();$('acts').hidden=id!=='wardrobe';openCloset(id==='wardrobe');$('menu').scrollTop=0;(id==='main'?[...$('main').querySelectorAll('button')].find(b=>!b.hidden):$(id+'Top')).focus({preventScroll:id!=='main'})}
 const home=msg=>menu('Maworld',msg||'Explore the floating islands and play their minigames, alone or together.','',true);
 function pause(){if(net&&!net.solo)return onlinePause();if(party)return endParty();if(net){keepSolo();return menu('Paused',ISLANDS[island].name+' is waiting. Your place is saved.','Back to the island')}menu('Paused','Your run is waiting.','Resume')}
 function finish(){if(net)return;
@@ -5955,8 +5954,8 @@ function draw(dt,now=performance.now()){
   if(net)drawOnline(mv);else{
   $('time').textContent=fmt(tick*DT);
   $('sub').textContent=(save.best===null?'No best yet':'Best '+fmt(save.best))+`, ${ghosts.length} ghost${ghosts.length===1?'':'s'}, ${falls} fall${falls===1?'':'s'}, ${bumps} bumped`;
-  $('speed').textContent=`${sp.toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`+(ghosts[0]?.jar>0?`, ${ghosts[0].jar} ${ghosts[0].air?'platform':'ground pad'}${ghosts[0].jar>1?'s':''} (Q)`:'');
-  if(hints.length)$('hint').textContent=hints.findLast(h=>-p.z>=h[0])[1];
+  $('speed').textContent=`${sp.toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`+(ghosts[0]?.jar>0?`, ${ghosts[0].jar} ${ghosts[0].air?'platform':'ground pad'}${ghosts[0].jar>1?'s':''} (${K('ghost')})`:'');
+  if(hints.length)$('hint').textContent=tell(hints.findLast(h=>-p.z>=h[0])[1]);
   }
   dots[0].style.left=pct(p.z);
   render(now);
@@ -6107,10 +6106,10 @@ function hudOnline(now){
   const mine=on_.done.get(R.id),all=[...on_.names.values()].filter(q=>q.pid).map(q=>{const a=q.id===R.id&&K.me?{z:K.me.p.z,frags:on_.at?.get(q.id)?.frags}:on_.at?.get(q.id);return {...q,z:a?.z??0,frags:a?.frags||0,t:on_.done.get(q.id)?.t}}).sort((a,b)=>(a.t??1e9)-(b.t??1e9)||(net.mode==='hunt'?b.frags-a.frags:0)||a.z-b.z);
   $('time').textContent=fmt(mine?mine.t:max(0,net.T)*DT);const at_=all.findIndex(q=>q.id===R.id),b=on_.bottles.get(on_.watch||R.id);
   $('sub').textContent=on_.watch?`Watching ${nameOf(on_.watch)}`:net.mode==='hunt'?`${min(R.goal,all[at_]?.frags||0)} of ${R.goal} fragments`:`${ordinal(at_+1)} of ${all.length}`;
-  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':': Q to throw'}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
+  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':`: ${K('ghost')} to throw`}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
   $('spect').hidden=!on_.watch;if(on_.watch){const n=racing_().length;$('spectName').textContent=(n>1?'◀ ':'')+nameOf(on_.watch)+(n>1?' ▶':'');$('spectHow').textContent=n>1?'Left and right: next player':'Watching'}
   $('speed').textContent=on_.watch?'':`${hypot(p.vx,p.vz).toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`;
-  $('hint').textContent=net.mode==='hunt'?((all[at_]?.frags||0)>=R.goal?'You have the fragments. Get a ghost to the light beam at the end and bounce up onto the platform.':'Run into ghosts to bottle them. Each gives a fragment, rare ones two. Your bottle holds one ghost, so throw it (Q) before you catch the next.'):hints.findLast(h=>-p.z>=h[0])?.[1].replace(/Your ghost can open its gate: step/,'A thrown ghost can open its gate: aim it');
+  $('hint').textContent=net.mode==='hunt'?((all[at_]?.frags||0)>=R.goal?'You have the fragments. Get a ghost to the light beam at the end and bounce up onto the platform.':tell('Run into ghosts to bottle them. Each gives a fragment, rare ones two. Your bottle holds one ghost, so throw it ({ghost}) before you catch the next.')):tell(hints.findLast(h=>-p.z>=h[0])?.[1].replace(/Your ghost can open its gate: step/,'A thrown ghost can open its gate: aim it')||'');
   dots[0].style.left=pct(p.z);if(now-(on_.drawn||0)<200)return;on_.drawn=now;
   const [t0,t1]=[$('racers'),$('track')];t0.replaceChildren(...all.map((q,i)=>el('li',{className:q.id===R.id?'me':''},el('span',{},String(i+1)),el('span',{},q.name),el('span',{},q.t!==undefined?fmt(q.t):net.mode==='hunt'?`${q.frags}`:q.pb?`PB ${fmt(q.pb)}`:'no PB'))));
   const l=all.filter(q=>q.id!==R.id);while(t1.querySelectorAll('.other').length<l.length)t1.prepend(el('i',{className:'other'}));[...t1.querySelectorAll('.other')].forEach((e,i)=>{e.hidden=!l[i];if(l[i])e.style.left=pct(l[i].z)});
@@ -6206,19 +6205,19 @@ function interact(){
   const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
-const TIPS=['WASD to run, Space to jump. Hold Space while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','Q is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. F talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','Trees, rocks and bushes give materials: hit them or press F. I opens your bag.','Make things at a workbench. On your own island and in The Commons, G builds.','Hold Tab for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press Enter to talk to people near you.'];
+const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','{ghost} is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. {use} talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','Trees, rocks and bushes give materials: hit them or press {use}. {bag} opens your bag.','Make things at a workbench. On your own island and in The Commons, {build} builds.','Hold {wheel} for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press {say} to talk to people near you.'];
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
   const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where:`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
-  const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say;
-  const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tip;
+  const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
+  const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
 /* The World page of the menu */
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
   if(!me_.named)return [el('h3',{},'Choose your name'),el('p',{},'Everyone in the world has a name of their own. 2 to 16 letters or digits. No email or password: this browser remembers who you are.'),nameBox('Take this name')];
-  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Bag',()=>openBag()),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe'))));
+  l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Bag',()=>openBag()),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Controls',()=>show('keys')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe'))));
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
       q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
@@ -6327,7 +6326,7 @@ function usable(){
   if(!l.length)for(const k of stationsNear())return {d:0,say:`F: use the ${STATIONS[k]}`,go:()=>openBag('Make')};return l.sort((a,b)=>a.d-b.d)[0]}
 function talk(q){                                    // open, turn the page, or close
   if(q&&talking?.who!==q)talking={who:q,i:0,pages:q.talk.find(([need])=>!need||!meets(need,mine()))[1]};else if(q)talking.i++;if(!q||talking.i>=talking.pages.length)talking=null;
-  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=talking.pages[talking.i];$('talkMore').textContent=talking.i<talking.pages.length-1?'F: go on':'F: goodbye'}}
+  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+': goodbye'}}
 /* ---------- Creatures: how they look and move ----------
    About 300 flat triangles and one 64 x 64 texture each, painted here in code. A creature is a body and a few parts that move, each a list of [shape, tile], and glowing shapes [shape, colour].
    All of them face -z. What they do is decided in life.js; this only shows it */
@@ -6434,6 +6433,59 @@ function drawShots(now){
   for(const [id,s] of life.shots){const t=(now-s.at)/1000,L=SHOT[s.kind];if(t>4){life.shots.delete(id);continue}const o=of(id,()=>L.make?.()||new THREE.Mesh(L.G??=L.g(),L.M??=L.m())),vy=s.vy-s.g*t;o.position.set(s.x+s.vx*t,s.y+s.vy*t-s.g*t*t/2,s.z+s.vz*t);L.move?.(o,s,t);if(!L.free)o.lookAt(o.position.x+s.vx,o.position.y+vy,o.position.z+s.vz);if(!calm&&L.c&&Math.random()<.7)puff(o.position.x,o.position.y,o.position.z,1,L.trail||L.c,.6,.4,.3)}
   life.discs=life.discs.filter(o=>o.to>net.T);for(const d of life.discs){const o=of('d'+d.id,()=>new THREE.Mesh(discG,discM)),left=d.to-net.T;o.position.set(d.x,d.y,d.z);o.rotation.y=calm?0:now/2600;o.visible=net.T>=d.from&&(left>240||calm||sin(now/60)>-.2)}
   for(const o of [...wild.children])if(o.shot!==undefined&&!keep.has(o.shot))wild.remove(o)}
+/* ---------- Controls: which key, mouse button and controller button does what ----------
+   Every action has two inputs and a button of a controller. Mouse buttons count as keys called Mouse0, Mouse1 and Mouse2, and either Shift is the same key.
+   Actions live in three layers. Within a layer a key does one thing. A weapon in hand, or building, lays its own keys over the few of the ground layer that may be covered (COVER) */
+const ACTIONS={
+  f:['Run forward',['KeyW','ArrowUp'],-1,'Moving'],b:['Run back',['KeyS','ArrowDown'],-1],l:['Run left',['KeyA',''],-1],r:['Run right',['KeyD',''],-1],tl:['Look left',['ArrowLeft',''],-1],tr:['Look right',['ArrowRight',''],-1],
+  jump:['Jump, glide, climb',['Space',''],0],dash:['Dash',['ShiftLeft','Mouse0'],5],slide:['Slide and dive',['KeyE','Mouse2'],1],ghost:['Throw a ghost, punch',['KeyQ',''],7],
+  use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Drink a berry tonic',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
+  atk:['Attack',['Mouse0','KeyQ'],7,'Weapons in the world'],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4],
+  place:['Put it here',['Mouse0',''],-1,'While building'],take:['Take it away',['Mouse2',''],-1],turn:['Turn the piece',['KeyR',''],-1],raise:['Raise it',['KeyT',''],-1],lower:['Lower it',['KeyY',''],-1]};
+Object.values(EMOTES).filter(e=>!e[2].hide).slice(0,EMOTE_KEYS.length).forEach((e,i)=>ACTIONS['e'+i]=[e[0],[(i<10?'Digit':'Key')+EMOTE_KEYS[i],''],-1,...i?[]:['Emotes and dances, standing still']]);
+const STEADY=['f','b','l','r','tl','tr','jump','dash','slide','ghost'], layerOf=a=>['atk','alt','spec','wheel'].includes(a)?'arm':['place','take','turn','raise','lower'].includes(a)?'lay':'base', COVER=a=>['dash','slide','ghost','tonic','restart'].includes(a)||/^e\d/.test(a);
+const meet=(a,b)=>a!==b&&(layerOf(a)===layerOf(b)||layerOf(a)==='base'&&!COVER(a)||layerOf(b)==='base'&&!COVER(b));      // may these two not share a key?
+const PADS=['A','B','X','Y','LB','RB','LT','RT','Back','Start','Left stick','Right stick','Up','Down','Left','Right'], NAMES_OF={Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',ShiftLeft:'Shift',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+const keyName=c=>!c?'None':NAMES_OF[c]||c.replace(/^(Key|Digit)/,'').replace(/^Mouse/,'Mouse ').replace(/(Left|Right)$/,' $1').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
+const byDefault=()=>Object.fromEntries(Object.entries(ACTIONS).map(([a,[,k,pad]])=>[a,{keys:[...k],pad}]));
+const bind=(()=>{                                    // your own keys over the defaults. A saved set that contradicts itself is ignored
+  const own=byDefault();let s;try{s=JSON.parse(localStorage.getItem('ghost-route-keys'))||{}}catch{s={}}
+  for(const a in own){const q=s[a];if(Array.isArray(q?.keys)&&q.keys.length===2&&q.keys.every(c=>typeof c==='string'&&c.length<20)&&q.keys.some(c=>c))own[a].keys=[...q.keys];if(Number.isInteger(q?.pad)&&q.pad>=-1&&q.pad<16&&q.pad!==9)own[a].pad=q.pad}
+  const twice=Object.keys(own).some((a,i,l)=>l.slice(i+1).some(b=>meet(a,b)&&own[a].keys.some(c=>c&&own[b].keys.includes(c))));return twice?byDefault():own})();
+const K=a=>keyName(bind[a].keys[0]||bind[a].keys[1]), tell=s=>s.replace(/\{(\w+)\}/g,(m,a)=>bind[a]?K(a):m);      // {use} in a text becomes the key you chose
+const codeOf=e=>e.code==='ShiftRight'?'ShiftLeft':e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));
+const mouseDoes=(layer,n)=>whose(layer,'Mouse'+n)||(n&&n!==2?whose(layer,'Mouse0'):undefined);      // a button nobody asked for is a left click
+const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())mine().bag.tonic?ask('eat',{id:'tonic'}):toast('No berry tonic in your bag')},say(){if(net&&!net.solo)openSay()},
+  mute(){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')},place:()=>place_(),take:()=>takeAway(),turn(e){laying.r=(laying.r+(e?.shiftKey?3:1))%4},raise(){laying.lift++},lower(){laying.lift--}};
+const perform_=(a,e)=>STEADY.includes(a)?press(a,true):DEEDS[a]?DEEDS[a](e):doEmote(+a.slice(1));
+
+/* The page: press what you want to change, then the key */
+let asking=null;                                     // [action, 0 or 1 or 'pad']: the next key pressed goes there
+const keepBinds=note=>{try{localStorage.setItem('ghost-route-keys',JSON.stringify(bind))}catch{}drawBinds(note);drawKeys();armBar()};
+function giveKey(code){
+  const [a,i]=asking;if(code==='Escape'){asking=null;return drawBinds()}
+  const pad=i==='pad',clear=code==='Backspace'||code==='Delete',old=pad?bind[a].pad:bind[a].keys[i],name=c=>pad?'Pad '+PADS[c]:keyName(c),none=pad?-1:'',has=(q,c)=>pad?bind[q].pad===c:bind[q].keys.includes(c),set_=(q,from,to)=>{if(pad)bind[q].pad=to;else bind[q].keys[q===a?i:bind[q].keys.indexOf(from)]=to};
+  if(clear){if(!pad&&!bind[a].keys[1-i])return drawBinds('Keep at least one key.');code=none}
+  else if(!pad&&(/^(Control|Meta|Alt|OS|F\d)/.test(code)||!code))return drawBinds('That key belongs to the browser or the computer.');
+  else if(!pad&&/^Digit[1-9]$/.test(code)&&layerOf(a)==='lay')return drawBinds('1 to 9 choose a piece while you build.');
+  else if(!pad&&bind[a].keys[1-i]===code){bind[a].keys[1-i]=old;}
+  let note='';if(!clear){const taken=Object.keys(bind).filter(b=>meet(a,b)&&has(b,code));
+    // a key that is taken changes places, unless the other action could not use the old one
+    for(const b of taken){const free=old!==none&&!Object.keys(bind).some(q=>q!==a&&q!==b&&meet(b,q)&&has(q,old));
+      if(!pad&&(!free||taken.length>1))return drawBinds(`${name(code)} is already used: ${taken.map(q=>ACTIONS[q][0]).join(', ')}. Change that first.`)
+      set_(b,code,free?old:none);note=`${ACTIONS[b][0]} is now ${free?name(old):'on no button'}.`}}
+  set_(a,old,code);asking=null;keepBinds(note)}
+function drawBinds(note=''){
+  if($('keys').hidden)return;const f=document.activeElement?.id,b=(a,i,text)=>{const on=asking?.[0]===a&&asking[1]===i,q=act_(on?(i==='pad'?'Press a button':'Press a key'):text,()=>{asking=[a,i];drawBinds()});q.id=`bind_${a}_${i}`;q.setAttribute('aria-label',`${ACTIONS[a][0]}, ${i==='pad'?'controller':i?'second key':'first key'}: ${text}`);q.setAttribute('aria-pressed',on);return q};
+  $('binds').replaceChildren(...Object.entries(ACTIONS).flatMap(([a,[name,,,group]])=>[group&&el('h3',{},group),el('span',{},name),el('div',{className:'items'},b(a,0,keyName(bind[a].keys[0])),b(a,1,keyName(bind[a].keys[1])),b(a,'pad',bind[a].pad<0?'Pad none':'Pad '+PADS[bind[a].pad]))]).filter(Boolean));
+  $('bindNote').textContent=note||(asking?'Escape leaves it as it is, Delete clears it.':'');if(f&&$(f))$(f).focus()}
+$('bindReset').onclick=()=>{asking=null;Object.assign(bind,byDefault());keepBinds('Every control is back to its default.')};
+$('toKeys').onclick=()=>show('keys');$('keysBack').onclick=()=>{asking=null;back_()};
+function drawKeys(){for(const e of document.querySelectorAll('[data-k]')){const l=e.dataset.k.split(' '),n=l.length>1?l.map(K):bind[l[0]].keys.filter(c=>c).map(keyName);e.textContent=l.length>1?n.join(n.every(q=>q.length===1)?'':' '):n.join(' / ')}}      // the keys named in How to play
+addEventListener('keydown',e=>{if(asking&&!$('keys').hidden){e.preventDefault();e.stopImmediatePropagation();if(!e.repeat)giveKey(codeOf(e))}},true);
+$('keys').addEventListener('pointerdown',e=>{if(!asking||e.target.closest('#keysBack,#bindReset'))return;if(asking[1]!=='pad'){e.preventDefault();e.stopPropagation();giveKey('Mouse'+e.button);const stop=q=>{q.preventDefault();q.stopPropagation()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),400)}},true);
+drawKeys();
+
 /* ---------- Weapons: how they look, move and are chosen ----------
    What a weapon is and does stands in weapons.js and life.js. Here: the models and their colours, how each attack moves the body, trails and effects, the wheel, the keys, and the wand's transformation.
    Everything is worked out from what is known of a runner (weapon, attack, how long it has been going), so your own and everybody else's look the same.
@@ -6678,28 +6730,11 @@ const own_=n=>!n||have(WEAPONS[ARMS[n]].need), ARM_KEY=()=>'ghost-route-arm'+(mu
 let armed=0, formed_=false, quietly=false, wandAt=0, waited=0;      // the weapon you chose; whether the wand has dressed you
 function takeUp(n){if(!own_(n))return toast(`${WEAPONS[ARMS[n]].name}: ${howTo(WEAPONS[ARMS[n]].need)}`,2600);armed=n;try{localStorage.setItem(ARM_KEY(),ARMS[n]||'')}catch{}if(n&&laying)building(false);armBar()}
 function recallArm(){let id;try{id=localStorage.getItem(ARM_KEY())}catch{}const n=max(0,ARMS.indexOf(id||null));armed=own_(n)?n:0;quietly=formed_;formed_=false;armBar()}
-/* Which key does what: two inputs and a button of a controller for each. Mouse buttons count as keys called Mouse0, Mouse1 and Mouse2 */
-const ACTIONS={atk:['Attack',['Mouse0','KeyQ'],7],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4]}, TAKEN=['Escape','Space','Enter','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyI','KeyG','KeyT','KeyM'];
-const PADS=['A','B','X','Y','LB','RB','LT','RT','Back','Start','Left stick','Right stick','Up','Down','Left','Right'], keyName=c=>!c?'None':c==='Mouse0'?'Left mouse':c==='Mouse1'?'Middle mouse':c==='Mouse2'?'Right mouse':c.replace(/^(Key|Digit)/,'').replace(/(Left|Right)$/,' $1').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
-const bind=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('ghost-route-keys'))||{}}catch{}return Object.fromEntries(Object.entries(ACTIONS).map(([a,[,k,pad]])=>{const q=s[a],ok=Array.isArray(q?.keys)&&q.keys.length===2&&q.keys.every(c=>typeof c==='string'&&c.length<20);return [a,{keys:ok?q.keys:[...k],pad:Number.isInteger(q?.pad)&&q.pad>=0&&q.pad<16?q.pad:pad}]}))})();
-let asking=null;                                     // [action, 0 or 1 or 'pad']: the next key pressed goes there
-const keepBinds=()=>{try{localStorage.setItem('ghost-route-keys',JSON.stringify(bind))}catch{}drawBinds();armBar()};
-function giveKey(code){
-  const [a,i]=asking;if(code==='Escape'){asking=null;return drawBinds()}
-  if(i!=='pad'){if(TAKEN.includes(code))return drawBinds(`${keyName(code)} is already used for something else.`);if(code==='Backspace'||code==='Delete'){if(!bind[a].keys[1-i])return drawBinds('Keep at least one key.');code=''}
-    else for(const b in bind)bind[b].keys.forEach((c,j)=>{if(c===code)bind[b].keys[j]=b===a&&j===i?c:bind[a].keys[i]})}      // a key that is taken changes places
-  else for(const b in bind)if(bind[b].pad===code)bind[b].pad=bind[a].pad;
-  if(i==='pad')bind[a].pad=code;else bind[a].keys[i]=code;asking=null;keepBinds()}
-function drawBinds(note=''){
-  const f=document.activeElement?.id,b=(a,i,text)=>{const on=asking?.[0]===a&&asking[1]===i,q=act_(on?(i==='pad'?'Press a button':'Press a key'):text,()=>{asking=[a,i];drawBinds()});q.id=`bind_${a}_${i}`;q.setAttribute('aria-label',`${ACTIONS[a][0]}, ${i==='pad'?'controller':i?'second key':'first key'}: ${text}`);q.setAttribute('aria-pressed',on);return q};
-  $('binds').replaceChildren(...Object.entries(ACTIONS).flatMap(([a,[name]])=>[el('span',{},name),el('div',{className:'items'},b(a,0,keyName(bind[a].keys[0])),b(a,1,keyName(bind[a].keys[1])),b(a,'pad','Pad '+PADS[bind[a].pad]))]));$('bindNote').textContent=note||(asking?'Escape leaves it as it is'+(asking[1]==='pad'?'.':', Delete clears it.'):'');if(f&&$(f))$(f).focus()}
 function armInput(code,down,e){                      // true: this key belongs to the weapons just now
-  const a=Object.keys(bind).find(k=>bind[k].keys.includes(code));if(!a)return false;
+  const a=whose('arm',code);if(!a)return false;
   if(!down){if(a==='wheel')wheelKey(false);else press(a,false);return false}
   if(!playing||!inWorld()||laying)return false;if(a==='wheel'){e?.preventDefault();if(!e?.repeat)wheelKey(true);return true}
   if(!armed)return false;e?.preventDefault();if(!e?.repeat&&!wheel_.on)press(a,true);return true}
-addEventListener('keydown',e=>{if(asking&&!$('settings').hidden){e.preventDefault();e.stopImmediatePropagation();giveKey(e.code)}},true);
-$('settings').addEventListener('pointerdown',e=>{if(!asking||e.target.closest('#settingsBack'))return;if(asking[1]!=='pad'){e.preventDefault();e.stopPropagation();giveKey('Mouse'+e.button);const stop=q=>{q.preventDefault();q.stopPropagation()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),400)}},true);
 
 /* The wheel_. Hold the key, lean toward a weapon, let go. A short tap keeps it open instead: then click, press a number or Enter, or the key again. Alone, the world nearly stops meanwhile; on the server it goes on, and you can still run */
 const wheel_={on:false,pick:null,x:0,y:0,at:0,stay:false,k:0}, SEG=()=>ARMS.length, NS='http://www.w3.org/2000/svg';
@@ -6718,8 +6753,8 @@ function buildWheel(){
     if(id)g.append(svg('image',{href:I[i],x:x-39,y:y-39,width:78,height:78}));else g.append(svg('path',{class:'fist',d:'M-17 14V-4q0-6 5.500-6t5.500 5v-6q0-6 5.500-6t5.500 6v2q0-5 5.500-5t5.500 6v14q0 12-14 12h-7q-12 0-12-8z',transform:`translate(${x-3} ${y})`}));
     if(!own_(i))g.append(svg('path',{class:'lock',d:'M-7-1v-4a7 7 0 0 1 14 0v4h2v11h-18v-11zm3 0h8v-4a4 4 0 0 0-8 0z',transform:`translate(${x+22} ${y+18})`}));
     S.append(g);return g})}
-function pickSeg(i){if(i===wheel_.pick)return;wheel_.pick=i;wheel_.cells.forEach((g,j)=>g.classList.toggle('on',j===i));const n=i??armed,W=WEAPONS[ARMS[n]],l=W&&ATTACKS[ARMS[n]],q=(a,M)=>`${keyName(bind[a].keys[0])}: ${M.name}`;
-  $('wheelName').textContent=W?W.name:'Empty hands';$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?'Q is a punch, the mouse dashes and slides.':own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
+function pickSeg(i){if(i===wheel_.pick)return;wheel_.pick=i;wheel_.cells.forEach((g,j)=>g.classList.toggle('on',j===i));const n=i??armed,W=WEAPONS[ARMS[n]],l=W&&ATTACKS[ARMS[n]],q=(a,M)=>`${K(a)}: ${M.name}`;
+  $('wheelName').textContent=W?W.name:'Empty hands';$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?tell('{ghost} is a punch, {dash} dashes and {slide} slides.'):own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
 function openWheel(){if(wheel_.on||!inWorld())return;for(const k of ['atk','alt','spec'])keys[k]=false;Object.assign(wheel_,{on:true,x:0,y:0,at:performance.now(),stay:false,pick:undefined});buildWheel();$('wheel').hidden=false;$('hud').classList.add('wheeling');pickSeg(null)}
 function closeWheel(take){if(!wheel_.on)return;const n=wheel_.pick;wheel_.on=false;$('hud').classList.remove('wheeling');$('wheel').hidden=true;for(const k of ['atk','alt','spec'])delete edge[k];if(take&&n!=null&&n!==armed)takeUp(n)}
 function wheelKey(down){if(down)wheel_.on?closeWheel(true):openWheel();else if(wheel_.on&&!wheel_.stay){if(wheel_.pick==null&&performance.now()-wheel_.at<230)wheel_.stay=true;else closeWheel(true)}}
@@ -6735,15 +6770,17 @@ function readPad(dt){
   if(asking?.[1]==='pad'){const i=on.findIndex((v,i)=>v&&!was[i]);if(i>=0&&i!==9)giveKey(i);pad.was=on;return}
   if(hit(9)){if(playing)pause();else if(!$('resume').hidden&&!$('main').hidden)$('resume').click();else if(net&&!$('online').hidden)backToRace();pad.was=on;return}
   if(playing){
-    const world=inWorld()&&!laying,at=k=>bind[k].pad,act=(i,k)=>{if(hit(i))press(k,true);if(off(i))press(k,false)},used=world?Object.values(bind).map(b=>b.pad):[],free=(i,k)=>{if(!used.includes(i)||!armed&&i!==at('wheel'))act(i,k)};
-    if(world){if(hit(at('wheel')))openWheel();if(off(at('wheel'))&&wheel_.on)closeWheel(true);if(wheel_.on){if(hit(1)){closeWheel(false)}const a=X||Y?[X,Y]:[x,y];if(hypot(...a)>.3)leanWheel(a[0]*90,a[1]*90)}else if(armed)for(const k of ['atk','alt','spec'])act(at(k),k)}
-    if(!wheel_.on){free(0,'jump');free(1,'slide');free(5,'dash');free(7,world&&armed?'atk':'ghost');if(hit(2)&&!(world&&armed&&used.includes(2)))interact();yaw-=X*abs(X)*3.4*dt;pitch=clamp(pitch+Y*abs(Y)*2.2*dt,-.85,1.2)}
+    const arms=inWorld()&&!laying,at=k=>bind[k].pad,over=['atk','alt','spec'].map(at),act=(i,k)=>{if(i<0)return;if(hit(i))STEADY.includes(k)||layerOf(k)==='arm'?press(k,true):perform_(k);if(off(i)&&(STEADY.includes(k)||layerOf(k)==='arm'))press(k,false)};
+    if(arms){if(hit(at('wheel')))openWheel();if(off(at('wheel'))&&wheel_.on)closeWheel(true);if(wheel_.on){if(hit(1)){closeWheel(false)}const a=X||Y?[X,Y]:[x,y];if(hypot(...a)>.3)leanWheel(a[0]*90,a[1]*90)}else if(armed)for(const k of ['atk','alt','spec'])act(at(k),k)}
+    if(laying)for(const k of ['place','take','turn','raise','lower'])if(laying)act(at(k),k);
+    if(!wheel_.on){for(const k in bind)if(playing&&layerOf(k)==='base'&&!(arms&&(at(k)===at('wheel')||armed&&over.includes(at(k))))&&!(laying&&['place','take','turn','raise','lower'].some(q=>at(q)===at(k))))act(at(k),k);
+      yaw-=X*abs(X)*3.4*dt;pitch=clamp(pitch+Y*abs(Y)*2.2*dt,-.85,1.2)}
     const lean={f:y<-.35,b:y>.35,l:x<-.35,r:x>.35};if(!(wheel_.on&&!X&&!Y))for(const k in lean)if(lean[k]!==!!pad.stick[k]){press(k,lean[k]);pad.stick[k]=lean[k]}
   }pad.was=on}
 if(calm)$('hud').classList.add('calm');
 
 /* The corner that says what you hold, and whether the special is ready */
-function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:'Empty hands';$('armKeys').textContent=W?`${keyName(bind.spec.keys[0])}: ${W.spec.name}`:`${keyName(bind.wheel.keys[0])}: weapons`}
+function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
 function gearFrame(dt){                              // once a frame, before the world moves
   readPad(dt);if(wheel_.on&&(!playing||!inWorld()))closeWheel(false);if(!inWorld()){if(!$('arm').hidden)$('arm').hidden=true;return}
   if(armed&&!own_(armed))takeUp(0);const W=WEAPONS[ARMS[p.arm]],spec=W&&ATTACKS[ARMS[p.arm]].at(-1),left=p.cool|0,k=W&&left?1-min(1,left/spec.cool):1;$('armBar').style.transform=`scaleX(${k})`;$('armBar').classList.toggle('full',k>=1);$('armBar').parentNode.hidden=!W;
@@ -6755,7 +6792,6 @@ function gearFrame(dt){                              // once a frame, before the
     if(how&&still&&!p.mv&&!p.hold&&!keys.f&&!keys.b&&!keys.l&&!keys.r)transform(how===2?'transform':'transformS');else if(!how||p.mv||p.hold||waited>6)transform('')}}
 function transform(show){formed_=true;if(show){try{localStorage.setItem('ghost-route-magic','1')}catch{}emote=show;emoteT=0}else if(!quietly){puff(p.x,p.y+1,p.z,40,MAGIC,5,4,.8);sound('chime')}quietly=false;if(!net.solo)send_({k:'form',show})}
 if($('magic')){try{const n=JSON.parse(localStorage.getItem('ghost-route-settings'))?.magic;set.magic=[0,1,2].includes(n)?n:2}catch{set.magic=2}$('magic').value=set.magic;$('magic').onchange=()=>{set.magic=+$('magic').value;keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}}}
-$('toSettings').addEventListener('click',()=>{asking=null;drawBinds()});
 const showView=()=>emote&&SHOWS[emote]&&!calm&&!stage.on?smooth(0,.45,emoteT)*(1-smooth(SHOWS[emote].len-.45,SHOWS[emote].len,emoteT)):0;       // how far the camera has come round
 /* ---------- Bag, making and building: the page's side ----------
    Draws the plants and rocks to gather, everything people have built, and the bag, and turns keys into requests. life.js decides what comes of them, here or on the server */
@@ -6773,7 +6809,7 @@ const listOf=cost=>Object.entries(cost).map(([k,n])=>`${n} ${ITEMS[k].name.toLow
 Object.assign(HEAR,{
   node(m){if(!life)return;life.nodes[m.i]=m.up;const [,x,y,z]=ISLANDS[net.region].nodes[m.i];puff(x,y+1,z,m.up?10:22,m.up?ICE:DUST,3,3,.5)},
   got(m){sound('ember',1,.8);toast(Object.entries(m.got).map(([k,n])=>`+${n} ${ITEMS[k].name}`).join('  '),1100)},
-  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${keyName(bind.wheel.keys[0])} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
+  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${K('wheel')} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
   nocraft(m){bagNote(m.why+'.')},
   built(m){if(!net?.pieces||net.pieces.some(q=>q.id===m.p.id)){if(!net?.solo)return}else pieceAt(m.p,m.from);const q=m.p;puff(q.x/2,q.y/4+.6,q.z/2,18,DUST,4,2,.4);if(q.by===(on_.you?.id||0)||net.solo)sound('land',.5)},
   unbuilt(m){if(!net?.pieces)return;const q=net.pieces.find(q=>q.id===m.id);if(q)pieceGone(m.id,m.to);if(net.solo||q&&hypot(q.x/2-p.x,q.z/2-p.z)<9)sound('land',.5)},
@@ -6815,7 +6851,7 @@ function buildBar(){
   $('piece').replaceChildren(el('b',{},P.name),el('span',{className:canPay(bag,P.cost)?'':'short'},Object.entries(P.cost).map(([k,n])=>`${ITEMS[k].name} ${bag[k]||0}/${n}`).join(', ')))}
 function buildKey(e){                                // true when the key was one for building
   const n='123456789'.indexOf(e.code.replace('Digit',''));if(e.code.startsWith('Digit')&&n>=0){const l=byKind[n],i=l.indexOf(laying.kind);laying.kind=l[(i+1)%l.length];laying.lift=0;buildBar();return true}
-  if(e.code==='KeyR'){laying.r=(laying.r+(e.shiftKey?3:1))%4;return true}if(e.code==='KeyT'||e.code==='KeyY'){laying.lift+=e.code==='KeyT'?1:-1;return true}return false}
+  const a=whose('lay',codeOf(e));if(!a)return false;if(a==='raise'||a==='lower'||!e.repeat)DEEDS[a](e);return true}
 function aimed(){                                    // what the crosshair points at, up to 14 m from you
   const d=cam.getWorldDirection(new THREE.Vector3()),o=cam.position;let best=null,far=14+hypot(o.x-p.x,o.y-p.y-1,o.z-p.z);
   for(const b of [...boxes,...awnings]){let t0=0,t1=far,ax=1,s=0,out=false;for(const [k,A,B] of [['x',b.x0,b.x1],['y',b.y0,b.y1],['z',b.z0,b.z1]]){if(abs(d[k])<1e-6){if(o[k]<A||o[k]>B){out=true;break}continue}let a=(A-o[k])/d[k],c=(B-o[k])/d[k],e=-1;if(a>c){[a,c]=[c,a];e=1}if(a>t0){t0=a;ax=k;s=e}t1=min(t1,c);if(t0>t1){out=true;break}}
@@ -6827,7 +6863,7 @@ function drawBuild(){
   const at=v=>Math.round(v*2/step)*step,q={kind:laying.kind,x:at(x),y:Math.round(y*4-.01)+laying.lift,z:at(z),r:laying.r},why=wrongPlace(q)||(boxesOf(q).some(b=>overlap(b,p.x,p.y,p.z,p.h))?'You are standing there':null)||(canPay(mine().bag,P.cost)?null:'You do not have what it takes');
   laying.at=q;laying.why=why;laying.on=a?.b.built&&net.pieces.find(o=>o.id===a.b.built)||null;if(laying.shown!==laying.kind){laying.shown=laying.kind;const l=P.parts.filter(shown).map(partG);preview.geometry=merge(l)}
   preview.visible=true;preview.material=why?badM:okM;preview.position.set(q.x/2,q.y/4,q.z/2);preview.rotation.y=q.r*Math.PI/2;preview.scale.setScalar(1.004);
-  const o=laying.on,by=o&&!net.solo?o.by===on_.you?.id?', yours':`, by ${on_.names.size&&[...on_.names.values()].find(k=>k.pid===o.by)?.name||on_.race.names?.[o.by]||'somebody'}`:'';$('buildSay').textContent=o?`Right click takes away the ${PIECES[o.kind].name.toLowerCase()}${by}. ${why||''}`:why||'Left click puts it here'}
+  const o=laying.on,by=o&&!net.solo?o.by===on_.you?.id?', yours':`, by ${on_.names.size&&[...on_.names.values()].find(k=>k.pid===o.by)?.name||on_.race.names?.[o.by]||'somebody'}`:'';$('buildSay').textContent=o?`${K('take')} takes away the ${PIECES[o.kind].name.toLowerCase()}${by}. ${why||''}`:why||K('place')+' puts it here'}
 const place_=()=>{if(!laying?.at)return;if(laying.why)return toast(laying.why,1300);ask('build',laying.at)}, takeAway=()=>{if(laying?.on)ask('unbuild',{id:laying.on.id});else toast('Point at something that was built',1300)};
 /* The bag: a page of the menu */
 let bagTab='Things';const bagNote=t=>$('bagNote').textContent=t;
@@ -6835,7 +6871,7 @@ function openBag(tab='Things'){if(!inWorld())return;building(false);pause();bagT
 const bagRow=(name,small,...more)=>el('li',{},el('span',{className:'who'},name),small&&el('span',{className:'small'},small),...more);
 const BAG={
   Things(){const bag=mine().bag,kinds=[...new Set(Object.values(ITEMS).map(o=>o.kind))];return kinds.flatMap(k=>[el('h3',{},k),el('ol',{},...Object.entries(ITEMS).filter(([,o])=>o.kind===k).map(([id,o])=>{const i=el('i',{className:'dot'});i.style.background=o.color;
-    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_('Drink one (T)',()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
+    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Drink one (${K('tonic')})`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
   Make(){const w=mine(),near=net?.solo||life?stationsNear():new Set();return Object.entries(STATIONS).flatMap(([at,name])=>[el('h3',{},`At the ${name}`),!near.has(at)&&el('p',{className:'small'},`You are not at a ${name}. ${ISLANDS.commons.name} has one, ${at==='bench'?'First Light has one too, ':''}and you can build your own.`),el('ol',{},...CRAFTS.filter(c=>c.at===at).map(c=>{const got=c.made&&w.made.includes(c.made),b=act_(got?'Yours':'Make',()=>ask('craft',{id:c.id}),'item');b.disabled=got||!near.has(at)||!canPay(w.bag,c.cost);
     return bagRow(c.name+(c.item?.[1]>1?` x ${c.item[1]}`:''),Object.entries(c.cost).map(([k,n])=>`${ITEMS[k].name} ${w.bag[k]||0}/${n}`).join(', '),b)}))]).filter(Boolean)},
   Home(){const row=(...k)=>el('div',{className:'row items'},...k),here=net?.region,go=(id,f)=>{const b=act_(id==='home'?(here==='home'&&(net.solo||on_.race.host?.pid===on_.you?.id)?'You are on your island':'Go to your island'):here==='commons'?'You are in The Commons':'Go to The Commons',f);b.disabled=/^You are/.test(b.textContent);return b};
@@ -6910,7 +6946,7 @@ $('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(
 $('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">// SPDX-FileCopyrightText: 2022-2024 Jorrit Rouwe

@@ -97,4 +97,4 @@ function usable(){
   if(!l.length)for(const k of stationsNear())return {d:0,say:`F: use the ${STATIONS[k]}`,go:()=>openBag('Make')};return l.sort((a,b)=>a.d-b.d)[0]}
 function talk(q){                                    // open, turn the page, or close
   if(q&&talking?.who!==q)talking={who:q,i:0,pages:q.talk.find(([need])=>!need||!meets(need,mine()))[1]};else if(q)talking.i++;if(!q||talking.i>=talking.pages.length)talking=null;
-  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=talking.pages[talking.i];$('talkMore').textContent=talking.i<talking.pages.length-1?'F: go on':'F: goodbye'}}
+  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+': goodbye'}}

@@ -242,28 +242,11 @@ const own_=n=>!n||have(WEAPONS[ARMS[n]].need), ARM_KEY=()=>'ghost-route-arm'+(mu
 let armed=0, formed_=false, quietly=false, wandAt=0, waited=0;      // the weapon you chose; whether the wand has dressed you
 function takeUp(n){if(!own_(n))return toast(`${WEAPONS[ARMS[n]].name}: ${howTo(WEAPONS[ARMS[n]].need)}`,2600);armed=n;try{localStorage.setItem(ARM_KEY(),ARMS[n]||'')}catch{}if(n&&laying)building(false);armBar()}
 function recallArm(){let id;try{id=localStorage.getItem(ARM_KEY())}catch{}const n=max(0,ARMS.indexOf(id||null));armed=own_(n)?n:0;quietly=formed_;formed_=false;armBar()}
-/* Which key does what: two inputs and a button of a controller for each. Mouse buttons count as keys called Mouse0, Mouse1 and Mouse2 */
-const ACTIONS={atk:['Attack',['Mouse0','KeyQ'],7],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4]}, TAKEN=['Escape','Space','Enter','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyF','KeyI','KeyG','KeyT','KeyM'];
-const PADS=['A','B','X','Y','LB','RB','LT','RT','Back','Start','Left stick','Right stick','Up','Down','Left','Right'], keyName=c=>!c?'None':c==='Mouse0'?'Left mouse':c==='Mouse1'?'Middle mouse':c==='Mouse2'?'Right mouse':c.replace(/^(Key|Digit)/,'').replace(/(Left|Right)$/,' $1').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
-const bind=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('ghost-route-keys'))||{}}catch{}return Object.fromEntries(Object.entries(ACTIONS).map(([a,[,k,pad]])=>{const q=s[a],ok=Array.isArray(q?.keys)&&q.keys.length===2&&q.keys.every(c=>typeof c==='string'&&c.length<20);return [a,{keys:ok?q.keys:[...k],pad:Number.isInteger(q?.pad)&&q.pad>=0&&q.pad<16?q.pad:pad}]}))})();
-let asking=null;                                     // [action, 0 or 1 or 'pad']: the next key pressed goes there
-const keepBinds=()=>{try{localStorage.setItem('ghost-route-keys',JSON.stringify(bind))}catch{}drawBinds();armBar()};
-function giveKey(code){
-  const [a,i]=asking;if(code==='Escape'){asking=null;return drawBinds()}
-  if(i!=='pad'){if(TAKEN.includes(code))return drawBinds(`${keyName(code)} is already used for something else.`);if(code==='Backspace'||code==='Delete'){if(!bind[a].keys[1-i])return drawBinds('Keep at least one key.');code=''}
-    else for(const b in bind)bind[b].keys.forEach((c,j)=>{if(c===code)bind[b].keys[j]=b===a&&j===i?c:bind[a].keys[i]})}      // a key that is taken changes places
-  else for(const b in bind)if(bind[b].pad===code)bind[b].pad=bind[a].pad;
-  if(i==='pad')bind[a].pad=code;else bind[a].keys[i]=code;asking=null;keepBinds()}
-function drawBinds(note=''){
-  const f=document.activeElement?.id,b=(a,i,text)=>{const on=asking?.[0]===a&&asking[1]===i,q=act_(on?(i==='pad'?'Press a button':'Press a key'):text,()=>{asking=[a,i];drawBinds()});q.id=`bind_${a}_${i}`;q.setAttribute('aria-label',`${ACTIONS[a][0]}, ${i==='pad'?'controller':i?'second key':'first key'}: ${text}`);q.setAttribute('aria-pressed',on);return q};
-  $('binds').replaceChildren(...Object.entries(ACTIONS).flatMap(([a,[name]])=>[el('span',{},name),el('div',{className:'items'},b(a,0,keyName(bind[a].keys[0])),b(a,1,keyName(bind[a].keys[1])),b(a,'pad','Pad '+PADS[bind[a].pad]))]));$('bindNote').textContent=note||(asking?'Escape leaves it as it is'+(asking[1]==='pad'?'.':', Delete clears it.'):'');if(f&&$(f))$(f).focus()}
 function armInput(code,down,e){                      // true: this key belongs to the weapons just now
-  const a=Object.keys(bind).find(k=>bind[k].keys.includes(code));if(!a)return false;
+  const a=whose('arm',code);if(!a)return false;
   if(!down){if(a==='wheel')wheelKey(false);else press(a,false);return false}
   if(!playing||!inWorld()||laying)return false;if(a==='wheel'){e?.preventDefault();if(!e?.repeat)wheelKey(true);return true}
   if(!armed)return false;e?.preventDefault();if(!e?.repeat&&!wheel_.on)press(a,true);return true}
-addEventListener('keydown',e=>{if(asking&&!$('settings').hidden){e.preventDefault();e.stopImmediatePropagation();giveKey(e.code)}},true);
-$('settings').addEventListener('pointerdown',e=>{if(!asking||e.target.closest('#settingsBack'))return;if(asking[1]!=='pad'){e.preventDefault();e.stopPropagation();giveKey('Mouse'+e.button);const stop=q=>{q.preventDefault();q.stopPropagation()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),400)}},true);
 
 /* The wheel_. Hold the key, lean toward a weapon, let go. A short tap keeps it open instead: then click, press a number or Enter, or the key again. Alone, the world nearly stops meanwhile; on the server it goes on, and you can still run */
 const wheel_={on:false,pick:null,x:0,y:0,at:0,stay:false,k:0}, SEG=()=>ARMS.length, NS='http://www.w3.org/2000/svg';
@@ -282,8 +265,8 @@ function buildWheel(){
     if(id)g.append(svg('image',{href:I[i],x:x-39,y:y-39,width:78,height:78}));else g.append(svg('path',{class:'fist',d:'M-17 14V-4q0-6 5.500-6t5.500 5v-6q0-6 5.500-6t5.500 6v2q0-5 5.500-5t5.500 6v14q0 12-14 12h-7q-12 0-12-8z',transform:`translate(${x-3} ${y})`}));
     if(!own_(i))g.append(svg('path',{class:'lock',d:'M-7-1v-4a7 7 0 0 1 14 0v4h2v11h-18v-11zm3 0h8v-4a4 4 0 0 0-8 0z',transform:`translate(${x+22} ${y+18})`}));
     S.append(g);return g})}
-function pickSeg(i){if(i===wheel_.pick)return;wheel_.pick=i;wheel_.cells.forEach((g,j)=>g.classList.toggle('on',j===i));const n=i??armed,W=WEAPONS[ARMS[n]],l=W&&ATTACKS[ARMS[n]],q=(a,M)=>`${keyName(bind[a].keys[0])}: ${M.name}`;
-  $('wheelName').textContent=W?W.name:'Empty hands';$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?'Q is a punch, the mouse dashes and slides.':own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
+function pickSeg(i){if(i===wheel_.pick)return;wheel_.pick=i;wheel_.cells.forEach((g,j)=>g.classList.toggle('on',j===i));const n=i??armed,W=WEAPONS[ARMS[n]],l=W&&ATTACKS[ARMS[n]],q=(a,M)=>`${K(a)}: ${M.name}`;
+  $('wheelName').textContent=W?W.name:'Empty hands';$('wheelKind').textContent=W?W.kind+(n===armed?', in hand':own_(n)?'':', locked'):n===armed?'Nothing in hand':'';$('wheelText').textContent=!W?tell('{ghost} is a punch, {dash} dashes and {slide} slides.'):own_(n)?W.text:howTo(W.need)+'.';$('wheelMoves').textContent=W&&own_(n)?[q('alt',W.alt),q('spec',W.spec)].join('. '):''}
 function openWheel(){if(wheel_.on||!inWorld())return;for(const k of ['atk','alt','spec'])keys[k]=false;Object.assign(wheel_,{on:true,x:0,y:0,at:performance.now(),stay:false,pick:undefined});buildWheel();$('wheel').hidden=false;$('hud').classList.add('wheeling');pickSeg(null)}
 function closeWheel(take){if(!wheel_.on)return;const n=wheel_.pick;wheel_.on=false;$('hud').classList.remove('wheeling');$('wheel').hidden=true;for(const k of ['atk','alt','spec'])delete edge[k];if(take&&n!=null&&n!==armed)takeUp(n)}
 function wheelKey(down){if(down)wheel_.on?closeWheel(true):openWheel();else if(wheel_.on&&!wheel_.stay){if(wheel_.pick==null&&performance.now()-wheel_.at<230)wheel_.stay=true;else closeWheel(true)}}
@@ -299,15 +282,17 @@ function readPad(dt){
   if(asking?.[1]==='pad'){const i=on.findIndex((v,i)=>v&&!was[i]);if(i>=0&&i!==9)giveKey(i);pad.was=on;return}
   if(hit(9)){if(playing)pause();else if(!$('resume').hidden&&!$('main').hidden)$('resume').click();else if(net&&!$('online').hidden)backToRace();pad.was=on;return}
   if(playing){
-    const world=inWorld()&&!laying,at=k=>bind[k].pad,act=(i,k)=>{if(hit(i))press(k,true);if(off(i))press(k,false)},used=world?Object.values(bind).map(b=>b.pad):[],free=(i,k)=>{if(!used.includes(i)||!armed&&i!==at('wheel'))act(i,k)};
-    if(world){if(hit(at('wheel')))openWheel();if(off(at('wheel'))&&wheel_.on)closeWheel(true);if(wheel_.on){if(hit(1)){closeWheel(false)}const a=X||Y?[X,Y]:[x,y];if(hypot(...a)>.3)leanWheel(a[0]*90,a[1]*90)}else if(armed)for(const k of ['atk','alt','spec'])act(at(k),k)}
-    if(!wheel_.on){free(0,'jump');free(1,'slide');free(5,'dash');free(7,world&&armed?'atk':'ghost');if(hit(2)&&!(world&&armed&&used.includes(2)))interact();yaw-=X*abs(X)*3.4*dt;pitch=clamp(pitch+Y*abs(Y)*2.2*dt,-.85,1.2)}
+    const arms=inWorld()&&!laying,at=k=>bind[k].pad,over=['atk','alt','spec'].map(at),act=(i,k)=>{if(i<0)return;if(hit(i))STEADY.includes(k)||layerOf(k)==='arm'?press(k,true):perform_(k);if(off(i)&&(STEADY.includes(k)||layerOf(k)==='arm'))press(k,false)};
+    if(arms){if(hit(at('wheel')))openWheel();if(off(at('wheel'))&&wheel_.on)closeWheel(true);if(wheel_.on){if(hit(1)){closeWheel(false)}const a=X||Y?[X,Y]:[x,y];if(hypot(...a)>.3)leanWheel(a[0]*90,a[1]*90)}else if(armed)for(const k of ['atk','alt','spec'])act(at(k),k)}
+    if(laying)for(const k of ['place','take','turn','raise','lower'])if(laying)act(at(k),k);
+    if(!wheel_.on){for(const k in bind)if(playing&&layerOf(k)==='base'&&!(arms&&(at(k)===at('wheel')||armed&&over.includes(at(k))))&&!(laying&&['place','take','turn','raise','lower'].some(q=>at(q)===at(k))))act(at(k),k);
+      yaw-=X*abs(X)*3.4*dt;pitch=clamp(pitch+Y*abs(Y)*2.2*dt,-.85,1.2)}
     const lean={f:y<-.35,b:y>.35,l:x<-.35,r:x>.35};if(!(wheel_.on&&!X&&!Y))for(const k in lean)if(lean[k]!==!!pad.stick[k]){press(k,lean[k]);pad.stick[k]=lean[k]}
   }pad.was=on}
 if(calm)$('hud').classList.add('calm');
 
 /* The corner that says what you hold, and whether the special is ready */
-function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:'Empty hands';$('armKeys').textContent=W?`${keyName(bind.spec.keys[0])}: ${W.spec.name}`:`${keyName(bind.wheel.keys[0])}: weapons`}
+function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
 function gearFrame(dt){                              // once a frame, before the world moves
   readPad(dt);if(wheel_.on&&(!playing||!inWorld()))closeWheel(false);if(!inWorld()){if(!$('arm').hidden)$('arm').hidden=true;return}
   if(armed&&!own_(armed))takeUp(0);const W=WEAPONS[ARMS[p.arm]],spec=W&&ATTACKS[ARMS[p.arm]].at(-1),left=p.cool|0,k=W&&left?1-min(1,left/spec.cool):1;$('armBar').style.transform=`scaleX(${k})`;$('armBar').classList.toggle('full',k>=1);$('armBar').parentNode.hidden=!W;
@@ -319,5 +304,4 @@ function gearFrame(dt){                              // once a frame, before the
     if(how&&still&&!p.mv&&!p.hold&&!keys.f&&!keys.b&&!keys.l&&!keys.r)transform(how===2?'transform':'transformS');else if(!how||p.mv||p.hold||waited>6)transform('')}}
 function transform(show){formed_=true;if(show){try{localStorage.setItem('ghost-route-magic','1')}catch{}emote=show;emoteT=0}else if(!quietly){puff(p.x,p.y+1,p.z,40,MAGIC,5,4,.8);sound('chime')}quietly=false;if(!net.solo)send_({k:'form',show})}
 if($('magic')){try{const n=JSON.parse(localStorage.getItem('ghost-route-settings'))?.magic;set.magic=[0,1,2].includes(n)?n:2}catch{set.magic=2}$('magic').value=set.magic;$('magic').onchange=()=>{set.magic=+$('magic').value;keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}}}
-$('toSettings').addEventListener('click',()=>{asking=null;drawBinds()});
 const showView=()=>emote&&SHOWS[emote]&&!calm&&!stage.on?smooth(0,.45,emoteT)*(1-smooth(SHOWS[emote].len-.45,SHOWS[emote].len,emoteT)):0;       // how far the camera has come round

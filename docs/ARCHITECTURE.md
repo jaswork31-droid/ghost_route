@@ -45,7 +45,8 @@ Technical limits found:
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
 | How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 270 to 550 flat triangles, each with a 64 x 64 texture painted in code |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
-| How weapons look, the wheel, the transformation, keys and controller | `src/weapon_page.js` | Models, swings, effects, sounds, the wand's outfit. Nothing in it decides a hit |
+| Controls | `src/keys_page.js` | Every action, its default keys, the page that changes them, and `tell()`, which puts your keys into texts |
+| How weapons look, the wheel, the transformation | `src/weapon_page.js` | Models, swings, effects, sounds, the wand's outfit. Nothing in it decides a hit |
 | Bag, making and building on the page | `src/craft_page.js` | The bag's three pages, build mode, how pieces and plants look, and the singleplayer versions of paying and storing |
 
 ## Decisions
@@ -85,6 +86,7 @@ Technical limits found:
 31. **The transformation is a show, not a state.** `form` tells the others to play it. It protects from nothing, moving or attacking ends it, and the outfit is drawn over the player's own clothes on the same bones. The server lets it happen once each time the wand is taken up after two minutes without it.
 32. **The wheel stops nobody else.** Alone, time runs at 15% while it is open. Online the server goes on and only the attack keys are held back.
 33. **Ghost Route has no weapons.** `room.js` masks the weapon bits away, and `wield()` runs only where there are hearts.
+34. **A key has layers.** Actions belong to the ground, a weapon in hand, or building. Within a layer a key does one thing, and a key that is taken changes places. The upper two may cover only dash, slide, punch, tonic, restart and the emotes, so nobody can lose running or the bag. Keys stay in the browser (`ghost-route-keys`), because they belong to the keyboard and not to the player.
 
 ## Messages added
 

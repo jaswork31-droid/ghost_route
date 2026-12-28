@@ -14,7 +14,7 @@ const listOf=cost=>Object.entries(cost).map(([k,n])=>`${n} ${ITEMS[k].name.toLow
 Object.assign(HEAR,{
   node(m){if(!life)return;life.nodes[m.i]=m.up;const [,x,y,z]=ISLANDS[net.region].nodes[m.i];puff(x,y+1,z,m.up?10:22,m.up?ICE:DUST,3,3,.5)},
   got(m){sound('ember',1,.8);toast(Object.entries(m.got).map(([k,n])=>`+${n} ${ITEMS[k].name}`).join('  '),1100)},
-  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${keyName(bind.wheel.keys[0])} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
+  crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${K('wheel')} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
   nocraft(m){bagNote(m.why+'.')},
   built(m){if(!net?.pieces||net.pieces.some(q=>q.id===m.p.id)){if(!net?.solo)return}else pieceAt(m.p,m.from);const q=m.p;puff(q.x/2,q.y/4+.6,q.z/2,18,DUST,4,2,.4);if(q.by===(on_.you?.id||0)||net.solo)sound('land',.5)},
   unbuilt(m){if(!net?.pieces)return;const q=net.pieces.find(q=>q.id===m.id);if(q)pieceGone(m.id,m.to);if(net.solo||q&&hypot(q.x/2-p.x,q.z/2-p.z)<9)sound('land',.5)},
@@ -56,7 +56,7 @@ function buildBar(){
   $('piece').replaceChildren(el('b',{},P.name),el('span',{className:canPay(bag,P.cost)?'':'short'},Object.entries(P.cost).map(([k,n])=>`${ITEMS[k].name} ${bag[k]||0}/${n}`).join(', ')))}
 function buildKey(e){                                // true when the key was one for building
   const n='123456789'.indexOf(e.code.replace('Digit',''));if(e.code.startsWith('Digit')&&n>=0){const l=byKind[n],i=l.indexOf(laying.kind);laying.kind=l[(i+1)%l.length];laying.lift=0;buildBar();return true}
-  if(e.code==='KeyR'){laying.r=(laying.r+(e.shiftKey?3:1))%4;return true}if(e.code==='KeyT'||e.code==='KeyY'){laying.lift+=e.code==='KeyT'?1:-1;return true}return false}
+  const a=whose('lay',codeOf(e));if(!a)return false;if(a==='raise'||a==='lower'||!e.repeat)DEEDS[a](e);return true}
 function aimed(){                                    // what the crosshair points at, up to 14 m from you
   const d=cam.getWorldDirection(new THREE.Vector3()),o=cam.position;let best=null,far=14+hypot(o.x-p.x,o.y-p.y-1,o.z-p.z);
   for(const b of [...boxes,...awnings]){let t0=0,t1=far,ax=1,s=0,out=false;for(const [k,A,B] of [['x',b.x0,b.x1],['y',b.y0,b.y1],['z',b.z0,b.z1]]){if(abs(d[k])<1e-6){if(o[k]<A||o[k]>B){out=true;break}continue}let a=(A-o[k])/d[k],c=(B-o[k])/d[k],e=-1;if(a>c){[a,c]=[c,a];e=1}if(a>t0){t0=a;ax=k;s=e}t1=min(t1,c);if(t0>t1){out=true;break}}
@@ -68,7 +68,7 @@ function drawBuild(){
   const at=v=>Math.round(v*2/step)*step,q={kind:laying.kind,x:at(x),y:Math.round(y*4-.01)+laying.lift,z:at(z),r:laying.r},why=wrongPlace(q)||(boxesOf(q).some(b=>overlap(b,p.x,p.y,p.z,p.h))?'You are standing there':null)||(canPay(mine().bag,P.cost)?null:'You do not have what it takes');
   laying.at=q;laying.why=why;laying.on=a?.b.built&&net.pieces.find(o=>o.id===a.b.built)||null;if(laying.shown!==laying.kind){laying.shown=laying.kind;const l=P.parts.filter(shown).map(partG);preview.geometry=merge(l)}
   preview.visible=true;preview.material=why?badM:okM;preview.position.set(q.x/2,q.y/4,q.z/2);preview.rotation.y=q.r*Math.PI/2;preview.scale.setScalar(1.004);
-  const o=laying.on,by=o&&!net.solo?o.by===on_.you?.id?', yours':`, by ${on_.names.size&&[...on_.names.values()].find(k=>k.pid===o.by)?.name||on_.race.names?.[o.by]||'somebody'}`:'';$('buildSay').textContent=o?`Right click takes away the ${PIECES[o.kind].name.toLowerCase()}${by}. ${why||''}`:why||'Left click puts it here'}
+  const o=laying.on,by=o&&!net.solo?o.by===on_.you?.id?', yours':`, by ${on_.names.size&&[...on_.names.values()].find(k=>k.pid===o.by)?.name||on_.race.names?.[o.by]||'somebody'}`:'';$('buildSay').textContent=o?`${K('take')} takes away the ${PIECES[o.kind].name.toLowerCase()}${by}. ${why||''}`:why||K('place')+' puts it here'}
 const place_=()=>{if(!laying?.at)return;if(laying.why)return toast(laying.why,1300);ask('build',laying.at)}, takeAway=()=>{if(laying?.on)ask('unbuild',{id:laying.on.id});else toast('Point at something that was built',1300)};
 /* The bag: a page of the menu */
 let bagTab='Things';const bagNote=t=>$('bagNote').textContent=t;
@@ -76,7 +76,7 @@ function openBag(tab='Things'){if(!inWorld())return;building(false);pause();bagT
 const bagRow=(name,small,...more)=>el('li',{},el('span',{className:'who'},name),small&&el('span',{className:'small'},small),...more);
 const BAG={
   Things(){const bag=mine().bag,kinds=[...new Set(Object.values(ITEMS).map(o=>o.kind))];return kinds.flatMap(k=>[el('h3',{},k),el('ol',{},...Object.entries(ITEMS).filter(([,o])=>o.kind===k).map(([id,o])=>{const i=el('i',{className:'dot'});i.style.background=o.color;
-    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_('Drink one (T)',()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
+    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Drink one (${K('tonic')})`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
   Make(){const w=mine(),near=net?.solo||life?stationsNear():new Set();return Object.entries(STATIONS).flatMap(([at,name])=>[el('h3',{},`At the ${name}`),!near.has(at)&&el('p',{className:'small'},`You are not at a ${name}. ${ISLANDS.commons.name} has one, ${at==='bench'?'First Light has one too, ':''}and you can build your own.`),el('ol',{},...CRAFTS.filter(c=>c.at===at).map(c=>{const got=c.made&&w.made.includes(c.made),b=act_(got?'Yours':'Make',()=>ask('craft',{id:c.id}),'item');b.disabled=got||!near.has(at)||!canPay(w.bag,c.cost);
     return bagRow(c.name+(c.item?.[1]>1?` x ${c.item[1]}`:''),Object.entries(c.cost).map(([k,n])=>`${ITEMS[k].name} ${w.bag[k]||0}/${n}`).join(', '),b)}))]).filter(Boolean)},
   Home(){const row=(...k)=>el('div',{className:'row items'},...k),here=net?.region,go=(id,f)=>{const b=act_(id==='home'?(here==='home'&&(net.solo||on_.race.host?.pid===on_.you?.id)?'You are on your island':'Go to your island'):here==='commons'?'You are in The Commons':'Go to The Commons',f);b.disabled=/^You are/.test(b.textContent);return b};
