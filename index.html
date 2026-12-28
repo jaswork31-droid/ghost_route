@@ -3884,8 +3884,9 @@ function openLife(id,env){
     if(kind==='fish')return fish(q);
     if(kind==='node'){const N=nodeOf(i);if(N&&well(q)&&L.T>=(q.pick||0)&&far({x:N[1],y:N[2],z:N[3]},q.r.p)<3.4){q.pick=L.T+48;chip(q,i)}return}
     const o=kind==='chest'?chestOf(i):kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
-    if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So nothing about it has to be kept for each player
-      if(lids.has(i))return;lids.set(i,L.T+FILLS*120);env.tell({k:'lid',i,up:1});env.say(q,{k:'opened',i});const rare=hypot(o.x,o.z)>1300,l=['ember','ember','ember','ember','ember','ember','heart',...(rare?['ember','ember','ember','ember','ingot','stardust','crystal','crystal']:['plank','cloth','crystal'])];l.forEach((k,j)=>drop(k,o.x+cos(j*2.4)*(1.1+j*.07),o.y,o.z+sin(j*2.4)*(1.1+j*.07)));return}
+    if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So which ones a player has opened is not kept, only how many
+      if(lids.has(i))return;lids.set(i,L.T+FILLS*120);env.tell({k:'lid',i,up:1});const n=q.won.chests.filter(k=>k.startsWith(id+':')).length;if(n<5)env.earn(q,'chests',id+':'+n);      // they count for what chests unlock, which is never more than five; there is no end of chests here
+      env.say(q,{k:'opened',i});const rare=hypot(o.x,o.z)>1300,l=['ember','ember','ember','ember','ember','ember','heart',...(rare?['ember','ember','ember','ember','ingot','stardust','crystal','crystal']:['plank','cloth','crystal'])];l.forEach((k,j)=>drop(k,o.x+cos(j*2.4)*(1.1+j*.07),o.y,o.z+sin(j*2.4)*(1.1+j*.07)));return}
     if(kind==='chest'){if(q.won.chests.includes(id+':'+i))return;if(o.sealed&&L.T>=L.span[1])return env.say(q,{k:'sealed'});if(env.earn(q,'chests',id+':'+i,o.embers||10))env.say(q,{k:'opened',i})}
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
@@ -5703,7 +5704,7 @@ let fresh=[];                                        // what has been unlocked s
 function earn(change){                               // change(won) edits the record; whatever that unlocks is announced
   const had=allOpen();change(wardrobe.won);writeWardrobe();announce(had,allOpen());
 }
-function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:''),1600)}}
+function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:'')+(Object.values(WEAPONS).some(W=>now.includes(W.name))?touching?'. Tap the weapon corner to use it':`. Hold ${K('wheel')} to use it`:''),2800,true)}}
 const mark=(list,k)=>{if(!wardrobe.won[list].includes(k))earn(w=>w[list].push(k))};
 function track(on){                                  // called at the end of every real step, with whatever is underfoot. Online the server does this
   if(quiet||net)return;const got=wardrobe.won.sky[cityKey()]||0;
@@ -6167,7 +6168,8 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 
 /* ---------- Flow ---------- */
 let toastT;
-function toast(s,ms=900){if(quiet)return;$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),ms)}
+let pinned=0, held=null;                             // an unlock stays up until then; what comes with it (the chest, the light) is shown after it instead of over it
+function toast(s,ms=900,pin){if(quiet)return;const wait=pinned-performance.now();if(pin)pinned=performance.now()+ms;else if(wait>0){if(!held){held=[s,ms];setTimeout(()=>{const h=held;held=null;pinned=0;toast(...h)},wait)}return}$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function onSolid(){if(quiet)return;if(!ghosts[0].hit)toast('Ghost passed: now solid');for(const g of ghosts)if(g.solid)puff(g.x,g.y+1,g.z,30,ICE,4,3,.6)}
 const fmt=t=>{const m=t/60|0,s=(t%60).toFixed(2);return m?m+':'+s.padStart(5,'0'):s};
 /* ---------- Menus: title screen, settings, controls, and loading before a run ---------- */
@@ -6311,7 +6313,7 @@ const back_=()=>{show(base);if(base==='online')drawPage()};
 const describe=()=>{
   const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('landSeed').value=landSeed();$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${s}, ${$('level').selectedOptions[0].text.toLowerCase()}`+(island?'.':`, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`);$('clear').hidden=!!island||!save.runs.length;
-  $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
+  $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.filter(k=>!k.startsWith('wilds')).length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
   s=clamp(Math.round(+s)||1,1,999999);if(island){lastCity=[s,l];return describe()}$('route').textContent='Building the city';$('play').disabled=true;
   setTimeout(()=>{loadCity(s,l);yaw=pitch=0;$('play').disabled=false;const at=document.activeElement,open=!$('solo').hidden;home();if(open){show('solo');at?.focus()}},30);

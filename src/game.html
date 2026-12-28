@@ -2567,7 +2567,7 @@ let fresh=[];                                        // what has been unlocked s
 function earn(change){                               // change(won) edits the record; whatever that unlocks is announced
   const had=allOpen();change(wardrobe.won);writeWardrobe();announce(had,allOpen());
 }
-function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:''),1600)}}
+function announce(had,now){now=now.filter(k=>!had.includes(k));if(now.length){fresh.push(...now);toast('Unlocked: '+now.slice(0,2).join(', ')+(now.length>2?` and ${now.length-2} more`:'')+(Object.values(WEAPONS).some(W=>now.includes(W.name))?touching?'. Tap the weapon corner to use it':`. Hold ${K('wheel')} to use it`:''),2800,true)}}
 const mark=(list,k)=>{if(!wardrobe.won[list].includes(k))earn(w=>w[list].push(k))};
 function track(on){                                  // called at the end of every real step, with whatever is underfoot. Online the server does this
   if(quiet||net)return;const got=wardrobe.won.sky[cityKey()]||0;
@@ -3031,7 +3031,8 @@ document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockEleme
 
 /* ---------- Flow ---------- */
 let toastT;
-function toast(s,ms=900){if(quiet)return;$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),ms)}
+let pinned=0, held=null;                             // an unlock stays up until then; what comes with it (the chest, the light) is shown after it instead of over it
+function toast(s,ms=900,pin){if(quiet)return;const wait=pinned-performance.now();if(pin)pinned=performance.now()+ms;else if(wait>0){if(!held){held=[s,ms];setTimeout(()=>{const h=held;held=null;pinned=0;toast(...h)},wait)}return}$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>$('toast').classList.remove('on'),ms)}
 function onSolid(){if(quiet)return;if(!ghosts[0].hit)toast('Ghost passed: now solid');for(const g of ghosts)if(g.solid)puff(g.x,g.y+1,g.z,30,ICE,4,3,.6)}
 const fmt=t=>{const m=t/60|0,s=(t%60).toFixed(2);return m?m+':'+s.padStart(5,'0'):s};
 /* ---------- Menus: title screen, settings, controls, and loading before a run ---------- */
@@ -3175,7 +3176,7 @@ const back_=()=>{show(base);if(base==='online')drawPage()};
 const describe=()=>{
   const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('landSeed').value=landSeed();$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${s}, ${$('level').selectedOptions[0].text.toLowerCase()}`+(island?'.':`, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`);$('clear').hidden=!!island||!save.runs.length;
-  $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
+  $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.filter(k=>!k.startsWith('wilds')).length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
   s=clamp(Math.round(+s)||1,1,999999);if(island){lastCity=[s,l];return describe()}$('route').textContent='Building the city';$('play').disabled=true;
   setTimeout(()=>{loadCity(s,l);yaw=pitch=0;$('play').disabled=false;const at=document.activeElement,open=!$('solo').hidden;home();if(open){show('solo');at?.focus()}},30);

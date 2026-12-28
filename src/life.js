@@ -149,8 +149,9 @@ function openLife(id,env){
     if(kind==='fish')return fish(q);
     if(kind==='node'){const N=nodeOf(i);if(N&&well(q)&&L.T>=(q.pick||0)&&far({x:N[1],y:N[2],z:N[3]},q.r.p)<3.4){q.pick=L.T+48;chip(q,i)}return}
     const o=kind==='chest'?chestOf(i):kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
-    if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So nothing about it has to be kept for each player
-      if(lids.has(i))return;lids.set(i,L.T+FILLS*120);env.tell({k:'lid',i,up:1});env.say(q,{k:'opened',i});const rare=hypot(o.x,o.z)>1300,l=['ember','ember','ember','ember','ember','ember','heart',...(rare?['ember','ember','ember','ember','ingot','stardust','crystal','crystal']:['plank','cloth','crystal'])];l.forEach((k,j)=>drop(k,o.x+cos(j*2.4)*(1.1+j*.07),o.y,o.z+sin(j*2.4)*(1.1+j*.07)));return}
+    if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So which ones a player has opened is not kept, only how many
+      if(lids.has(i))return;lids.set(i,L.T+FILLS*120);env.tell({k:'lid',i,up:1});const n=q.won.chests.filter(k=>k.startsWith(id+':')).length;if(n<5)env.earn(q,'chests',id+':'+n);      // they count for what chests unlock, which is never more than five; there is no end of chests here
+      env.say(q,{k:'opened',i});const rare=hypot(o.x,o.z)>1300,l=['ember','ember','ember','ember','ember','ember','heart',...(rare?['ember','ember','ember','ember','ingot','stardust','crystal','crystal']:['plank','cloth','crystal'])];l.forEach((k,j)=>drop(k,o.x+cos(j*2.4)*(1.1+j*.07),o.y,o.z+sin(j*2.4)*(1.1+j*.07)));return}
     if(kind==='chest'){if(q.won.chests.includes(id+':'+i))return;if(o.sealed&&L.T>=L.span[1])return env.say(q,{k:'sealed'});if(env.earn(q,'chests',id+':'+i,o.embers||10))env.say(q,{k:'opened',i})}
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
