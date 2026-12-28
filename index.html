@@ -3761,7 +3761,7 @@ function courseSum(){let h=0;const add=v=>{h=Math.imul(h^Math.round((v||0)*1e4),
 /* ---------- The player's side of the wire: clock sync, prediction, replay after a correction, and smooth motion for everyone else ---------- */
 const SNAP_=6;                                      // ticks between two snapshots
 function makeLink(send,clock=()=>performance.now()){
-  const K={send,off:0,rtt:80,best:[],synced:false,lead:14,snaps:[],late:6,behind:14,on:false,me:null,T:0,fixes:0,err:[0,0,0],start:0,hist:[],tracks:new Map()};
+  const K={send,off:0,rtt:80,best:[],synced:false,lead:14,want:14,snaps:[],late:6,behind:14,on:false,me:null,T:0,fixes:0,err:[0,0,0],start:0,hist:[],tracks:new Map()};
   K.ping=()=>send({k:'ping',c:clock()});
   K.pong=m=>{                                         // NTP-style: the quickest of the last replies says best how far the server's clock is from ours
     const now=clock(),rtt=now-m.c;K.best.push({rtt,off:m.s-(m.c+now)/2});if(K.best.length>12)K.best.shift();const b=K.best.reduce((a,q)=>q.rtt<a.rtt?q:a);
@@ -3769,18 +3769,18 @@ function makeLink(send,clock=()=>performance.now()){
   K.server=()=>(clock()+K.off-K.start)*.12;           // the server's tick right now, as a fraction
   K.view=()=>K.server()-K.behind;                     // the moment at which the others are shown
   K.begin=m=>{                                        // a race, or one already under way
-    openWorld({seed:m.seed,mode:m.mode,region:m.region,pieces:m.pieces,t:m.t});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.lead=K.rtt*.06+10;
+    openWorld({seed:m.seed,mode:m.mode,region:m.region,pieces:m.pieces,t:m.t});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.want=K.lead=K.rtt*.06+10;
     for(const g of m.rel)addGhost(g);for(const q of m.hits)K.hit(q);K.me=m.me?newRunner():null;if(m.t>0)setCars(m.t,m.cars,m.gates);K.T=max(0,m.t);if(K.me)unwire(K.me,m.me);p=K.me?.p||spawn();K.fresh=m.t>0};
   K.hit=([id,t,x,z,vx,vz])=>{const n=crowd[id];if(!n)return;const seen=n.k&&abs(n.k.t-t)<40;n.k={t,x,z};if(!seen&&net.T-t<120)onKnock(n,vx,vz,false)};
   const sum=o=>[o.p.x,o.p.y,o.p.z,o.p.vx,o.p.vy,o.p.vz,o.cp+(o.p.ground?.5:0)+(o.finished?.25:0),o.p.dash+o.p.down,(o.p.mv|0)*1e3+(o.p.mvT|0)+(o.p.arm|0)*1e5], same=(a,b)=>a.every((v,i)=>abs(v-b[i])<2e-3);
   K.snap=m=>{
-    if(m.start!==undefined){K.start=m.start;net.T=K.T=m.t;keepTick(m.t);K.hist=[];K.out=[];K.fresh=true}       // the server stalled and moved its clock: start again from its tick
+    if(m.start!==undefined){K.start=m.start;net.T=K.T=m.t;keepTick(m.t);K.hist=[];K.out=[];K.snaps=[];K.late=6;K.fresh=true}       // the server stalled and moved its clock: start again from its tick
     if(net.mode==='world')K.track(m);
-    const lateNow=K.server()-m.t;K.late=max(lateNow,K.late+(lateNow-K.late)*.02);K.behind+=(clamp(K.late+8,8,60)-K.behind)*.1;
+    const lateNow=K.server()-m.t;K.late=max(lateNow,K.late+(lateNow-K.late)*.02);
     if(net.mode!=='world')K.snaps.push(m);while(K.snaps.length>2&&K.snaps[1].t<K.view()-30)K.snaps.shift();
     if(m.cars)setCars(m.t,m.cars,m.gates);
     if(!K.me||!m.me)return;
-    if(m.m!==null)K.lead=clamp(K.lead+clamp((4-m.m)*.2,-.15,4),6,120);          // inputs should reach the server a few ticks before it needs them, and no earlier
+    if(m.m!==null)K.want=clamp(K.want+clamp((4-m.m)*.2,-.05,4),6,min(120,K.lead+10));          // inputs should reach the server a few ticks before it needs them, and no earlier
     for(const n of crowd)if(n.k?.guess&&n.k.t<m.t-6)n.k=null;                     // we thought we hit them; the server did not
     const h=K.hist[m.t%RING];
     if(h?.t===m.t&&!K.fresh){const s={p:{}};unwire(s,m.me);if(same(h.s,sum(s))){return}}
@@ -3789,7 +3789,8 @@ function makeLink(send,clock=()=>performance.now()){
     if(K.T>m.t)for(let t=m.t+1;t<=K.T;t++){if(!worldAt(t))break;const q=K.hist[t%RING],i=q?.t===t?q.i:[0,0,0];if(!K.me.finished)runStep(K.me,i);K.hist[t%RING]={t,i,s:sum(K.me)}}
     worldAt(net.T);quiet=false;K.fresh=false;
     const a=K.me.p,d=[at[0]-a.x,at[1]-a.y,at[2]-a.z];if(hypot(...d)<4)K.err=K.err.map((v,i)=>v+d[i]);else K.err=[0,0,0]};       // small corrections are glided over, never shown as a jump
-  K.frame=(read,dt=0)=>{                              // run our own runner ahead of the server by just enough
+  K.frame=(read,dt=0)=>{                              // run our own runner ahead of the server by just enough. Both clocks are bent, never moved at once: a step in either shows as a jump
+    K.lead+=clamp(K.want-K.lead,-6*dt,24*dt);K.behind+=clamp(clamp(K.late+8,8,140)-K.behind,-12*dt,24*dt);
     const to=K.viewer?K.view():K.server()+K.lead;let n=floor_(to);for(let i=0;i<3;i++)K.err[i]*=Math.exp(-dt*12);
     if(n-K.T>90&&n>90){quiet=true;while(net.T<n)worldStep();quiet=false;K.T=n;K.fresh=!!K.me}            // the tab was asleep
     while(K.T<n){

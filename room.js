@@ -47,7 +47,7 @@ class Room{
     s.margin=Math.min(s.margin??999,m.t-T);if(Number.isInteger(m.v))s.lag=Math.max(0,Math.min(LAGMAX,end-m.v))}      // how far behind their own runner this player sees the others
   run(now){
     if(this.state==='load')return this.checkReady();if(!this.live)return;
-    const to=Math.floor((now-this.start)*.12);for(let n=0;this.T<to&&this.live;n++){if(n>240){this.start+=(to-this.T)/.12;break}this.T++;if(this.T>0)this.tick()}}   // a stalled server slows the race down rather than skipping it
+    const to=Math.floor((now-this.start)*.12);for(let n=0;this.T<to&&this.live;n++){if(n>BACKLOG){this.start+=(to-this.T)/.12;for(const s of this.seats)s.moved=true;for(const v of this.viewers)v.moved=true;break}this.T++;if(this.T>0)this.tick()}}   // a stalled server slows the race down rather than skipping it, and tells everybody the new clock: without that they stay ahead of it for good, and nothing they press counts
   tick(){
     const {S,T}=this;S.worldStep();
     for(const s of this.seats){if(s.out)continue;if(s.lost&&Date.now()-s.lost>2e4){this.leave(s.pl);if(!this.live)return;continue}
@@ -92,8 +92,8 @@ class Room{
   snapshot(){
     const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1,s.last[1],s.last[2]]});
     const cars=T%120===0?`,"cars":${JSON.stringify(S.carState())},"gates":${JSON.stringify(S.gateState())}`:'',head=`{"k":"s","t":${T},"ps":${JSON.stringify(ps)}${cars}`;
-    for(const s of this.seats)if(!s.out&&!s.lost){s.pl.send(head+`,"m":${s.margin},"me":${JSON.stringify(S.wire(s.r))}}`,true);s.margin=null}
-    for(const v of this.viewers)v.send(head+'}',true)}
+    for(const s of this.seats)if(!s.out&&!s.lost){if(s.pl.send(head+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin},"me":${JSON.stringify(S.wire(s.r))}}`,true)!==false)s.moved=false;s.margin=null}
+    for(const v of this.viewers)if(v.send(head+(v.moved?`,"start":${this.start}}`:'}'),true)!==false)v.moved=false}
   end(){
     const l=this.seats.filter(s=>!s.out),far=s=>this.mode==='hunt'?s.frags*1000:-s.r.p.z;l.sort((a,b)=>(a.t??1e9)-(b.t??1e9)||far(b)-far(a));
     this.snapshot();this.state='lobby';this.hub.settle(this,l);

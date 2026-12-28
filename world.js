@@ -38,7 +38,6 @@ class World extends Room{
   close(){this.state='closed';this.save();for(const s of this.seats)if(s.pl.world===this)s.pl.world=null;this.seats=[];this.hub.worlds.delete(this)}
   save(){this.hub.savePlaces(this.seats.filter(s=>this.placeOf(s)).map(s=>[s.pl.id,s.safe]))}
   load(){} checkReady(){} lobby(){}
-  run(now){const was=this.start;super.run(now);if(this.start!==was)for(const s of this.seats)s.moved=true}      // after a stall everybody is told the new clock
   tick(){
     const {S,T}=this;S.worldStep();
     for(const s of [...this.seats]){

@@ -100,6 +100,7 @@ Technical limits found:
 42. **A quest's weapon is a second way, not the only one.** A `need` can now name alternatives (`made:katana|done:queen`), so nobody who had a weapon lost it, and `done:<id>` works for clothes and emotes too.
 43. **The server times the bite.** The page hears of it when it happens and has 1.25 s to answer. Pulling early, late, walking off or punching ends it. A program could answer every bite, but bites come 2 to 7 s apart whatever it does.
 44. **A party races on one message.** Only the leader can send `partyrace`. The server makes a private race, seats every member who is not racing, tells them, and starts after 5 s. Leaving the lobby is the way to say no. Being in a party is the consent, as it is for `goto`.
+45. **A server that stood still says so.** More than 130 ticks behind, a race or an island moves its start and sends `start` with each player's next snapshot. Browsers bend their two clocks (`K.lead`, `K.behind`) by at most a fifth, never step them. `test/test_stall.js` stops a race for 2.6 s and checks both.
 
 ## Speed and safety: what is used and where
 
