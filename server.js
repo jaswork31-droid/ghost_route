@@ -117,6 +117,7 @@ function serve({port,data,html:source=page,...more}={}){
       if(Date.now()-(pl.asked||0)<1000)return;pl.asked=Date.now();const why=parties.invite(pl.id,m.pid);if(!why)o.send({k:'invited',pid:pl.id,name:pl.name});said(pl,why,`Invitation sent to ${o.name}.`)},
     accept(pl,m){if(int(m.pid,1,1e12)){const why=parties.accept(pl.id,m.pid);if(why)pl.send({k:'no',why})}},
     quit:pl=>parties.leave(pl.id), kick(pl,m){if(int(m.pid,1,1e12))parties.kick(pl.id,m.pid)},
+    spawn(pl){if(pl.world?.region==='wilds'&&!stopping)travel(pl,'haven',null)},      // out of the endless land without looking for the portal
     goto(pl,m){                                       // to somebody's side. Being in one party, or being each other's friend, is what gives consent
       const id=m.pid;if(!int(id,1,1e12)||pl.room?.live||!pl.named)return;if(!parties.together(pl.id,id)&&!D.mutual(pl.id,id)||D.apart(pl.id,id))return pl.send({k:'no',why:'You can visit party members, and friends who have added you too.'});const f=seatOf(id);if(!f)return pl.send({k:'no',why:'They are not in the world right now.'});if(f[0].host&&!welcome(pl,f[0].host.pid))return pl.send({k:'no',why:'That island is not open to you.'});
       if(f[0]===pl.world){const s=f[0].seat(pl);if(Date.now()-(pl.jumped||0)>2000){pl.jumped=Date.now();f[0].put(s,f[1].safe)}}else travel(pl,f[0].region,f[1].safe,f[0])},

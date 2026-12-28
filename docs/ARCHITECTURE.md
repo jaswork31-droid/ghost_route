@@ -157,6 +157,7 @@ Not used, because it would not help here:
 | `visit {pid?}`, `homeset {visit, build}` | Go to a home island, your own without `pid`; who may come and help |
 | `quest {id}` | Take a quest on, or hand it in. The server checks who stands where and what is done |
 | `partyrace {mode, course}` | The leader takes the party into a race |
+| `spawn` | From the endless land back to First Light. Ignored anywhere else |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 
 | Server to client | Meaning |

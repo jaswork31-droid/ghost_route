@@ -303,5 +303,9 @@ function gearFrame(dt){touchFrame();                              // once a fram
   if(wand&&!formed_&&!p.prep&&playing&&!wheel_.on){waited+=dt;let seen;try{seen=localStorage.getItem('ghost-route-magic')}catch{}const how=quietly?0:seen?set.magic:2,still=p.ground&&!p.slide&&!p.swim&&p.down<=0&&hypot(p.vx,p.vz)<1.2;
     if(how&&still&&!p.mv&&!p.hold&&!keys.f&&!keys.b&&!keys.l&&!keys.r)transform(how===2?'transform':'transformS');else if(!how||p.mv||p.hold||waited>6)transform('')}}
 function transform(show){formed_=true;if(show){try{localStorage.setItem('ghost-route-magic','1')}catch{}emote=show;emoteT=0}else if(!quietly){puff(p.x,p.y+1,p.z,40,MAGIC,5,4,.8);sound('chime')}quietly=false;if(!net.solo)send_({k:'form',show})}
+/* Tips can be switched off. The choice travels with the account, like the one above */
+const showTips=()=>{$('tips').value=set.tips;document.body.classList.toggle('notips',!set.tips)};
+try{set.tips=JSON.parse(localStorage.getItem('ghost-route-settings'))?.tips===0?0:1}catch{set.tips=1}showTips();
+$('tips').onchange=()=>{set.tips=+$('tips').value;showTips();keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}};
 if($('magic')){try{const n=JSON.parse(localStorage.getItem('ghost-route-settings'))?.magic;set.magic=[0,1,2].includes(n)?n:2}catch{set.magic=2}$('magic').value=set.magic;$('magic').onchange=()=>{set.magic=+$('magic').value;keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}}}
 const showView=()=>emote&&SHOWS[emote]&&!calm&&!stage.on?smooth(0,.45,emoteT)*(1-smooth(SHOWS[emote].len-.45,SHOWS[emote].len,emoteT)):0;       // how far the camera has come round
