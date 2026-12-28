@@ -3,7 +3,7 @@
    Which weapon somebody holds and which buttons they press is part of their input (see KEYBITS), so wield() below runs in step with movement on both sides: at once in the browser, and with the last word on the server.
    What a blow or a shot does is decided in life.js, on the server or for somebody who plays alone. How it all looks is in weapon_page.js.
 
-   A new weapon is a new entry. need: what makes it yours, in the same words as clothes use ('lights:5', 'made:katana', 'beat:golem', 'chests:1').
+   A new weapon is a new entry. need: what makes it yours, in the same words as clothes use ('lights:5', 'made:katana', 'beat:golem', 'chests:1', 'done:crabs' for a quest). a|b: either will do.
    hit: the attacks that follow each other on the main button; alt: the second button; charge: the main button held for `secs` after the first blow, then let go; spec: the special. draw: seconds to draw fully; such a weapon shoots when you let go
    An attack: name, a (its animation), secs, at [when it lands], hit (damage), reach, cone (cosine of half its width, -1 is all around), push.
      step, dash, leap, kick: how it moves you: a pace when you are slow, a rush ahead, a jump off the ground, a jump from anywhere. land: it waits until you are down
@@ -11,7 +11,7 @@
      cool: seconds until it can be used again. One special at a time: its rest is shared by all weapons */
 const EQUIP=36, LINGER=84;                             // ticks: taking a weapon in hand; how long a row of blows waits for the next
 const WEAPONS={
-  katana:{name:'Katana',kind:'Blade',need:'made:katana',text:'Quick, even cuts. The third one bites.',
+  katana:{name:'Katana',kind:'Blade',need:'made:katana|done:queen',text:'Quick, even cuts. The third one bites.',
     hit:[{name:'Cut',a:'cutR',secs:.36,at:[.15],hit:2,reach:3,cone:.2,push:6,step:7},{name:'Back cut',a:'cutL',secs:.36,at:[.15],hit:2,reach:3,cone:.2,push:6,step:7},{name:'Falling cut',a:'over',secs:.5,at:[.22],hit:3,reach:3.3,cone:.4,push:12,step:9}],
     alt:{name:'Rising cut',a:'rise',secs:.5,at:[.16],hit:3,reach:3,cone:.3,push:5,leap:11,cool:1.6}, charge:{secs:.5,name:'Drawing cut',a:'cutR',at:[.12,.24],len:.55,hit:4,reach:3.4,cone:0,push:9,dash:26},
     spec:{name:'Thousand petals',a:'flurry',secs:1,at:[.15,.28,.41,.54,.67,.85],hit:2,reach:4,cone:-.2,push:3,step:6,cool:9}},
@@ -23,19 +23,19 @@ const WEAPONS={
     hit:[{name:'Sweep',a:'sweepR',secs:.8,at:[.36],hit:4,reach:4.4,cone:-.15,push:10,step:6},{name:'Back sweep',a:'sweepL',secs:.8,at:[.36],hit:4,reach:4.4,cone:-.15,push:10,step:6}],
     alt:{name:'Reap',a:'spin',secs:.85,at:[.25,.6],hit:3,reach:4.4,cone:-1,push:8,cool:2.5}, charge:{secs:.7,name:'Harvest',a:'over',at:[.4],len:.8,hit:8,reach:4.8,cone:.3,push:14,step:9},
     spec:{name:'Crescent storm',a:'spin3',secs:1.5,at:[.25,.5,.75,1,1.3],hit:3,reach:4.9,cone:-1,push:5,step:7,cool:12}},
-  nunchucks:{name:'Nunchucks',kind:'Chain',need:'beat:5',text:'Five blows before you can say so.',
+  nunchucks:{name:'Nunchucks',kind:'Chain',need:'beat:5|done:crabs',text:'Five blows before you can say so.',
     hit:[{name:'Flick',a:'cutR',secs:.2,at:[.1],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Flick',a:'cutL',secs:.2,at:[.1],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Under',a:'rise',secs:.24,at:[.11],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Over',a:'over',secs:.24,at:[.12],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Crack',a:'sweepR',secs:.38,at:[.17],hit:3,reach:3,cone:0,push:11,step:8}],
     alt:{name:'Wheel',a:'twirl',secs:.7,at:[.12,.27,.42,.57],hit:1,reach:3,cone:-.2,push:4,step:5,cool:1.6}, charge:{secs:.45,name:'Snap',a:'over',at:[.18],len:.42,hit:5,reach:3.2,cone:.2,push:15,step:9},
     spec:{name:'Dragonfly',a:'spin3',secs:1.1,at:[.1,.22,.34,.46,.58,.7,.82,.98],hit:1,reach:3.4,cone:-1,push:3,step:8,cool:8}},
-  spear:{name:'Spear',kind:'Polearm',need:'made:spear',text:'Keeps them at a distance. The second button vaults you.',
+  spear:{name:'Spear',kind:'Polearm',need:'made:spear|done:starfin',text:'Keeps them at a distance. The second button vaults you.',
     hit:[{name:'Thrust',a:'thrust',secs:.4,at:[.17],hit:2,reach:4.9,cone:.86,push:7,step:5},{name:'Thrust',a:'thrust',secs:.4,at:[.17],hit:2,reach:4.9,cone:.86,push:7,step:5},{name:'Long thrust',a:'lunge',secs:.56,at:[.24],hit:4,reach:5.5,cone:.84,push:12,step:9}],
     alt:{name:'Vault',a:'vault',secs:.55,at:[.12],hit:2,reach:3.4,cone:-.2,push:10,leap:14.5,dash:15,cool:1.4}, charge:{secs:.6,name:'Skewer',a:'lunge',at:[.1,.22,.34],len:.5,hit:3,reach:4.8,cone:.7,push:6,dash:30},
     spec:{name:'Whirlwind staff',a:'spin3',secs:1.2,at:[.2,.45,.7,1],hit:3,reach:4.4,cone:-1,push:13,step:5,cool:10}},
-  hammer:{name:'War Hammer',kind:'Great weapon',need:'beat:golem',text:'Slow. Nothing stays where it was.',
+  hammer:{name:'War Hammer',kind:'Great weapon',need:'beat:golem|done:drones',text:'Slow. Nothing stays where it was.',
     hit:[{name:'Swing',a:'sweepR',secs:.9,at:[.44],hit:5,reach:3.4,cone:0,push:19,step:6},{name:'Overhead',a:'over',secs:1,at:[.5],hit:6,reach:3.6,cone:.3,push:17,step:6}],
     alt:{name:'Ground slam',a:'slam',secs:.95,at:[.5],hit:4,area:4.6,push:13,leap:9,land:true,fx:'slam',cool:2.6}, charge:{secs:.8,name:'Anvil',a:'over',at:[.42],len:.9,hit:11,reach:3.8,cone:.2,push:26,step:8},
     spec:{name:'Falling star',a:'slam',secs:1.15,at:[.75],hit:10,area:6.8,push:19,leap:16,land:true,fx:'slam',cool:13}},
-  bow:{name:'Bow',kind:'Bow',need:'made:bow',text:'Hold to draw, let go to shoot. A full draw flies flat and far.',draw:.85,
+  bow:{name:'Bow',kind:'Bow',need:'made:bow|done:lamps',text:'Hold to draw, let go to shoot. A full draw flies flat and far.',draw:.85,
     hit:[{name:'Arrow',a:'loose',secs:.26,at:[.02],hit:1,grow:5,push:7,shot:{kind:'arrow',speed:26,grow:30,g:9,r:.18}}],
     alt:{name:'Three at once',a:'loose',secs:.4,at:[.12],hit:2,push:6,shot:{kind:'arrow',speed:40,g:8,r:.18,n:3,spread:.12},cool:2.2},
     spec:{name:'Rain of arrows',a:'loose',secs:.6,at:[.2],hit:2,push:3,shot:{kind:'arrow',speed:30,r:.4,n:14,rain:3.4},cool:11}},

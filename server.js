@@ -1,7 +1,7 @@
 // The game online: serves the page, runs the shared world and the races.  node server.js   (settings: config.js)
 const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('zlib'),{WebSocketServer}=require('ws');
 const {page,COURSES,ISLANDS,THINGS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat');
-const MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+const CALL=5000, MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
 function match(queue,now){
@@ -13,13 +13,13 @@ function match(queue,now){
 /* What the page may load: itself, its own worker, and the lettering. A script smuggled in could not fetch more or send anything to another site by HTTP */
 const POLICY="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self' ws: wss: data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 /* What a message takes from a player's budget of 120 a second. Key presses come all the time and are cheap; what reads or writes the database is not */
-const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','name','save','friend','unfriend','block','unblock','blocked','challenge','ghostrace','world','visit','report']), costOf=k=>COST[k]||(HEAVY.has(k)?10:3);
+const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','name','save','friend','unfriend','block','unblock','blocked','challenge','ghostrace','world','visit','report','quest','partyrace']), costOf=k=>COST[k]||(HEAVY.has(k)?10:3);
 
 // one line of JSON per event, for whatever collects the host's logs. Never names or keys
 const log=(event,o={})=>console.log(JSON.stringify({at:new Date().toISOString(),event,...o}));
 
 function serve({port,data,html:source=page,...more}={}){
-  const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null;
+  const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null,over=false;      // over: the database is closed, so a line that drops now has nothing left to save
   if(data!==':memory:')fs.mkdirSync(data,{recursive:true});
   const file=data===':memory:'?data:path.join(data,'ghost-route.db');if(data!==':memory:')openStore.rescue(file,log);
   const D=openStore(file),chat=new Chat(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0};
@@ -36,6 +36,7 @@ function serve({port,data,html:source=page,...more}={}){
     earn(pl,kind,key,embers=0){                       // a feat on the way. Known ones are common (somebody standing where a secret is), so look before writing. True when it was new; embers come in the same transaction
       const w=pl.won,known=kind==='stars'?(w.sky[key.split(':')[0]]||0)>>key.split(':')[1]&1:w[kind].includes(key);if(known||!D.all(()=>D.gain(pl.id,kind,key)&&(embers&&D.more(pl.id,'embers','',embers),true)))return false;refresh(pl);return true},
     trade(pl,cost,gives,made){const ok=D.trade(pl.id,cost,gives,made);if(ok)refresh(pl);return ok},
+    quest(pl,k,what){const ok=what==='begin'?D.gain(pl.id,'quest',k):what==='more'?!!D.more(pl.id,'quest',k):D.quest(pl.id,k,THINGS.QUESTS[k]);if(ok)refresh(pl);return ok},
     keep(site,pl,o,cost){const id=D.build(site,o,pl.id,cost);if(!id)return null;refresh(pl);return {...o,id,by:pl.id}},
     drop(o){D.unbuild(o,THINGS.PIECES[o.kind].cost);const pl=online.get(o.by);if(pl)refresh(pl)},
     helps:(owner,me)=>!!D.home(owner)?.build&&D.mutual(owner,me)&&!D.apart(owner,me),
@@ -105,7 +106,8 @@ function serve({port,data,html:source=page,...more}={}){
     visit(pl,m){if(pl.room?.live||!pl.named||stopping||Date.now()-(pl.jumped||0)<1000)return;pl.jumped=Date.now();const id=m.pid===undefined?pl.id:m.pid;if(int(id,1,1e12))visit(pl,id)},
     homeset(pl,m){                                    // who may come and who may help. Whoever is no longer welcome is sent back to First Light
       if(!int(m.visit,0,2)||!int(m.build,0,1))return;D.claimHome(pl.id);D.openHome(pl.id,m.visit,m.build);home(pl);const w=[...worlds].find(w=>w.host?.pid===pl.id);if(w)for(const s of [...w.seats])if(!welcome(s.pl,pl.id)){travel(s.pl,'haven',null);s.pl.send({k:'no',why:'This island was closed to visitors.'})}},
-    use(pl,m){if(['chest','bell','node'].includes(m.what)&&int(m.i,0,268435455))pl.world?.use(pl,m.what,m.i)},
+    quest(pl,m){if(typeof m.id==='string')pl.world?.act(pl,(L,s)=>L.quest(s,m.id))},
+    use(pl,m){if(['chest','bell','node','fish'].includes(m.what)&&int(m.i,0,268435455))pl.world?.use(pl,m.what,m.i)},
     form(pl,m){pl.world?.form(pl,m.show)},
     greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
     invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});
@@ -135,6 +137,11 @@ function serve({port,data,html:source=page,...more}={}){
     queue(pl,m){if(!['race','hunt'].includes(m.mode))return;out(pl);if(stopping)return;pl.wait={pl,mode:m.mode,course:int(m.course,0,COURSES.length-1)?m.course:-1,since:Date.now()};queue.add(pl.wait);waiting()},
     leave(pl){out(pl);pl.send({k:'left'});tellParty(pl.id)},
     create(pl,m){if(!['race','hunt'].includes(m.mode)||!int(m.course,0,COURSES.length-1))return;out(pl);const r=open(pl,{mode:m.mode,course:m.course,code:code()});if(r&&enter(pl,r))tellParty(pl.id)},
+    partyrace(pl,m){                                  // the leader takes the whole party into one race. Everybody is told and has a few seconds to say no, which is leaving the lobby
+      const p=parties.get(pl.id);if(!p||p.lead!==pl.id||stopping||pl.room?.live||!['race','hunt'].includes(m.mode)||!int(m.course,0,COURSES.length-1)||Date.now()-(pl.called||0)<CALL)return;
+      const l=[...p.members].map(id=>online.get(id)).filter(o=>o&&o!==pl&&(!o.room||!o.room.live&&o.room===pl.room));if(!l.length)return pl.send({k:'no',why:'Nobody else in your party is free right now.'});
+      pl.called=Date.now();for(const o of [pl,...l])out(o);const r=open(pl,{mode:m.mode,course:m.course,code:code()});if(!r)return;for(const o of [pl,...l])enter(o,r);r.all({k:'partyrace',by:pl.id,name:pl.name,mode:r.mode,course:r.course,secs:CALL/1000});tellParty(pl.id);
+      setTimeout(()=>{if(r.state==='lobby'&&r.host===pl.id)r.load()},CALL).unref()},
     join(pl,m){const c=String(m.code||'').toUpperCase().slice(0,4),r=[...rooms].find(r=>r.code&&r.code===c);if(!r)return pl.send({k:'no',why:'No race with that code.'});if(pl.room===r)return;out(pl);enter(pl,r)},
     course(pl,m){const r=pl.room;if(r&&r.host===pl.id&&r.state==='lobby'&&!r.quick&&!r.solo&&int(m.course,0,COURSES.length-1)&&['race','hunt'].includes(m.mode)){r.course=m.course;r.mode=m.mode;if(typeof m.two==='boolean')r.two=m.two;r.lobby()}},
     start(pl){const r=pl.room;if(r&&r.host===pl.id&&(!r.quick))r.load()},
@@ -185,7 +192,7 @@ function serve({port,data,html:source=page,...more}={}){
         pl.send({k:'welcome',v:tag,key:d.secret,courses:COURSES.map(c=>({name:c.name,seed:c.seed,level:c.level,rain:c.geo.rain,sum:c.sum,goals:D.goals(c),house:c.times}))});pl.send({k:'won',won:pl.won});pl.send({k:'saves',saves:D.kept(pl.id)});status(pl);inbox(pl);parties.here(pl.id,true);
         if(pl.room?.live&&pl.room.seat(pl))pl.send({k:'load',course:pl.room.course,mode:pl.room.mode,back:true});return}
       if(pl.ws!==ws||!Object.hasOwn(ON,m.k))return;try{ON[m.k](pl,m)}catch(e){console.error('Message',m.k,'failed:',e)}};
-    ws.on('close',()=>{clearTimeout(late);if(!pl||pl.ws!==ws)return;pl.on=false;clearTimeout(pl.timer);pl.timer=null;store(pl);online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true);pl.world?.leave(pl,true);parties.here(pl.id,false)});
+    ws.on('close',()=>{clearTimeout(late);if(over||!pl||pl.ws!==ws)return;pl.on=false;clearTimeout(pl.timer);pl.timer=null;store(pl);online.delete(pl.id);queue.delete(pl.wait);pl.wait=null;pl.room?.leave(pl,true);pl.world?.leave(pl,true);parties.here(pl.id,false)});
   });
   const loop=setInterval(()=>{const now=performance.now();for(const r of rooms)try{r.run(now)}catch(e){console.error('Race stopped:',e);r.all({k:'no',why:'The race stopped because of a server error.'});r.close()}
     for(const w of worlds)try{w.run(now)}catch(e){console.error('World stopped:',e);w.all({k:'lost'});w.close()}      // places are saved, and every browser asks to come back
@@ -198,7 +205,7 @@ function serve({port,data,html:source=page,...more}={}){
   const backup=()=>D.backup().then(f=>f&&log('backup',{file:path.basename(f)}),e=>console.error('The backup failed:',e.message));backup();
   const hourly=setInterval(()=>{fresh.clear();backup()},36e5);
   const beat=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue}ws.alive=false;ws.ping()}},15e3);
-  function close(){for(const w of [...worlds])w.close();for(const pl of online.values()){clearTimeout(pl.timer);store(pl)}for(const t of [loop,slow,beat,hourly,watch])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();D.db.close()}
+  function close(){for(const w of [...worlds])w.close();for(const pl of online.values()){clearTimeout(pl.timer);store(pl)}for(const t of [loop,slow,beat,hourly,watch])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();over=true;D.db.close()}
   /* Stopping on purpose: nothing new starts, places are saved, everybody is told, and races get a few seconds to finish */
   const stop=()=>shut??=(async()=>{stopping=true;log('stopping',{players:online.size,races:rooms.size});for(const w of queue)w.pl.wait=null;queue.clear();for(const w of worlds)w.save();
     const bye=JSON.stringify({k:'bye'});for(const pl of online.values())pl.send(bye);for(const end=Date.now()+C.DRAIN_SECONDS*1000;Date.now()<end&&[...rooms].some(r=>r.live&&r.seats.some(s=>!s.out&&!s.lost));)await new Promise(f=>setTimeout(f,100));

@@ -53,7 +53,7 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
       const y=max(1.5,round(fy)),h=6+floor(r()*2);keep=9;level_(fx,fz,y,7,14);put('ruin',fx,fz,7,7,y-1,y+h);put('ruin',fx+1.5,fz+1.5,4,4,y+h,y+h+5.5);nodes.push([biome===2?'geode':'flower',fx+1.5,y+h+5.5,fz+1.5]);if(out>300)foes.push(['leech',fx+3.8,y+h-2,fz])}
     else if(u<.42){                                  // a long wall to run along
       const y=max(1.5,round(fy)),x_=r()<.5;keep=8;level_(fx,fz,y,6,12);x_?put('ruin',fx,fz,34,1.4,y-6,y+7):put('ruin',fx,fz,1.4,34,y-6,y+7);if(r()<.5)o.chest={x:fx+(x_?0:3),y,z:fz+(x_?3:0)}}
-    else if(u<.47&&out>300){const y=max(1.5,round(fy));keep=11;level_(fx,fz,y,8,16);foes.push([out>1500&&u>.462?'wyvern':biome>1?'golem':'sentinel',fx,y,fz]);nodes.push(['ore',fx+5,y,fz+4],['geode',fx-5,y,fz-4])}
+    else if(u<.47&&out>300){const y=max(1.5,round(fy));keep=11;level_(fx,fz,y,8,16);foes.push([out>1500&&u>.462?['wyvern','colossus','queen'][floor(u*1e6)%3]:biome>1?'golem':'sentinel',fx,y,fz]);nodes.push(['ore',fx+5,y,fz+4],['geode',fx-5,y,fz-4])}
     // what grows and lies about, on ground that is dry and not steep, clear of whatever was built
     const spot_=()=>{const x=x0+3+r()*(CELL-6),z=z0+3+r()*(CELL-6),y=at(x,z);return y>1&&y<58&&steep(x,z)<.75&&!((x-fx)*(x-fx)+(z-fz)*(z-fz)<keep*keep)&&!boxes.some(b=>x+1.6>b.x0&&x-1.6<b.x1&&z+1.6>b.z0&&z-1.6<b.z1)?[x,y,z]:null};
     const wood=noise(mx/210+9,mz/210,14)*1.6+[.35,.75,.05,-.45][biome];

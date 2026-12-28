@@ -48,6 +48,7 @@ Object.assign(HEAR,{
   w:m=>{if(on_.wire.on&&inWorld())on_.wire.snap(m)},
   who(m){if(!inWorld())return;const was=on_.names.get(m.who.id);on_.names.set(m.who.id,m.who);if(was&&m.who.id!==on_.race.id)dropActor(m.who.id);drawPage()},
   portal(){if(!inWorld())return;onlinePause();on_.tab='Play';on_.portal=true;drawPage()},
+  partyrace(m){on_.results=null;sound('land',.5);toast(m.by===on_.you?.id?`The party races in ${m.secs} seconds`:`${m.name} takes the party to ${courseName(m.course)} in ${m.secs} seconds. Esc, then Leave, to stay behind`,m.secs*1000)},
   lost(){if(on_.solo)return;offline();setTimeout(goHome,1500)},
   away(){}, bye(){on_.bye=true;toast('The server is restarting. You will be back in a moment.',6000);say_('The server is restarting. This page reconnects by itself.')},
   greeted(m){toast(`${m.name} waves at you`,2200);on_.waved=m.pid},
@@ -59,7 +60,7 @@ Object.assign(HEAR,{
 function saveSoon(){if(!ONLINE)return;clearTimeout(on_.saveT);on_.saveT=setTimeout(sendSaves,600)}
 const sendSaves=()=>{if(proven){const {at,fits}=netCloset();send_({k:'save',n:wardrobe.dirty,at,fits,prefs:set})}}, sky_=w=>Object.values(w.sky).join();
 Object.assign(HEAR,{
-  won(m){const was=proven;proven=m.won;if(laying)buildBar();fillBag();if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}if(inWorld()&&!net.solo)lit(was,proven)},
+  won(m){const was=proven;proven=m.won;if(laying)buildBar();fillBag();if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}if(inWorld()&&!net.solo){lit(was,proven);questNews(was,proven)}},
   kept(m){if(m.n===wardrobe.dirty){wardrobe.dirty=0;writeWardrobe()}},
   saves({saves:s}){                                   // changes made here that never arrived go first; otherwise the server's copy counts
     const now=()=>{onlyOwned();writeWardrobe();if(!stage.trying)redress();if(stage.on)fill()};if(!s||wardrobe.dirty){wardrobe.dirty||=1;now();return sendSaves()}
@@ -96,6 +97,8 @@ function hudWorld(now){
   const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
+/* The leader of a party takes everybody along in one step */
+const partyRace=()=>party_.lead===on_.you?.id&&party_.list.length>1&&!on_.room?[el('h3',{},'Race as a party'),el('p',{},'Everybody in your party who is not racing already goes along, wherever they are. They have five seconds to say no.'),el('div',{className:'row'},pickCourse(),...['race','hunt'].map((mode,i)=>act_(MODENAME[mode]+' together',()=>send_({k:'partyrace',mode,course:on_.course}),i?'item':'go')))]:[];
 /* The World page of the menu */
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
@@ -103,7 +106,7 @@ const PAGE_WORLD=()=>{
   l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Bag',()=>openBag()),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Controls',()=>show('keys')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe'))));
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
-      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
+      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))),...partyRace());
   if(inWorld()){const here=[...on_.names.values()].filter(q=>q.pid!==me_.id),pals=new Set(on_.friends.map(f=>f.pid)),mates=new Set(P.map(q=>q.pid));
     l.push(el('h3',{},'On this island'),here.length?el('ol',{},...here.map(q=>el('li',{},el('span',{className:'who'},q.name),!mates.has(q.pid)&&act_('Invite to party',()=>send_({k:'invite',pid:q.pid})),pals.has(q.pid)?el('span',{className:'small'},'friend'):act_('Add friend',()=>send_({k:'friendly',pid:q.pid})),
       ...(on_.more===q.pid?[act_('Block',()=>send_({k:'block',pid:q.pid})),act_('Report chat',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'chat'});drawPage()}),act_('Report name',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'name'});drawPage()})]:[act_('More',()=>{on_.more=q.pid;drawPage()})])))):el('p',{},'Nobody else yet. Friends you add can join you here.'))}

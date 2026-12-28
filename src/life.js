@@ -2,6 +2,7 @@
    Used by the server for everybody and by the page for the world you explore alone, so the rules are the same in both. Never loaded for a race.
    openLife(region, env) keeps one island. Every tick: one(q) for each player after they moved, then all(players).
    A player q: {id, r: runner, won: what they have found so far, hp}. env says what happens: say(q,m) to one player, near(x,y,z,m) and tell(m) to everybody,
+   quest(q,id,what) begins, counts on ('more') or finishes a quest and says whether it did; count is the catalogue's.
    earn(q,kind,key,embers) returns whether it was new, more(q,n) gives embers, portal(q,to), trade(q,cost,gives,made) pays and receives in one step or not at all.
    What is built: may(q,piece) says who may take a piece away or, without a piece, add one; keep(q,piece,cost) pays for it, stores it and returns it with its number, drop(q,piece) deletes it and gives its cost back */
 const HEARTS=5, BELLT=40, SPANT=60, LOOTT=40, EVERY=300, FILLS=600;           // seconds: a bell rings, the bridge of light stays, loot lies about, between two events, until a chest of the endless land is full again
@@ -25,6 +26,10 @@ const FOES={
   sentinel:{name:'Sky Sentinel',hp:14,r:1.1,h:2.4,speed:2.8,see:26,leash:16,reach:22,wind:1.4,hit:2,push:9,rest:1.9,back:70,embers:12,loot:{metal:4,ingot:1},move:'laser',dash:0,len:.35,heavy:true,keep:10},
   wyvern:{name:'Obsidian Wyvern',hp:70,r:2.4,h:2.2,fly:5.5,speed:10,see:48,leash:60,reach:20,wind:1,hit:2,push:16,rest:1.8,back:240,embers:40,loot:{stardust:5,crystal:8,ingot:2},heavy:true,boss:true,move:'swoop',dash:26,len:.95,
     shot:{kind:'fire',speed:22,r:.5},moves:[{},{move:'shoot',shots:5,spread:.2,reach:26,wind:1.1,len:.4,hit:1},{},{move:'shoot',shots:9,spread:.35,reach:26,wind:1.3,len:.4,hit:1}]},
+  colossus:{name:'Tempest Colossus',hp:60,r:2.3,h:4.6,speed:4,see:26,leash:24,reach:6,wind:1.1,hit:2,push:18,rest:1.5,back:240,embers:35,loot:{stone:12,metal:6,ingot:3,stardust:2},heavy:true,boss:true,move:'slam',dash:0,len:.3,
+    shot:{kind:'rock',speed:17,g:14,r:.6},moves:[{},{move:'shoot',shots:3,spread:.3,reach:24,wind:1,len:.35,hit:1,push:12},{wind:.8,reach:7},{move:'shoot',shots:7,spread:.24,reach:24,wind:1.3,len:.35,hit:1,push:12}]},
+  queen:{name:'Hollow Queen',hp:80,r:1.1,h:3.5,speed:5,see:30,leash:30,reach:22,wind:1.2,hit:1,push:12,rest:1.3,back:240,embers:45,loot:{stardust:6,cloth:4,crystal:6},heavy:true,boss:true,move:'shoot',dash:0,len:.35,shots:14,spread:.449,
+    shot:{kind:'bolt',speed:15,r:.3},moves:[{},{move:'blink',dash:15,len:.35,reach:18,hit:2},{move:'slam',reach:7,wind:1,hit:2,push:16}]},
 };
 const IDLE_=0, CHASE=1, WARN=2, STRIKE=3, HURT=4, GONE=5;
 /* A new event is a new entry. begin and step get the island's life; it ends by itself after secs, or when step returns true */
@@ -74,7 +79,7 @@ function openLife(id,env){
     if(L.T>=s.until||s.y<WATER)landed(s)}
   function landed(s){s.done=true;if(s.splash)blast(s.q,s.x-s.vx*.012,s.y-s.vy*.012,s.z-s.vz*.012,s.splash,s.hit,s.push);env.near(s.x,s.y,s.z,{k:'shotend',id:s.id,x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2)});
     if(s.disc&&s.y>WATER&&L.discs.length<12){const from=L.T+(env.lag||1),o={id:s.id,x:Math.round(s.x*2)/2,y:Math.round((max(s.y,groundAt(s.x,s.z,s.y+1))+.7)*4)/4,z:Math.round(s.z*2)/2,from,to:from+s.disc*120};L.discs.push(o);discAt(o);env.tell({k:'disc',o})}}
-  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)&&!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
+  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)){if(!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);for(const k in q.won.quest){const D=QUESTS[k]?.down;if(D?.[0]===f.type&&q.won.quest[k]<=D[1]&&!q.won.done.includes(k))env.quest(q,k,'more')}}env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
   /* Harm to a creature. push: how hard it is thrown; firm: enough to stop a heavy one. A creature that was just stopped is not stopped again at once, so nothing can be held still by a quick weapon */
   function wound(f,q,n,push,dx,dz,firm,fist){
     f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
@@ -125,8 +130,17 @@ function openLife(id,env){
     const {kind,x,y,z,r}=o,p=env.keep(q,{kind,x,y,z,r},PIECES[kind].cost);if(!p)return no('You do not have what it takes');const from=net.T+env.lag;pieceAt(p,from);env.tell({k:'built',p,from})};
   L.unbuild=(q,id)=>{const o=net?.pieces.find(o=>o.id===id),b=q.r.p;if(!o||!well(q)||L.T<(q.built||0)||hypot(o.x/2-b.x,o.y/4-b.y,o.z/2-b.z)>18)return;q.built=L.T+12;
     if(!env.may(q,o))return env.say(q,{k:'nobuild',why:'This belongs to somebody else'});env.drop(q,o);const to=net.T+env.lag;pieceGone(id,to);env.tell({k:'unbuilt',id,to})};
+  /* Taking on a quest, or handing it in: beside the person who gives it, and only when it is time for that */
+  L.quest=(q,k)=>{const Q=Object.hasOwn(QUESTS,k)&&QUESTS[k],o=Q&&Q.at===id&&R.people.find(o=>o.name===Q.who);if(!o||!well(q)||far(o,q.r.p)>6.5)return;const {s}=questOf(k,q.won,env.count);if(s==='new'&&env.quest(q,k,'begin'))env.say(q,{k:'quest',id:k});else if(s==='ready'&&env.quest(q,k,'finish'))env.say(q,{k:'quest',id:k,done:1})};
+  /* Fishing: the line goes out, some seconds later something bites, and only then is it worth pulling. When that is, and what it was, nobody hears before it happens */
+  const reel=(q,m)=>{q.line=null;env.near(q.r.p.x,q.r.p.y,q.r.p.z,{k:'line',by:q.id});env.say(q,{k:'reel',...m})};
+  function fish(q){
+    const b=q.r.p,o=q.line;if(!well(q)||L.T<(q.pick||0))return;q.pick=L.T+30;
+    if(!o){const at=castAt(b);if(!at)return;q.line={bite:L.T+240+Math.random()*600|0,x:b.x,z:b.z,on:false};return env.near(b.x,b.y,b.z,{k:'line',by:q.id,at:at.map(v=>+v.toFixed(2))})}
+    if(!o.on)return reel(q,{early:1});let r=Math.random()*FISH.reduce((s,f)=>s+f[land?2:1],0);const [k]=FISH.find(f=>(r-=f[land?2:1])<0)||FISH[0];if((q.won.bag[k]||0)>=STACK)return reel(q,{full:k});env.trade(q,{},{[k]:1});reel(q,{got:k})}
   /* What F does to a thing on the island. The caller has checked nothing: distance and state are checked here */
   L.use=(q,kind,i)=>{
+    if(kind==='fish')return fish(q);
     if(kind==='node'){const N=nodeOf(i);if(N&&well(q)&&L.T>=(q.pick||0)&&far({x:N[1],y:N[2],z:N[3]},q.r.p)<3.4){q.pick=L.T+48;chip(q,i)}return}
     const o=kind==='chest'?chestOf(i):kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
     if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So nothing about it has to be kept for each player
@@ -135,6 +149,7 @@ function openLife(id,env){
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
     const T=L.T,b=q.r.p;q.hp??=HEARTS;
+    if(q.line){const o=q.line;if(q.out||hypot(b.x-o.x,b.z-o.z)>1||b.punch>0||b.mv)reel(q,{});else if(!o.on&&T>=o.bite){o.on=true;env.say(q,{k:'bite'})}else if(T>o.bite+BITE)reel(q,{lost:1})}
     if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const {yaw,arm=0,cool=0,altT=0}=b;q.r.p=Object.assign(spawn(),{yaw,arm,cool,altT,prep:0,was:1});env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
     if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
     const M=b.arm&&b.mv&&ATTACKS[ARMS[b.arm]][b.mv];if(M&&(b.mvT!==q.mvT||b.mv!==q.mv)&&M.at.includes(b.mvT))blow(q,M);q.mvT=b.mvT;q.mv=b.mv;

@@ -3,12 +3,12 @@ const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('p
 const openStore=require('../store'),{owned,cleanWear,cleanSave,mayEmote,plainText,STAGES}=require('../progress'),{Chat,filter}=require('../chat'),{Room}=require('../room'),{serve}=require('../server'),{bot}=require('../bot'),{run:moderate}=require('../moderate'),{CATALOGUE,COURSES}=require('../sim');
 const nap=ms=>new Promise(f=>setTimeout(f,ms)),dir=()=>fs.mkdtempSync(path.join(os.tmpdir(),'gr-'));
 const until=async(f,m,ms=9000)=>{for(const end=Date.now()+ms;!f();await nap(20))assert(Date.now()<end,'waited too long: '+m)};
-const none={levels:[],records:0,wins:0,golds:0,sky:{},areas:[],secrets:[],chal:[],regions:{},lights:[],chests:[],finds:[],embers:0,made:[],beat:[],bag:{}};
+const none={levels:[],records:0,wins:0,golds:0,sky:{},areas:[],secrets:[],chal:[],regions:{},lights:[],chests:[],finds:[],embers:0,made:[],beat:[],done:[],quest:{},bag:{}};
 
 function clothes(){
   assert.deepEqual(owned(cleanWear({head:'wizard',neck:'short',body:'tunic',bogus:'x'}),none),{body:'tunic'});assert.deepEqual(owned({head:'wizard'},{...none,regions:{rooftops:9}}),{head:'wizard'});
   assert(mayEmote('wave',none)&&!mayEmote('sit',none)&&!mayEmote('__proto__',none)&&!mayEmote('constructor',none)&&!mayEmote(5,none));
-  const full={levels:Array(12),records:99,wins:99,golds:99,sky:Object.fromEntries(COURSES.map((c,i)=>[i,2**c.stars.length-1])),areas:[1,2,3],secrets:[1,2,3],chal:['plat','air','deck','beat','clean'],regions:Object.fromEntries(['market','traffic','crossing','alley','rooftops','works'].map(k=>[k,9])),lights:Array(99),chests:Array(9),finds:Array(9),embers:999,made:require('../sim').THINGS.CRAFTS.map(c=>c.made),beat:Object.keys(require('../sim').THINGS.FOES)};
+  const full={levels:Array(12),done:[],quest:{},records:99,wins:99,golds:99,sky:Object.fromEntries(COURSES.map((c,i)=>[i,2**c.stars.length-1])),areas:[1,2,3],secrets:[1,2,3],chal:['plat','air','deck','beat','clean'],regions:Object.fromEntries(['market','traffic','crossing','alley','rooftops','works'].map(k=>[k,9])),lights:Array(99),chests:Array(9),finds:Array(9),embers:999,made:require('../sim').THINGS.CRAFTS.map(c=>c.made),beat:Object.keys(require('../sim').THINGS.FOES)};
   for(const [s,q] of Object.entries(CATALOGUE.SLOTS))for(const id in q[2])assert(CATALOGUE.meets(CATALOGUE.needOf(s,id),full),`${s}:${id} can be earned online`);for(const k of Object.keys(full.regions))assert(STAGES.some(c=>c.chunks.some(q=>q.type===k)),k+' is on a course');
   // whatever a browser sends, everybody has a red or orange item: only known colours exist and the soles carry it when nothing else can
   assert.deepEqual(Object.keys(CATALOGUE.SLOTS.sig[2]),['coral','gold']);assert.deepEqual(cleanWear({sig:'#000',sigOn:'nowhere'}),{});

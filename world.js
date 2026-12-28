@@ -7,7 +7,7 @@ class World extends Room{
     this.S.openWorld({seed:1,mode:'world',region,pieces:ISLANDS[region].plot?hub.D.pieces(this.site).filter(o=>Object.hasOwn(this.S.PIECES,o.kind)).map(o=>[o,0]):[]});this.S.net.auth=true;
     this.life=this.S.openLife(region,{say:(s,m)=>s.pl.send(m),tell:m=>this.all(m),near:(x,y,z,m)=>{const o=JSON.stringify({...m,x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2)});for(const s of this.seats)if(s.here&&hypot(s.r.p.x-x,s.r.p.y-y,s.r.p.z-z)<NEAR)s.pl.send(o)},
       earn:(s,kind,key,embers)=>hub.earn(s.pl,kind,key,embers),more:(s,k)=>hub.embers(s.pl,k),portal:(s,to)=>hub.portal(s.pl,to),
-      trade:(s,cost,gives,made)=>hub.trade(s.pl,cost,gives,made),may:(s,o)=>this.may(s.pl.id,o),keep:(s,o,cost)=>hub.keep(this.site,s.pl,o,cost),drop:(s,o)=>hub.drop(o),lag:36});this.sum=this.S.courseSum()}
+      trade:(s,cost,gives,made)=>hub.trade(s.pl,cost,gives,made),quest:(s,k,what)=>hub.quest(s.pl,k,what),count:CATALOGUE.count,may:(s,o)=>this.may(s.pl.id,o),keep:(s,o,cost)=>hub.keep(this.site,s.pl,o,cost),drop:(s,o)=>hub.drop(o),lag:36});this.sum=this.S.courseSum()}
   /* Here the buttons also hold weapons. Which one somebody has in hand is part of every input, and counts only while it is theirs */
   get mask(){return (1<<ARMAT+4)-1} get held(){return HELD|KEYBITS.atk|15<<ARMAT}
   holds(s,n){const N=ARMS[n];return !!N&&CATALOGUE.meets(WEAPONS[N].need,s.won)}

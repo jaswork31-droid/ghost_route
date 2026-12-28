@@ -2,7 +2,7 @@
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path'),{World}=require('../world'),openStore=require('../store'),{openSim,THINGS,CATALOGUE,ISLANDS}=require('../sim'),{serve}=require('../server'),{bot}=require('../bot');
 const {WEAPONS,ARMS,ARMAT,ATTACKS,FOES,CRAFTS}=THINGS,nap=ms=>new Promise(f=>setTimeout(f,ms)),until=async(f,m,ms=9000)=>{for(const end=Date.now()+ms;!f();await nap(20))assert(Date.now()<end,'waited too long: '+m)};
 const ATK=1024,ALT=2048,SPEC=4096,yaw=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535,num=id=>ARMS.indexOf(id)<<ARMAT;
-const EARNED=D=>pl=>{for(const {need} of Object.values(WEAPONS)){const [k,a]=need.split(':');if(+a)for(let i=0;i<+a;i++)D.gain(pl,k,k==='beat'?Object.keys(FOES)[i]:'haven:'+i);else D.gain(pl,k,a)}};
+const EARNED=D=>pl=>{for(const {need} of Object.values(WEAPONS)){const [k,a]=need.split('|')[0].split(':');if(+a)for(let i=0;i<+a;i++)D.gain(pl,k,k==='beat'?Object.keys(FOES)[i]:'haven:'+i);else D.gain(pl,k,a)}};
 function world(n=1,region='home',rich=true){
   const D=openStore(':memory:'),hub={D,worlds:new Set(),trade(){return true},savePlace(){},savePlaces(){},portal(){},embers(){},helps:()=>false,earn(pl,kind,key){const ok=D.gain(pl.id,kind,key);pl.won=D.won(pl.id);return ok}},W=new World(hub,region,40);
   for(let i=0;i<n;i++){const pl={id:D.login().id,name:'P'+i,wear:{},on:true,world:null,got:[],send(m){this.got.push(typeof m==='string'?JSON.parse(m):m);return true}};if(rich)EARNED(D)(pl.id);pl.won=D.won(pl.id);W.add(pl);W.ready(pl)}
@@ -13,7 +13,7 @@ const use=(id,bits,from=45,len=2)=>(s,i)=>[num(id)|(i>=from&&i<from+len?bits:0),
 
 { // the list: everything named, reachable, and within the limits of what is sent
   assert.equal(ARMS.length,11);assert(ARMS.length<=16);const none=openStore(':memory:');const won=none.won(none.login().id);
-  for(const [id,W] of Object.entries(WEAPONS)){assert(W.name&&W.kind&&W.text&&W.need,id);assert(!CATALOGUE.meets(W.need,won),id+' has to be earned');const [k,a]=W.need.split(':');if(k==='made')assert(CRAFTS.some(c=>c.made===a),id);if(k==='beat'&&!+a)assert(Object.values(ISLANDS).some(R=>(R.foes||[]).some(f=>f[0]===a)),id+' has an owner to be taken from');
+  for(const [id,W] of Object.entries(WEAPONS)){assert(W.name&&W.kind&&W.text&&W.need,id);assert(!CATALOGUE.meets(W.need,won),id+' has to be earned');for(const n of W.need.split('|').slice(1))assert(THINGS.QUESTS[n.replace('done:','')],n);const [k,a]=W.need.split('|')[0].split(':');if(k==='made')assert(CRAFTS.some(c=>c.made===a),id);if(k==='beat'&&!+a)assert(Object.values(ISLANDS).some(R=>(R.foes||[]).some(f=>f[0]===a)),id+' has an owner to be taken from');
     assert(ATTACKS[id].length<=16);for(const M of ATTACKS[id])if(M){assert(M.name&&M.a&&M.hit>0&&M.push>=0&&M.at.length,id+' '+M.name);assert(M.at.every((t,i)=>t>0&&t<M.secs&&(!i||t>M.at[i-1])),id+' '+M.name);assert(!!M.reach+!!M.area+!!M.shot===1,id+' '+M.name)}}
   // no weapon is simply better: the main button does between 4 and 8 a second
   for(const [id,W] of Object.entries(WEAPONS)){const s=W.draw?W.draw+W.hit[0].secs:W.hit.reduce((n,M)=>n+M.secs,0),h=W.hit.reduce((n,M)=>n+(M.hit+(M.grow||0))*M.at.length*(M.shot?.back?2:1),0);assert(h/s>3.7&&h/s<8,`${id}: ${(h/s).toFixed(1)} a second`)}}

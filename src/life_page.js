@@ -3,7 +3,7 @@
 const wild=new THREE.Group(), things=new THREE.Group();scene.add(wild,things);     // creatures and loot; what stands on the island
 let life=null;                                       // {hp, drops, bells, span, event} as last heard, on whichever island we are
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
-function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
+function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=$('boss').hidden=true;casts.clear();talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
   beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,lids:new Set(l.lids),drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
@@ -85,7 +85,7 @@ function drawLife(mv,now){
     const f=clamp((now-d.t0)/900,0,1);o.position.set(d.x,d.y+.5+(d.from||0)*(1-f*f)+sin(t*3+d.x)*.08,d.z);o.rotation.y=t*2}
   for(const o of [...wild.children])if(o.drop&&!life.drops.has(o.drop))wild.remove(o);
   (R.people||[]).forEach((q,i)=>{const o=actor('n'+i,q.wear),d=hypot(q.x-p.x,q.z-p.z),a={x:q.x,y:q.y,z:q.z,yaw:d<9?Math.atan2(q.x-p.x,q.z-p.z):q.yaw,pose:0,vx:0,vy:0,vz:0};a.yaw=o.yawNow=(o.yawNow??q.yaw)+Math.atan2(sin(a.yaw-(o.yawNow??q.yaw)),cos(a.yaw-(o.yawNow??q.yaw)))*min(1,mv*5);
-    if(d<70&&drawActor(o,a,mv))tag(o,q.name,q.x,q.y,q.z);else hideActor(o)});
+    if(d<70&&drawActor(o,a,mv))tag(o,q.name+questMark(q),q.x,q.y,q.z);else hideActor(o)});drawLines(now);drawBoss();
   if(talking&&hypot(talking.who.x-p.x,talking.who.z-p.z)>6)talk(null);
   $('hud').classList.toggle('under',land?cam.position.y<0&&land.h(cam.position.x,cam.position.z)<0:(R.pools||[]).some(o=>abs(cam.position.x-o.x)<o.w/2&&abs(cam.position.z-o.z)<o.l/2&&cam.position.y<o.y&&cam.position.y>o.y-o.d-1));
   const counts=`${life.hp} ${won.lights.length} ${won.embers}`;if(counts!==life.counts){life.counts=counts;$('hearts').replaceChildren(...[...Array(HEARTS)].map((_,i)=>el('i',{className:i<life.hp?'on':''})));$('hearts').setAttribute('aria-label',`${life.hp} of ${HEARTS} hearts`);
@@ -93,12 +93,13 @@ function drawLife(mv,now){
 }
 /* What F can do here, closest first: a person, a chest you have not opened, a bell that is still */
 function usable(){
-  if(!life||!life.hp)return null;const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
+  if(!life||!life.hp)return null;if(casts.has(on_.race.id))return {d:0,say:biting?'F: pull!':'F: take the line in',go:()=>useIt('fish',0)};const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
   for(const q of R.people||[])add(q,3.4,`F: talk to ${q.name}`,()=>talk(q));(R.chests||[]).forEach((c,i)=>{if(!mine().chests.includes(net.region+':'+i))add(c,3.4,'F: open the chest',()=>useIt('chest',i))});
   (R.bells||[]).forEach((c,i)=>{if(net.T>life.bells[i]&&net.T>life.span[1])add(c,3.4,'F: ring the bell',()=>useIt('bell',i))});
   if(land)for(const c of landCells(p.x,p.z)){const i=land.idOf(c,0);if(c.chest&&!life.lids.has(i))add(c.chest,3.4,'F: open the chest',()=>useIt('chest',i));c.nodes.forEach(([k,x,y,z],j)=>{if(nodeUp(i+j))add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i+j))})}
   (R.nodes||[]).forEach(([k,x,y,z],i)=>{if(life.nodes[i])add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i))});
+  if(!l.length&&castAt(p))return {d:0,say:'F: fish here',go:()=>useIt('fish',0)};
   if(!l.length)for(const k of stationsNear())return {d:0,say:`F: use the ${STATIONS[k]}`,go:()=>openBag('Make')};return l.sort((a,b)=>a.d-b.d)[0]}
 function talk(q){                                    // open, turn the page, or close
-  if(q&&talking?.who!==q)talking={who:q,i:0,pages:q.talk.find(([need])=>!need||!meets(need,mine()))[1]};else if(q)talking.i++;if(!q||talking.i>=talking.pages.length)talking=null;
-  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+': goodbye'}}
+  if(q&&talking?.who!==q)talking={who:q,i:0,...sayOf(q)};else if(q&&++talking.i>=talking.pages.length&&talking.quest)ask('quest',{id:talking.quest});if(!q||talking.i>=talking.pages.length)talking=null;
+  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+(talking.quest?talking.ready?': hand it in':': I will do it. Walk away to say no':': goodbye')}}

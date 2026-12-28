@@ -4,7 +4,7 @@
 const ACTIONS={
   f:['Run forward',['KeyW','ArrowUp'],-1,'Moving'],b:['Run back',['KeyS','ArrowDown'],-1],l:['Run left',['KeyA',''],-1],r:['Run right',['KeyD',''],-1],tl:['Look left',['ArrowLeft',''],-1],tr:['Look right',['ArrowRight',''],-1],
   jump:['Jump, glide, climb',['Space',''],0],dash:['Dash',['ShiftLeft','Mouse0'],5],slide:['Slide and dive',['KeyE','Mouse2'],1],ghost:['Throw a ghost, punch',['KeyQ',''],7],
-  use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Drink a berry tonic',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
+  use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Eat or drink to mend',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
   atk:['Attack',['Mouse0','KeyQ'],7,'Weapons in the world'],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4],
   place:['Put it here',['Mouse0',''],-1,'While building'],take:['Take it away',['Mouse2',''],-1],turn:['Turn the piece',['KeyR',''],-1],raise:['Raise it',['KeyT',''],-1],lower:['Lower it',['KeyY',''],-1]};
 Object.values(EMOTES).filter(e=>!e[2].hide).slice(0,EMOTE_KEYS.length).forEach((e,i)=>ACTIONS['e'+i]=[e[0],[(i<10?'Digit':'Key')+EMOTE_KEYS[i],''],-1,...i?[]:['Emotes and dances, standing still']]);
@@ -20,7 +20,7 @@ const bind=(()=>{                                    // your own keys over the d
 const K=a=>keyName(bind[a].keys[0]||bind[a].keys[1]), tell=s=>s.replace(/\{(\w+)\}/g,(m,a)=>bind[a]?K(a):m);      // {use} in a text becomes the key you chose
 const codeOf=e=>e.code==='ShiftRight'?'ShiftLeft':e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));
 const mouseDoes=(layer,n)=>whose(layer,'Mouse'+n)||(n&&n!==2?whose(layer,'Mouse0'):undefined);      // a button nobody asked for is a left click
-const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())mine().bag.tonic?ask('eat',{id:'tonic'}):toast('No berry tonic in your bag')},say(){if(net&&!net.solo)openSay()},
+const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())healer()?ask('eat',{id:healer()}):toast('Nothing in your bag that mends hearts')},say(){if(net&&!net.solo)openSay()},
   mute(){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')},place:()=>place_(),take:()=>takeAway(),turn(e){laying.r=(laying.r+(e?.shiftKey?3:1))%4},raise(){laying.lift++},lower(){laying.lift--}};
 const perform_=(a,e)=>STEADY.includes(a)?press(a,true):DEEDS[a]?DEEDS[a](e):doEmote(+a.slice(1));
 

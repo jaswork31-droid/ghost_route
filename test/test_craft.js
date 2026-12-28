@@ -5,11 +5,11 @@ const {ITEMS,NODES,CRAFTS,PIECES,STATIONS,STACK,boxesOf}=THINGS,nap=ms=>new Prom
 function lists(){                                    // every line of data makes sense, so a new one cannot break the game quietly
   const costs=(c,m)=>{for(const [k,n] of Object.entries(c))assert(ITEMS[k]&&Number.isInteger(n)&&n>0,m)},made=Object.values(CATALOGUE.SLOTS).flatMap(s=>Object.values(s[2])).map(i=>i[1]).concat(Object.values(THINGS.WEAPONS).map(w=>w.need));
   for(const [id,N] of Object.entries(NODES)){costs(N.gives,id);assert(N.hits>0&&N.back>0)}
-  for(const c of CRAFTS){costs(c.cost,c.id);assert(STATIONS[c.at],c.id);assert(!!c.item!==!!c.made,c.id);if(c.item)assert(ITEMS[c.item[0]]);else assert(made.includes('made:'+c.made),c.id+' can be worn or held')}
+  for(const c of CRAFTS){costs(c.cost,c.id);assert(STATIONS[c.at],c.id);assert(!!c.item!==!!c.made,c.id);if(c.item)assert(ITEMS[c.item[0]]);else assert(made.some(n=>n?.split('|').includes('made:'+c.made)),c.id+' can be worn or held')}
   for(const [id,P] of Object.entries(PIECES)){costs(P.cost,id);assert(P.kind>=0&&P.kind<9&&P.parts.every(q=>q.length>=7&&q[3]>0&&q[4]>0&&q[5]>0),id)}for(let k=0;k<9;k++)assert(Object.values(PIECES).some(P=>P.kind===k),'something of kind '+k);
   for(const [id,R] of Object.entries(ISLANDS)){const S=openSim(id);S.openWorld({seed:1,mode:'world',region:id});for(const [k,x,y,z] of R.nodes||[]){assert(NODES[k]);assert(Math.abs(S.groundAt(x,z,y+.5)-y)<.05,`${id}: ${k} at ${x},${z} stands on the ground`);if(R.plot)assert(x<R.plot.x0||x>R.plot.x1||z<R.plot.z0||z>R.plot.z1,'not on building ground')}}
   // each material can be had, and everything can be made from what grows
-  const can=new Set(Object.values(ISLANDS).flatMap(R=>(R.nodes||[]).flatMap(n=>Object.keys(NODES[n[0]].gives))));for(let i=0;i<9;i++)for(const c of CRAFTS)if(c.item&&Object.keys(c.cost).every(k=>can.has(k)))can.add(c.item[0]);for(const k in ITEMS)assert(can.has(k),k+' can be had');
+  const can=new Set(THINGS.FISH.map(f=>f[0]).concat(Object.values(ISLANDS).flatMap(R=>(R.nodes||[]).flatMap(n=>Object.keys(NODES[n[0]].gives)))));for(let i=0;i<9;i++)for(const c of CRAFTS)if(c.item&&Object.keys(c.cost).every(k=>can.has(k)))can.add(c.item[0]);for(const k in ITEMS)assert(can.has(k),k+' can be had');
 }
 function island(n,region='home',host=1,D=openStore(':memory:')){
   const refresh=pl=>{pl.won=D.won(pl.id)},P=[],hub={D,worlds:new Set(),savePlace(){},savePlaces(){},portal(){},earn(){},embers(pl,n){D.more(pl.id,'embers','',n);refresh(pl)},

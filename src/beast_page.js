@@ -89,6 +89,14 @@ const LOOK={                                         // tiles: 'colour' or 'colo
     parts:[...two(s=>{const a=[0,0,-.1],W=[2.1,.62,-1.05],F=[[a,W,[3.5,.1,-.34]],[a,[2.08,.58,-1],[3.0,-.1,.78]],[a,[1.8,.46,-.7],[2.0,-.1,1.34]],[a,[.8,.16,.2],[1.05,-.1,1.4]],[a,[.1,0,.4],[.16,-.12,1.1]]].map(f=>flip(s,f));return [{at:[s*.46,1.34,-.1],kind:'flap',side:s,l:[...web(F,{nu:8,nv:6,sag:.16,hem:.26,torn:3,k:s+4}).map(g=>[g,1]),[sleeve(flip(s,[[0,0,-.1,.17,.16],[.9,.36,-.6,.13,.12],[2.1,.64,-1.08,.1,.1],[2.9,.46,-.8,.06,.06],[3.52,.1,-.34,.005,.005]]),7,4),0],...[1,2,3].map(i=>[sleeve(F[i].slice(1).map((q,k)=>[...q,k?.006:.07,k?.006:.07]),5,4),i%2?2:0]),[sleeve(flip(s,[[2.1,.66,-1.08,.05,.05],[2.18,.84,-1.26,.035,.035],[2.12,.9,-1.46,.004,.004]]),5,2),4]]}]}),
       {at:[0,1.02,1.32],kind:'tail',l:[[sleeve([[0,0,0,.25,.23],[0,-.12,.6,.2,.18],[0,-.12,1.3,.13,.12],[0,.06,2,.07,.07],[0,.26,2.5,.03,.03]],8,3),0],...[0,1,2,3,4].map(i=>[spike(0,.12-.02*i,.24+i*.4,0,.24-.02*i,.16,.06,4,.5),i%2?1:4]),...two(s=>[[sleeve(flip(s,[[0,.22,2.32,.03,.03],[.18,.3,2.56,.12,.02],[.16,.42,2.92,.005,.005]]),4,2),1]])]}]}),
 };
+/* Two that grew out of smaller ones: the same shapes, larger, with more on them */
+const grown=(q,k)=>{const l=o=>(o||[]).map(([g,c])=>[g.scale(k,k,k),c]);return {...q,body:l(q.body),glow:l(q.glow),parts:q.parts.map(e=>({...e,at:e.at.map(v=>v*k),l:l(e.l),glow:l(e.glow)}))}};
+LOOK.colossus=()=>{const q=grown(LOOK.golem(),1.7);q.tiles=['#8d86a8:crack','#6d6590:crack','#b9b3cc',NIGHT,'#e2452b','#453d58'];
+  q.body.push(...[-2,-1,0,1,2].map(i=>[spike(i*.36,4.15-abs(i)*.16,.1,i*.16,.8-abs(i)*.14,.12,.2,5),4]),...two(s=>[[spike(s*1.55,4,.1,s*.5,.7,.1,.24,5),4],[rock(.6,s*1.6,3.75,.05,1.15,.8,1.1,s+13),2]]));
+  q.parts.push({at:[0,3.3,0],kind:'spin',l:[],glow:[0,1,2].map(i=>[new THREE.OctahedronGeometry(.24).scale(.7,1.5,.7).translate(cos(i*2.094)*3,.5+sin(i*2)*.3,sin(i*2.094)*3),'#8fe4ff'])});return q};
+LOOK.queen=()=>{const q=grown(LOOK.sharpshooter(),2);q.tiles=['#efe4f4','#4a1f4f:cloth','#241330:cloth',NIGHT,'#e2452b:cloth'];
+  q.body.push(...[...Array(7)].map((_,i)=>{const a=-2.6+i*.866-.0;return [spike(sin(a)*.42,3.16,-.06+cos(a)*.4,sin(a)*.26,.62+(i%2)*.24,cos(a)*.22,.1,5),4]}),[cloak([[.42,2.3],[.9,1.5],[1.1,.7],[1.2,.12]],{n:22,fold:.1,rag:.18,k:11,open:1.5}),1]);
+  q.parts.push({at:[0,2,0],kind:'spin',l:[],glow:[0,1,2,3,4].map(i=>[new THREE.OctahedronGeometry(.13).scale(.6,1.7,.6).translate(cos(i*1.257)*1.9,sin(i*2.5)*.3,sin(i*1.257)*1.9),'#ff5fd0'])});return q};
 /* Paint: eight tiles of 16 x 32, each lit from above, with brush marks and a pattern */
 const PATTERN={crack(g,r,d){g.strokeStyle=d;for(let i=0;i<4;i++){g.beginPath();let x=r()*16,y=r()*32;g.moveTo(x,y);for(let k=0;k<3;k++)g.lineTo(x+=(r()-.5)*9,y+=r()*7);g.stroke()}},leaf(g,r,d){g.strokeStyle=d;g.beginPath();g.moveTo(8,0);g.lineTo(8,32);for(let i=0;i<6;i++){g.moveTo(8,i*6);g.lineTo(0,i*6+5);g.moveTo(8,i*6);g.lineTo(16,i*6+5)}g.stroke()},scale(g,r,d){g.strokeStyle=d;for(let j=0;j<8;j++)for(let i=0;i<5;i++){g.beginPath();g.arc(i*4+(j%2)*2,j*4,2,0,Math.PI);g.stroke()}},
   dots(g,r,d){g.fillStyle=d;for(let i=0;i<9;i++)g.fillRect(r()*15|0,r()*31|0,2,2)},fur(g,r,d){g.strokeStyle=d;for(let i=0;i<18;i++){const x=r()*16,y=r()*30;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*2,y+4);g.stroke()}},cloth(g,r,d){g.strokeStyle=d;for(let i=1;i<4;i++){g.beginPath();g.moveTo(i*4,0);g.lineTo(i*4+(r()-.5)*3,32);g.stroke()}},panel(g,r,d){g.strokeStyle=d;g.strokeRect(1.5,1.5,13,12);g.strokeRect(1.5,16.5,13,14);g.fillStyle=d;for(const [x,y] of [[3,3],[12,3],[3,28],[12,28]])g.fillRect(x,y,1,1)}};
@@ -106,7 +114,7 @@ const skinOf=type=>LOOKED[type]??=(()=>{const q=LOOK[type](),map=hide_(q.tiles,O
 function beast(id,type){
   let o=wild.children.find(o=>o.foe===id);if(o)return o;const G=skinOf(type),dress_=(o,e)=>{if(e.g){const b=new THREE.Mesh(e.g,G.m);b.castShadow=b.receiveShadow=true;o.add(b)}if(e.glow)o.add(new THREE.Mesh(e.glow,eyeM));return o};
   o=dress_(new THREE.Group(),G.body);o.foe=id;o.parts=G.parts.map(e=>{const w=dress_(new THREE.Group(),e);w.position.set(...e.at);w.kind=e.kind;w.side=e.side||1;w.ph=e.ph||0;o.add(w);return w});
-  const F=FOES[type];if(['slam','burst'].includes(F.move)){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}if(F.move==='laser'){o.beam=new THREE.Mesh(beamG,beamM);wild.add(o.beam)}wild.add(o);return o}
+  const F=FOES[type];if([F,...F.moves||[]].some(m=>['slam','burst'].includes(m.move))){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}if(F.move==='laser'){o.beam=new THREE.Mesh(beamG,beamM);wild.add(o.beam)}wild.add(o);return o}
 const typeOf=id=>{if(land)return land.foe(+id.slice(1))?.[0]||'drone';const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'drone'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
 function drawBeasts(now){
   const here=new Set();
@@ -134,12 +142,12 @@ function drawBeasts(now){
     if(o.ring&&(wind||A.move==='slam'&&go)){o.ring.visible=true;o.ring.position.set(a.x,ground(),a.z);o.ring.scale.setScalar(A.move==='slam'?(A.reach+1)*(go?1:max(.05,wind)):A.area)}
     if(A.move==='slam'&&go&&o.st!==STRIKE){puff(a.x,a.y,a.z,40,DUST,8,2,.6);if(hypot(a.x-p.x,a.z-p.z)<12)shake=max(shake,.4)}
     const aim=life.aims.get(id);if(o.beam&&aim&&(st===WARN||go)&&now-aim.at<1400){const x=a.x-sin(a.yaw)*F.r,y=a.y+F.h*.62,z=a.z-cos(a.yaw)*F.r,l=hypot(aim.to[0]-x,aim.to[1]-y,aim.to[2]-z);o.beam.visible=true;o.beam.position.set(x,y,z);o.beam.lookAt(...aim.to);const w=go?.2*(1-a.et/A.len*.7):.025;o.beam.scale.set(w,w,l);if(go&&o.st!==STRIKE)puff(...aim.to,26,SPARK,5,3,.4)}
-    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${F.hp>8?'♥ '+max(0,a.act):'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if(!F.boss&&st===IDLE_&&a.act===F.hp||hypot(a.x-p.x,a.z-p.z)>(F.boss?70:30))o.tag.hidden=true}
+    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${F.hp>8?'♥ '+max(0,a.act):'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if((F.boss?st!==IDLE_:st===IDLE_&&a.act===F.hp)||hypot(a.x-p.x,a.z-p.z)>(F.boss?70:30))o.tag.hidden=true}
   for(const o of [...wild.children])if(o.foe&&!here.has(o.foe)){o.tag?.remove();if(o.ring)wild.remove(o.ring);if(o.beam)wild.remove(o.beam);wild.remove(o)}
 }
 /* Things in flight. A shot is told once, when it leaves and when it lands; in between every page works out where it is */
 const flyM=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.9)});
-const SHOT={bolt:{g:()=>new THREE.OctahedronGeometry(.16).scale(1,1,2.8),m:()=>flyM('#ff5fb8'),c:[2.2,.6,1.5]}, orb:{g:()=>ico(.36,0,0,0),m:()=>flyM('#b05fff'),c:[1.3,.6,2.2]}, fire:{g:()=>new THREE.OctahedronGeometry(.36,1).scale(1,1,1.5),m:()=>flyM('#ff7a3a'),c:[2.6,1.1,.3]}};
+const SHOT={bolt:{g:()=>new THREE.OctahedronGeometry(.16).scale(1,1,2.8),m:()=>flyM('#ff5fb8'),c:[2.2,.6,1.5]}, orb:{g:()=>ico(.36,0,0,0),m:()=>flyM('#b05fff'),c:[1.3,.6,2.2]}, rock:{g:()=>rock(.6,0,0,0),m:()=>mat('#9d93ad',{flatShading:true}),c:[.8,.76,.86]}, fire:{g:()=>new THREE.OctahedronGeometry(.36,1).scale(1,1,1.5),m:()=>flyM('#ff7a3a'),c:[2.6,1.1,.3]}};
 const discG=new THREE.CylinderGeometry(1.5,1.35,.2,12).translate(0,-.1,0), discM=new THREE.MeshBasicMaterial({color:new THREE.Color('#b05fff').multiplyScalar(1.5),transparent:true,opacity:.72,depthWrite:false});
 Object.assign(HEAR,{
   aim(m){life?.aims.set(m.id,{to:m.to,at:performance.now()})},

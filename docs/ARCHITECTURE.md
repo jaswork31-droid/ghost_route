@@ -32,6 +32,7 @@ Technical limits found:
 | The endless land: heights, countries, what stands where | `src/land.js` | Shared rules. `makeLand(seed)` is one self-contained function, so a worker thread can run its text |
 | How the endless land looks | `src/land_page.js` | Ground at three finenesses, instanced trees, rocks and grass, sea, fire, the worker. Decides nothing |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
+| Quests and fish | `src/quests.js` | Data, `questOf()` (how far somebody is) and `castAt()` (where a line lands). Shared. `src/life.js` applies them, `src/deeds_page.js` shows them, with the line in the water and a boss's health |
 | Materials, recipes, building pieces and where they may stand | `src/items.js` | Data and pure rules, the same on both sides |
 | What weapons are and do | `src/weapons.js` | Data, and `wield()`, one tick of holding and swinging. Shared. Hits, shots and damage are in `src/life.js` |
 | World simulation | `world.js` | `World extends Room`: inputs, clock and reconnect are inherited |
@@ -95,6 +96,10 @@ Technical limits found:
 38. **Snapshots look in a grid.** The world sorts everybody into squares as wide as the distance at which players lose sight of each other, and compares each player only with the nine squares round them.
 39. **Snapshots of the world are bytes, everything else is text.** `packSnap()` writes a row for each neighbour in about half the space: 40 players in one place get 18.5 kB/s each instead of 32. A browser says it understands them in `hello` (`bin`); any other still gets text. Races stay text, because at most eight rows hardly matter.
 40. **A message costs what it causes.** Key presses take 1 from a budget of 120 a second, whatever touches the database 10. An empty budget closes the line.
+41. **A quest is two rows and no state of its own.** `won` holds `quest` (taken on, and a count for creatures) and `done`. Everything else, such as what is in the bag or which boss was beaten, is asked of what is already stored. Handing in is one transaction: what is asked for is taken, what is promised is given, once, or nothing happens.
+42. **A quest's weapon is a second way, not the only one.** A `need` can now name alternatives (`made:katana|done:queen`), so nobody who had a weapon lost it, and `done:<id>` works for clothes and emotes too.
+43. **The server times the bite.** The page hears of it when it happens and has 1.25 s to answer. Pulling early, late, walking off or punching ends it. A program could answer every bite, but bites come 2 to 7 s apart whatever it does.
+44. **A party races on one message.** Only the leader can send `partyrace`. The server makes a private race, seats every member who is not racing, tells them, and starts after 5 s. Leaving the lobby is the way to say no. Being in a party is the consent, as it is for `goto`.
 
 ## Speed and safety: what is used and where
 
@@ -133,11 +138,13 @@ Not used, because it would not help here:
 | `greet {pid}`, `friendly {pid}` | Wave to, or befriend, somebody on the same island |
 | `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
 | `save {n, at, fits, prefs}` | Outfits and settings |
-| `use {what, i}` | Open chest `i`, ring bell `i` or gather from plant or rock `i`. The server checks distance and state |
+| `use {what, i}` | Open chest `i`, ring bell `i`, gather from plant or rock `i`, or `fish` (cast, then pull). The server checks distance and state |
 | `form {show}` | The wand's transformation begins. Refused without the wand in hand |
 | `craft {id}`, `eat {id}` | Make a recipe, drink a tonic |
 | `build {kind, x, y, z, r}`, `unbuild {id}` | Place or take away a piece. The server checks place, cost, distance, limits and permission |
 | `visit {pid?}`, `homeset {visit, build}` | Go to a home island, your own without `pid`; who may come and help |
+| `quest {id}` | Take a quest on, or hand it in. The server checks who stands where and what is done |
+| `partyrace {mode, course}` | The leader takes the party into a race |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 
 | Server to client | Meaning |
@@ -150,6 +157,8 @@ Not used, because it would not help here:
 | `won`, `saves`, `kept {n}` | What you have earned; the server's copy of outfits; a save arrived |
 | `hp {hp, why}`, `dodge`, `pow {w, x, y, z}` | Your hearts; a dodge; a hit somewhere near |
 | `drop`, `took`, `opened`, `sealed`, `found`, `bells`, `event` | Loot, chests, secrets, the bridge, world events |
+| `quest {id, done?}`, `line {by, at?}`, `bite`, `reel {got?, early?, lost?, full?}` | A quest begins or ends; somebody's line goes out or in; yours has a bite; what came of it |
+| `partyrace {by, name, mode, course, secs}` | The party races in that many seconds |
 | `lid {i, up}` | A chest in the endless land was emptied or is full again |
 | `node`, `got`, `crafted`, `nocraft` | A plant was used up or is back; what you picked up; how making went |
 | `built {p, from}`, `unbuilt {id, to}`, `nobuild {why}` | A piece from this tick on, or until it; why not |
@@ -160,11 +169,13 @@ A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start ti
 
 ## Adding a region
 
-Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<id>'` in another one. `npm run build`, then `npm test`, which checks that every shrine and portal stands on firm ground and leads somewhere. `lights`, `chests`, `bells`, `foes`, `people`, `pools`, `ring`, `events` and `secrets` are optional lists, described at the top of the file. Keep the order of `lights` and `chests` once players have found some: they are recorded by position.
+Add an entry to `ISLANDS` in `src/regions.js`, and a portal with `to: 'region:<id>'` in another one. `npm run build`, then `npm test`, which checks that every shrine and portal stands on firm ground and leads somewhere. `lights`, `chests`, `bells`, `foes`, `people`, `pools` (which can be fished), `ring`, `events` and `secrets` are optional lists, described at the top of the file. Keep the order of `lights` and `chests` once players have found some: they are recorded by position.
 
 A material, a recipe or a building piece is a line in `src/items.js`; `test/test_craft.js` checks that every one of them can be had and paid for. Plants and rocks (`nodes`), workbenches (`stations`) and building ground (`plot`) are fields of a region.
 
-A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/beast_page.js`); its `move` picks one of the attacks there are (lunge, swoop, slam, shoot, laser, blink, burst). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
+A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/beast_page.js`); its `move` picks one of the attacks there are (lunge, swoop, slam, shoot, laser, blink, burst). Several attacks in `moves` and `boss: true` make a boss, with its health at the top of the screen. A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
+
+A new quest is an entry in `QUESTS` (`src/quests.js`, described at its top), for somebody in a region's `people`. A new fish is a line in `FISH` and one in `ITEMS`. `test/test_quests.js` checks that what they name exists.
 
 A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), a shape in `MODEL`, colours in `CLASSIC` and a way to hold it in `HOLD` (`src/weapon_page.js`). Its attacks name a swing from `SWINGS`. Add it at the end, because players' inputs carry its number. `test/test_weapons.js` checks its balance and tries every attack. At most 15 fit in the four bits.
 
@@ -180,6 +191,8 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
 - A punch is judged where things are on the server now, not where the puncher saw them. The reach is generous to make up for it; players with a slow line will still miss fast targets sometimes.
 - A piece cannot be placed where a player stands, so somebody can be in the way on purpose. The owner can close the island to visitors; in The Commons, blocking does not help.
+- A boss has the same health for one player as for eight.
+- Somebody who arrives while a line is in the water does not see that line.
 - Islands load whole, with a loading screen. Only the endless land is made while you walk. It cannot be built on, and what was gathered or opened there is forgotten when the server restarts.
 - Singleplayer progress lives in the browser only. Clearing its storage deletes it, and it can be edited by whoever owns the browser, which is why it never counts online.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
@@ -194,6 +207,6 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
 | 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, fourteen creatures and a boss's island, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
-| 5 | The endless land, covered by `test/test_land.js` and `test/test_wilds.js`. Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
+| 5 | The endless land, racing as a party in one step, eight quests, fishing, two more bosses with a region of their own. Ghost Route is played from the world, without health or combat | Done, covered by `test/test_land.js`, `test/test_wilds.js`, `test/test_quests.js` and `test/test_deeds.js` |
 | Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

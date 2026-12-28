@@ -6,7 +6,8 @@ const STACK=999, ITEMS={
   wood:{name:'Wood',kind:'Materials',color:'#a8764a',from:'young trees'}, stone:{name:'Stone',kind:'Materials',color:'#b9b1a6',from:'loose rocks'}, plant:{name:'Plants',kind:'Materials',color:'#7cc24e',from:'bushes'},
   metal:{name:'Metal',kind:'Materials',color:'#7f97a3',from:'ore in High Reach and The Commons'}, crystal:{name:'Crystals',kind:'Materials',color:'#6fd8f0',from:'crystal clusters'}, stardust:{name:'Stardust',kind:'Materials',color:'#ffd36b',from:'star flowers, which are rare'},
   plank:{name:'Planks',kind:'Parts',color:'#d9a066'}, ingot:{name:'Ingots',kind:'Parts',color:'#a9c0cc'}, cloth:{name:'Cloth',kind:'Parts',color:'#e85b3f'},
-  tonic:{name:'Berry tonic',kind:'Useful',color:'#e2452b',heal:2,text:'Mends two hearts'},
+  silverfin:{name:'Silverfin',kind:'Fish',color:'#a9c0cc',from:'still water and the sea'}, sunfish:{name:'Sunfish',kind:'Fish',color:'#f5a64c',from:'deep water, sometimes'}, starfin:{name:'Starfin',kind:'Fish',color:'#ffd36b',from:'the sea of the Endless Land, very rarely'},
+  tonic:{name:'Berry tonic',kind:'Useful',color:'#e2452b',heal:2,text:'Mends two hearts'}, stew:{name:'Fish stew',kind:'Useful',color:'#d9824a',heal:3,text:'Mends three hearts'}, feast:{name:'Sunfish feast',kind:'Useful',color:'#ffb52e',heal:5,text:'Mends every heart'},
 };
 const NODES={
   tree:{name:'young tree',hits:3,gives:{wood:3},back:60}, rock:{name:'loose rock',hits:3,gives:{stone:3},back:60}, bush:{name:'bush',hits:1,gives:{plant:2},back:45},
@@ -14,7 +15,7 @@ const NODES={
 };
 const STATIONS={bench:'workbench',forge:'forge',altar:'star altar'};
 const CRAFTS=[
-  {id:'plank',name:'Planks',at:'bench',cost:{wood:2},item:['plank',2]}, {id:'cloth',name:'Cloth',at:'bench',cost:{plant:3},item:['cloth',1]}, {id:'tonic',name:'Berry tonic',at:'bench',cost:{plant:4},item:['tonic',1]},
+  {id:'plank',name:'Planks',at:'bench',cost:{wood:2},item:['plank',2]}, {id:'cloth',name:'Cloth',at:'bench',cost:{plant:3},item:['cloth',1]}, {id:'tonic',name:'Berry tonic',at:'bench',cost:{plant:4},item:['tonic',1]}, {id:'stew',name:'Fish stew',at:'bench',cost:{silverfin:1,plant:1},item:['stew',1]}, {id:'feast',name:'Sunfish feast',at:'bench',cost:{sunfish:1,plant:2},item:['feast',1]},
   {id:'ingot',name:'Ingots',at:'forge',cost:{metal:2,wood:1},item:['ingot',1]}, {id:'dust',name:'Stardust',at:'altar',cost:{crystal:6,plant:4},item:['stardust',1]},
   {id:'crown',name:'Leaf crown (headwear)',at:'bench',cost:{plant:12,wood:4},made:'crown'}, {id:'lamp',name:'Lantern pack (back)',at:'forge',cost:{ingot:3,crystal:4,cloth:2},made:'lamp'}, {id:'halo',name:'Star halo (headwear)',at:'altar',cost:{stardust:4,crystal:8},made:'halo'},
   {id:'spear',name:'Spear (weapon)',at:'bench',cost:{plank:3,stone:4,cloth:1},made:'spear'}, {id:'bow',name:'Bow (weapon)',at:'bench',cost:{plank:4,cloth:2,plant:6},made:'bow'}, {id:'katana',name:'Katana (weapon)',at:'forge',cost:{ingot:5,plank:1,cloth:1},made:'katana'}, {id:'wand',name:'Magical Girl Wand (weapon)',at:'altar',cost:{stardust:6,crystal:10,cloth:2},made:'wand'},

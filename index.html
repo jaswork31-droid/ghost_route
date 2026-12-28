@@ -105,7 +105,8 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #hearts i{width:28px;height:26px;background:var(--ink);clip-path:path('M14 25C5 18 0 13 0 7.5A7 7 0 0 1 14 4.5 7 7 0 0 1 28 7.5C28 13 23 18 14 25Z')}#hearts i.on{background:var(--hot)}
 #hud.under::before{content:'';position:fixed;inset:0;background:#0b6f8a70}#hud.hurt::after{content:'';position:fixed;inset:0;box-shadow:inset 0 0 18vmin #e2452bcc;animation:fade .3s reverse both}
 #talk{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:min(560px,90vw);background:var(--cream);color:var(--ink);padding:14px 18px;border-radius:14px}#talk b{display:block;font:400 22px/1.1 "Lilita One",Rubik,sans-serif;color:var(--hot);margin-bottom:4px}#talk small{display:block;margin-top:6px;opacity:.8}
-#hud.world #racers{top:92px!important}#hud:has(+#menu:not([hidden])) :is(#life,#talk){display:none}#hud:has(#talk:not([hidden])) :is(#hint,#prompt){display:none}
+#hud.world #racers{top:92px!important}#hud:has(+#menu:not([hidden])) :is(#life,#talk){display:none}#hud:has(#talk:not([hidden])) :is(#hint,#prompt,#arm){display:none}
+#boss{position:absolute;left:50%;top:20px;transform:translateX(-50%);width:min(380px,44vw);text-align:center}#boss b{display:block;font:400 24px/1.2 "Lilita One",Rubik,sans-serif;color:var(--cream);text-shadow:0 0 4px var(--ink),0 0 8px var(--ink)}#boss i{display:block;height:14px;background:var(--ink);border-radius:7px;overflow:hidden}#boss span{display:block;height:100%;background:var(--hot)}#boss[hidden],#hud:has(+#menu:not([hidden])) #boss{display:none}@media(max-width:1000px){#boss{top:84px}}
 #build{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:94vw;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:14px;text-align:center;font-weight:600}#build[hidden]{display:none}
 #kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;font-size:14px;margin-bottom:6px}#kinds span{padding:2px 8px;border-radius:8px}#kinds .on{background:var(--hot)}#piece b{font:400 22px/1.2 "Lilita One",Rubik,sans-serif;margin-right:10px}#piece .short{color:#ffb9a5}#build small{display:block;font-weight:400}
 #hud:has(#build:not([hidden])) :is(#hint,#prompt){display:none}#hud:has(+#menu:not([hidden])) #build{display:none}
@@ -131,6 +132,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 <body>
 <div id="hud">
   <div id="time">0.00</div><div id="sub"></div><div id="life" hidden><span id="hearts" role="img"></span><span id="finds"></span></div>
+  <div id="boss" hidden><b></b><i><span></span></i></div>
   <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
   <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="talk" role="status" hidden><b id="talkName"></b><span id="talkText"></span><small id="talkMore"></small></div>
   <div id="arm" hidden><img id="armIcon" alt=""><div><b id="armName"></b><small id="armKeys"></small><span><i id="armBar"></i></span></div></div>
@@ -3035,7 +3037,8 @@ const STACK=999, ITEMS={
   wood:{name:'Wood',kind:'Materials',color:'#a8764a',from:'young trees'}, stone:{name:'Stone',kind:'Materials',color:'#b9b1a6',from:'loose rocks'}, plant:{name:'Plants',kind:'Materials',color:'#7cc24e',from:'bushes'},
   metal:{name:'Metal',kind:'Materials',color:'#7f97a3',from:'ore in High Reach and The Commons'}, crystal:{name:'Crystals',kind:'Materials',color:'#6fd8f0',from:'crystal clusters'}, stardust:{name:'Stardust',kind:'Materials',color:'#ffd36b',from:'star flowers, which are rare'},
   plank:{name:'Planks',kind:'Parts',color:'#d9a066'}, ingot:{name:'Ingots',kind:'Parts',color:'#a9c0cc'}, cloth:{name:'Cloth',kind:'Parts',color:'#e85b3f'},
-  tonic:{name:'Berry tonic',kind:'Useful',color:'#e2452b',heal:2,text:'Mends two hearts'},
+  silverfin:{name:'Silverfin',kind:'Fish',color:'#a9c0cc',from:'still water and the sea'}, sunfish:{name:'Sunfish',kind:'Fish',color:'#f5a64c',from:'deep water, sometimes'}, starfin:{name:'Starfin',kind:'Fish',color:'#ffd36b',from:'the sea of the Endless Land, very rarely'},
+  tonic:{name:'Berry tonic',kind:'Useful',color:'#e2452b',heal:2,text:'Mends two hearts'}, stew:{name:'Fish stew',kind:'Useful',color:'#d9824a',heal:3,text:'Mends three hearts'}, feast:{name:'Sunfish feast',kind:'Useful',color:'#ffb52e',heal:5,text:'Mends every heart'},
 };
 const NODES={
   tree:{name:'young tree',hits:3,gives:{wood:3},back:60}, rock:{name:'loose rock',hits:3,gives:{stone:3},back:60}, bush:{name:'bush',hits:1,gives:{plant:2},back:45},
@@ -3043,7 +3046,7 @@ const NODES={
 };
 const STATIONS={bench:'workbench',forge:'forge',altar:'star altar'};
 const CRAFTS=[
-  {id:'plank',name:'Planks',at:'bench',cost:{wood:2},item:['plank',2]}, {id:'cloth',name:'Cloth',at:'bench',cost:{plant:3},item:['cloth',1]}, {id:'tonic',name:'Berry tonic',at:'bench',cost:{plant:4},item:['tonic',1]},
+  {id:'plank',name:'Planks',at:'bench',cost:{wood:2},item:['plank',2]}, {id:'cloth',name:'Cloth',at:'bench',cost:{plant:3},item:['cloth',1]}, {id:'tonic',name:'Berry tonic',at:'bench',cost:{plant:4},item:['tonic',1]}, {id:'stew',name:'Fish stew',at:'bench',cost:{silverfin:1,plant:1},item:['stew',1]}, {id:'feast',name:'Sunfish feast',at:'bench',cost:{sunfish:1,plant:2},item:['feast',1]},
   {id:'ingot',name:'Ingots',at:'forge',cost:{metal:2,wood:1},item:['ingot',1]}, {id:'dust',name:'Stardust',at:'altar',cost:{crystal:6,plant:4},item:['stardust',1]},
   {id:'crown',name:'Leaf crown (headwear)',at:'bench',cost:{plant:12,wood:4},made:'crown'}, {id:'lamp',name:'Lantern pack (back)',at:'forge',cost:{ingot:3,crystal:4,cloth:2},made:'lamp'}, {id:'halo',name:'Star halo (headwear)',at:'altar',cost:{stardust:4,crystal:8},made:'halo'},
   {id:'spear',name:'Spear (weapon)',at:'bench',cost:{plank:3,stone:4,cloth:1},made:'spear'}, {id:'bow',name:'Bow (weapon)',at:'bench',cost:{plank:4,cloth:2,plant:6},made:'bow'}, {id:'katana',name:'Katana (weapon)',at:'forge',cost:{ingot:5,plank:1,cloth:1},made:'katana'}, {id:'wand',name:'Magical Girl Wand (weapon)',at:'altar',cost:{stardust:6,crystal:10,cloth:2},made:'wand'},
@@ -3117,7 +3120,7 @@ function piecesAt(t){
    Which weapon somebody holds and which buttons they press is part of their input (see KEYBITS), so wield() below runs in step with movement on both sides: at once in the browser, and with the last word on the server.
    What a blow or a shot does is decided in life.js, on the server or for somebody who plays alone. How it all looks is in weapon_page.js.
 
-   A new weapon is a new entry. need: what makes it yours, in the same words as clothes use ('lights:5', 'made:katana', 'beat:golem', 'chests:1').
+   A new weapon is a new entry. need: what makes it yours, in the same words as clothes use ('lights:5', 'made:katana', 'beat:golem', 'chests:1', 'done:crabs' for a quest). a|b: either will do.
    hit: the attacks that follow each other on the main button; alt: the second button; charge: the main button held for `secs` after the first blow, then let go; spec: the special. draw: seconds to draw fully; such a weapon shoots when you let go
    An attack: name, a (its animation), secs, at [when it lands], hit (damage), reach, cone (cosine of half its width, -1 is all around), push.
      step, dash, leap, kick: how it moves you: a pace when you are slow, a rush ahead, a jump off the ground, a jump from anywhere. land: it waits until you are down
@@ -3125,7 +3128,7 @@ function piecesAt(t){
      cool: seconds until it can be used again. One special at a time: its rest is shared by all weapons */
 const EQUIP=36, LINGER=84;                             // ticks: taking a weapon in hand; how long a row of blows waits for the next
 const WEAPONS={
-  katana:{name:'Katana',kind:'Blade',need:'made:katana',text:'Quick, even cuts. The third one bites.',
+  katana:{name:'Katana',kind:'Blade',need:'made:katana|done:queen',text:'Quick, even cuts. The third one bites.',
     hit:[{name:'Cut',a:'cutR',secs:.36,at:[.15],hit:2,reach:3,cone:.2,push:6,step:7},{name:'Back cut',a:'cutL',secs:.36,at:[.15],hit:2,reach:3,cone:.2,push:6,step:7},{name:'Falling cut',a:'over',secs:.5,at:[.22],hit:3,reach:3.3,cone:.4,push:12,step:9}],
     alt:{name:'Rising cut',a:'rise',secs:.5,at:[.16],hit:3,reach:3,cone:.3,push:5,leap:11,cool:1.6}, charge:{secs:.5,name:'Drawing cut',a:'cutR',at:[.12,.24],len:.55,hit:4,reach:3.4,cone:0,push:9,dash:26},
     spec:{name:'Thousand petals',a:'flurry',secs:1,at:[.15,.28,.41,.54,.67,.85],hit:2,reach:4,cone:-.2,push:3,step:6,cool:9}},
@@ -3137,19 +3140,19 @@ const WEAPONS={
     hit:[{name:'Sweep',a:'sweepR',secs:.8,at:[.36],hit:4,reach:4.4,cone:-.15,push:10,step:6},{name:'Back sweep',a:'sweepL',secs:.8,at:[.36],hit:4,reach:4.4,cone:-.15,push:10,step:6}],
     alt:{name:'Reap',a:'spin',secs:.85,at:[.25,.6],hit:3,reach:4.4,cone:-1,push:8,cool:2.5}, charge:{secs:.7,name:'Harvest',a:'over',at:[.4],len:.8,hit:8,reach:4.8,cone:.3,push:14,step:9},
     spec:{name:'Crescent storm',a:'spin3',secs:1.5,at:[.25,.5,.75,1,1.3],hit:3,reach:4.9,cone:-1,push:5,step:7,cool:12}},
-  nunchucks:{name:'Nunchucks',kind:'Chain',need:'beat:5',text:'Five blows before you can say so.',
+  nunchucks:{name:'Nunchucks',kind:'Chain',need:'beat:5|done:crabs',text:'Five blows before you can say so.',
     hit:[{name:'Flick',a:'cutR',secs:.2,at:[.1],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Flick',a:'cutL',secs:.2,at:[.1],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Under',a:'rise',secs:.24,at:[.11],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Over',a:'over',secs:.24,at:[.12],hit:1,reach:2.8,cone:.1,push:3,step:7},{name:'Crack',a:'sweepR',secs:.38,at:[.17],hit:3,reach:3,cone:0,push:11,step:8}],
     alt:{name:'Wheel',a:'twirl',secs:.7,at:[.12,.27,.42,.57],hit:1,reach:3,cone:-.2,push:4,step:5,cool:1.6}, charge:{secs:.45,name:'Snap',a:'over',at:[.18],len:.42,hit:5,reach:3.2,cone:.2,push:15,step:9},
     spec:{name:'Dragonfly',a:'spin3',secs:1.1,at:[.1,.22,.34,.46,.58,.7,.82,.98],hit:1,reach:3.4,cone:-1,push:3,step:8,cool:8}},
-  spear:{name:'Spear',kind:'Polearm',need:'made:spear',text:'Keeps them at a distance. The second button vaults you.',
+  spear:{name:'Spear',kind:'Polearm',need:'made:spear|done:starfin',text:'Keeps them at a distance. The second button vaults you.',
     hit:[{name:'Thrust',a:'thrust',secs:.4,at:[.17],hit:2,reach:4.9,cone:.86,push:7,step:5},{name:'Thrust',a:'thrust',secs:.4,at:[.17],hit:2,reach:4.9,cone:.86,push:7,step:5},{name:'Long thrust',a:'lunge',secs:.56,at:[.24],hit:4,reach:5.5,cone:.84,push:12,step:9}],
     alt:{name:'Vault',a:'vault',secs:.55,at:[.12],hit:2,reach:3.4,cone:-.2,push:10,leap:14.5,dash:15,cool:1.4}, charge:{secs:.6,name:'Skewer',a:'lunge',at:[.1,.22,.34],len:.5,hit:3,reach:4.8,cone:.7,push:6,dash:30},
     spec:{name:'Whirlwind staff',a:'spin3',secs:1.2,at:[.2,.45,.7,1],hit:3,reach:4.4,cone:-1,push:13,step:5,cool:10}},
-  hammer:{name:'War Hammer',kind:'Great weapon',need:'beat:golem',text:'Slow. Nothing stays where it was.',
+  hammer:{name:'War Hammer',kind:'Great weapon',need:'beat:golem|done:drones',text:'Slow. Nothing stays where it was.',
     hit:[{name:'Swing',a:'sweepR',secs:.9,at:[.44],hit:5,reach:3.4,cone:0,push:19,step:6},{name:'Overhead',a:'over',secs:1,at:[.5],hit:6,reach:3.6,cone:.3,push:17,step:6}],
     alt:{name:'Ground slam',a:'slam',secs:.95,at:[.5],hit:4,area:4.6,push:13,leap:9,land:true,fx:'slam',cool:2.6}, charge:{secs:.8,name:'Anvil',a:'over',at:[.42],len:.9,hit:11,reach:3.8,cone:.2,push:26,step:8},
     spec:{name:'Falling star',a:'slam',secs:1.15,at:[.75],hit:10,area:6.8,push:19,leap:16,land:true,fx:'slam',cool:13}},
-  bow:{name:'Bow',kind:'Bow',need:'made:bow',text:'Hold to draw, let go to shoot. A full draw flies flat and far.',draw:.85,
+  bow:{name:'Bow',kind:'Bow',need:'made:bow|done:lamps',text:'Hold to draw, let go to shoot. A full draw flies flat and far.',draw:.85,
     hit:[{name:'Arrow',a:'loose',secs:.26,at:[.02],hit:1,grow:5,push:7,shot:{kind:'arrow',speed:26,grow:30,g:9,r:.18}}],
     alt:{name:'Three at once',a:'loose',secs:.4,at:[.12],hit:2,push:6,shot:{kind:'arrow',speed:40,g:8,r:.18,n:3,spread:.12},cool:2.2},
     spec:{name:'Rain of arrows',a:'loose',secs:.6,at:[.2],hit:2,push:3,shot:{kind:'arrow',speed:30,r:.4,n:14,rain:3.4},cool:11}},
@@ -3245,7 +3248,7 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
       const y=max(1.5,round(fy)),h=6+floor(r()*2);keep=9;level_(fx,fz,y,7,14);put('ruin',fx,fz,7,7,y-1,y+h);put('ruin',fx+1.5,fz+1.5,4,4,y+h,y+h+5.5);nodes.push([biome===2?'geode':'flower',fx+1.5,y+h+5.5,fz+1.5]);if(out>300)foes.push(['leech',fx+3.8,y+h-2,fz])}
     else if(u<.42){                                  // a long wall to run along
       const y=max(1.5,round(fy)),x_=r()<.5;keep=8;level_(fx,fz,y,6,12);x_?put('ruin',fx,fz,34,1.4,y-6,y+7):put('ruin',fx,fz,1.4,34,y-6,y+7);if(r()<.5)o.chest={x:fx+(x_?0:3),y,z:fz+(x_?3:0)}}
-    else if(u<.47&&out>300){const y=max(1.5,round(fy));keep=11;level_(fx,fz,y,8,16);foes.push([out>1500&&u>.462?'wyvern':biome>1?'golem':'sentinel',fx,y,fz]);nodes.push(['ore',fx+5,y,fz+4],['geode',fx-5,y,fz-4])}
+    else if(u<.47&&out>300){const y=max(1.5,round(fy));keep=11;level_(fx,fz,y,8,16);foes.push([out>1500&&u>.462?['wyvern','colossus','queen'][floor(u*1e6)%3]:biome>1?'golem':'sentinel',fx,y,fz]);nodes.push(['ore',fx+5,y,fz+4],['geode',fx-5,y,fz-4])}
     // what grows and lies about, on ground that is dry and not steep, clear of whatever was built
     const spot_=()=>{const x=x0+3+r()*(CELL-6),z=z0+3+r()*(CELL-6),y=at(x,z);return y>1&&y<58&&steep(x,z)<.75&&!((x-fx)*(x-fx)+(z-fz)*(z-fz)<keep*keep)&&!boxes.some(b=>x+1.6>b.x0&&x-1.6<b.x1&&z+1.6>b.z0&&z-1.6<b.z1)?[x,y,z]:null};
     const wood=noise(mx/210+9,mz/210,14)*1.6+[.35,.75,.05,-.45][biome];
@@ -3315,6 +3318,7 @@ const ISLANDS={
     events:['shower'],shower:[[-28,28,-24,32],[-15,15,-88,-56]],
     stations:[['bench',26,0,2,1]],nodes:[['tree',-8,0,-20],['tree',6,0,-24],['tree',-28,0,8],['tree',10,0,-66],['bush',-6,0,30],['bush',22,0,-22],['bush',-10,0,-70],['bush',-66,-2,-12],['rock',29,0,-20],['rock',12,0,-82],['rock',-84,-2,-30],['rock',56,1,76],['rock',80,1,90],['geode',92,4,8],['flower',72,1,94]],
     people:[
+      {name:'Marlo',x:-18,y:0,z:84,yaw:-1.57,wear:{head:'rainhat',main:'dusk',neck:'short',back:'none'},talk:[['',['The water is good today. It is good every day, that is the trouble with it: you never get up and leave.']]]},
       {name:'Wick',x:13,y:0,z:-9.4,yaw:-.9,wear:{head:'mushroom',main:'sage',neck:'short'},talk:[['lights:5',['Welcome to First Light. Sit down whenever you like: the fire mends you, and so do the shrines.','Small lights hang about these islands. Some are high, some are under water. Bring back five and I will have more to say.']],['finds:1',['Five lights! They suit you.','Look at the lake in the south some time. I do not mean the top of it.']],['',['You know these islands better than I do now. Come and sit.']]]},
       {name:'Pim',x:-10.6,y:0,z:-12,yaw:-1.6,wear:{head:'cat',main:'sky',back:'none'},talk:[['chests:1',['See the cliff? Jump at it and keep pushing. You get about eight metres before your hands give up, so rest on the ledge.','There are three bells: one up here, one on the small islands in the east, one just west of us. Ring all three within forty seconds and look west.']],['',['You found a chest! There is one more for every place that looks too far to reach.']]]},
       {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Crabs, drones and leeches live over there. {ghost} is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They draw back before they strike. Dash, slide or dive at that moment and they go straight past you.','And keep away from the round ones with spikes. When they swell up, run.']],['',['Ten embers. Good hands. Harder ones live in High Reach, through the blue gate, and the worst of all beyond that.']]]}],
@@ -3332,19 +3336,20 @@ const ISLANDS={
       ruin(-14.5,84,1,30,-6,-1.6);ruin(14.5,84,1,30,-6,-1.6);ruin(0,69.5,28,1,-6,-1.6);ruin(0,98.5,28,1,-6,-1.6);ruin(8,93,9,8,-3.2,-2.7);
       isle(36,84,7,7,.5);isle(64,84,40,40,1);cliff(76,72,12,12,.6,7);isle(-68,24,16,16,0)}},
   reach:{name:'High Reach',
-    shrines:[[0,0,12],[0,7,-58],[52,-3,-40]],
+    shrines:[[0,0,12],[0,7,-58],[52,-3,-40],[-27,-1,-30]],
     ring:{x:8,y:0,z:-8,r:6},
     lights:[[0,2.5,-33],[0,8,-64],[60,-2,-48],[34,-.5,-16],[-13,6,8],[14,6.2,-6],[0,3,-91],[88,-2,-50]],
-    chests:[{x:94,y:-3,z:-50,embers:20},{x:0,y:2,z:-93}],
+    chests:[{x:94,y:-3,z:-50,embers:20},{x:0,y:2,z:-93},{x:-65,y:-2,z:-50,embers:30}],
     secrets:[{id:'eyrie',name:'The Far Side of the Tower',x:0,y:2,z:-92,r:4}],
-    foes:[['aerobat',34,-1.5,-14],['hawk',0,1.5,-33],['golem',86,-3,-44],['spitter',58,-3,-34],['sharpshooter',46,-3,-46],['mantis',-9,5,3],['drone',12,0,10],['drone',-10,0,-14]],
+    foes:[['aerobat',34,-1.5,-14],['hawk',0,1.5,-33],['golem',86,-3,-44],['spitter',58,-3,-34],['sharpshooter',46,-3,-46],['mantis',-9,5,3],['drone',12,0,10],['drone',-10,0,-14],['colossus',-52,-2,-36]],
     events:['shower','swarm'],shower:[[-19,19,-19,19],[41,63,-51,-29]],den:[84,-3,-34],
     nodes:[['ore',46,-3,-48],['ore',60,-3,-32],['ore',14,0,-16],['ore',92,-3,-32],['geode',-15,0,-15],['geode',44,-3,-32],['geode',76,-3,-50],['rock',16,0,14],['rock',58,-3,-50],['tree',-8,0,-16],['bush',-4,0,-16],['flower',-3,7,-63],['flower',3,2,-90]],
     people:[{name:'Orrin',x:-6,y:0,z:7,yaw:-2.2,wear:{head:'pilot',main:'gold',back:'none'},talk:[['chests:3',['High Reach. Mind the hawk: it hangs back, then dives. Step aside and hit it while it is low.','The golem in the east lifts its fists before it hits the ground. Be in the air when they land.','The purple one with the tentacles spits orbs that turn into platforms. Use them.']],['',['The ring by the pillars is for friends who want to spar. Step in together, and step out to stop.','The gate in the west leads to the Broken Crown. Something large and black flies there. Do not go alone unless you must.']]]}],
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:18,yaw:0},{to:'region:crown',name:'The Broken Crown',x:-17.5,y:0,z:-10,yaw:Math.PI/2}],
     build({isle,cliff,ruin}){
       isle(0,0,40,40,0);isle(0,-33,12,12,1.5);cliff(0,-58,16,16,-4,7,false);isle(52,-40,24,24,-3);isle(34,-14,10,10,-1.5);
-      ruin(-14,-6,1.2,1.2,0,5);ruin(14,-6,1.2,1.2,0,5);cliff(-13,8,10,12,-.4,5);isle(84,-40,26,26,-3);isle(0,-92,8,8,2)}},
+      ruin(-14,-6,1.2,1.2,0,5);ruin(14,-6,1.2,1.2,0,5);cliff(-13,8,10,12,-.4,5);isle(84,-40,26,26,-3);isle(0,-92,8,8,2);
+      isle(-27,-30,8,8,-1);isle(-52,-36,34,34,-2);for(const [x,z,h] of [[-64,-26,4],[-42,-24,2.6],[-62,-44,2],[-42,-48,5]])ruin(x,z,2,2,-2,h-2)}},      // the west: where the Colossus sleeps
   crown:{name:'The Broken Crown',
     shrines:[[0,0,44],[-52,1,-20],[52,1,-20]],
     lights:[[0,.6,28],[-52,7,-31],[59,2,-12],[0,1.2,-72],[-20,8.2,-52],[20,8.2,-52]],
@@ -3354,11 +3359,18 @@ const ISLANDS={
     events:['shower'],shower:[[-24,24,-64,-20],[-10,10,34,50]],
     nodes:[['ore',-61,1,-14],['ore',61,1,-28],['geode',-61,1,-28],['geode',61,1,-14],['geode',-20,0,-64],['flower',22,0,-62],['flower',-60,1,-21],['rock',11,0,48],['bush',-11,0,40]],
     people:[{name:'Ivo',x:-6,y:0,z:47,yaw:-.7,wear:{head:'wizard',main:'cream',neck:'short',back:'none'},talk:[['beat:wyvern',['The Broken Crown. The Obsidian Wyvern sleeps above the ring of pillars, and it does not sleep deeply.','It throws itself down, then it breathes fire, and so on in turn. The pillars stop the fire. Hit it when it is low and tired.','West of here something hides behind your back, and in the east a machine draws a line in the air. Be off that line when it lights up.']],['',['You brought it down. It will be back, they always are. So will you, I think.']]]}],
-    portals:[{to:'region:reach',name:'High Reach',x:0,y:0,z:51,yaw:0}],
+    portals:[{to:'region:reach',name:'High Reach',x:0,y:0,z:51,yaw:0},{to:'region:court',name:'The Hollow Court',x:11.4,y:0,z:42,yaw:Math.PI/2}],
     build({isle,cliff,ruin}){
       isle(0,44,26,20,0);isle(0,8,22,30,0);isle(0,28,6,8,-.5);isle(0,-42,56,56,0);isle(-52,-20,24,24,1);isle(52,-20,24,24,1);isle(-34,-10,8,6,0);isle(34,-10,8,6,0);isle(0,-10,8,6,-.4);isle(0,-72,16,12,0);
       for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;ruin(Math.cos(a)*19,-42+Math.sin(a)*19,2.2,2.2,0,i%3?9:5)}
       cliff(-20,-52,7,7,-.4,7);cliff(20,-52,7,7,-.4,7);ruin(-52,-31,10,1.2,.6,6);ruin(-46,-24,1.2,6,1,3.4);ruin(58,-20,1.2,7,1,3.6);ruin(50,-28,5,1.2,1,3);ruin(-4,-76.5,1,1,0,5);ruin(4,-76.5,1,1,0,5);ruin(0,-77,5,1,0,3)}},
+  court:{name:'The Hollow Court',
+    shrines:[[0,0,16]],lights:[[0,1,2],[-24,1.2,-8],[24,1.2,-8],[-24,1.2,-52],[24,1.2,-52]],
+    chests:[{x:0,y:0,z:-54,embers:40}],secrets:[],events:['shower'],shower:[[-26,26,-56,-4]],
+    foes:[['queen',0,0,-32],['wisp',-19,0,-12],['wisp',19,0,-12]],
+    nodes:[['geode',-25,0,-30],['geode',25,0,-30],['flower',-6,0,-55],['flower',6,0,-55]],people:[],
+    portals:[{to:'region:crown',name:'The Broken Crown',x:0,y:0,z:23,yaw:0}],
+    build({isle,ruin}){isle(0,17,16,20,0);isle(0,2.5,6,10,0);isle(0,-30,56,56,0);for(let i=0;i<6;i++){const s=i%2*2-1;ruin(s*(13+(i>>1)*2),-18-(i>>1)*12,2.4,2.4,0,[7,3,9][i>>1])}ruin(-6,-57,1.4,1.4,0,8);ruin(6,-57,1.4,1.4,0,8);ruin(0,-57.4,6,1,0,4)}},
   wilds:{name:'The Endless Land',one:true,land:48,   // made by makeLand as somebody comes near. Everybody online shares this one seed; alone you choose your own
     shrines:[[0,4,0]],lights:[],chests:[],secrets:[],people:[],events:[],
     portals:[{to:'region:haven',name:'First Light',x:0,y:4,z:21,yaw:0}],
@@ -3385,10 +3397,44 @@ function regionCourse(id,seed){                       // seed: which land, for a
 }
 const stands=q=>[q.x,q.y,q.z].every(Number.isFinite)&&max(abs(q.x),abs(q.z))<(land?land.EDGE:WIDE)&&(boxesNear(q.x,q.z),true)&&free(q.x,q.y+.05,q.z,TALL)&&abs(groundAt(q.x,q.z,q.y+.3)-q.y)<.4;   // can somebody be put back here?
 
+/* ---------- Quests and fish ----------
+   Data and one rule, used by the server and by every browser. A new quest is a new entry and nothing else.
+   at, who: the region and the name of the person who gives it and takes it back. after: a need (see count in the catalogue) before they speak of it
+   What it asks is one of down: [kind of FOES, how many, counted from when you took it on], bring: {item: how many}, which are handed over, or need: anything the catalogue can count
+   embers, gives: {item: how many}: what you get. A weapon or a piece of clothing is a reward when its own need says 'done:<id>'
+   ask: what they say when they offer it, say: the task in one line, thanks: what they say at the end */
+const QUESTS={
+  supper:{name:'Supper for Two',at:'haven',who:'Marlo',bring:{silverfin:3},embers:15,gives:{stew:2},say:'Catch three Silverfins',
+    ask:['Stand still at the edge of the water, face it, and press {use}. When the float goes under, press {use} again. Not before!','Bring me three Silverfins and I will cook for both of us.'],thanks:['Three, and all of them fat ones. Here, two bowls. A stew mends three hearts.']},
+  starfin:{name:'The One That Shines',at:'haven',who:'Marlo',after:'done:supper',bring:{starfin:1},embers:30,say:'Catch a Starfin. The sea of the Endless Land has more of them',
+    ask:['There is a fish that glows like a lantern. I have seen it twice in forty years.','They say the sea in the Endless Land has more of them. Bring me one, and my old spear is yours. I am done with chasing.'],thanks:['Look at it. Look at it! ... No, I will let it go again tonight.','A promise is a promise: the spear is yours.']},
+  crabs:{name:'Crab Season',at:'haven',who:'Sable',after:'embers:10',down:['crab',6],embers:15,say:'Drive off six Sky Crabs',
+    ask:['The crabs are getting bold. Yesterday one of them took my lunch.','Drive off six of them, here or anywhere, and I will show you what two sticks and a chain can do.'],thanks:['Six! I heard the last one from here.','These are nunchucks. Mind your elbows.']},
+  lamps:{name:'A Lamp for Every Night',at:'haven',who:'Wick',after:'finds:1',need:'lights:18',embers:25,say:'Find eighteen small lights',
+    ask:['You found the nook under the lake. Then you are the one I have been waiting for.','Every light you bring home is a night nobody gets lost. Find eighteen of them, on whatever island, and you may have my bow. It wants somebody who looks up.'],thanks:['Eighteen. Come and see how it looks from the cliff after dark.','And here is the bow, as I said.']},
+  drones:{name:'Clear Skies',at:'reach',who:'Orrin',after:'chests:3',down:['drone',8],embers:25,say:'Bring down eight Sky Drones',
+    ask:['The drones report to something. I would sleep better if there were fewer of them.','Bring down eight and take my hammer. My back will thank you.'],thanks:['Quiet up there. I had forgotten what that sounds like.','The hammer is by the pillar. Swing it once and wait for it to come round.']},
+  colossus:{name:'The Mountain That Walks',at:'reach',who:'Orrin',after:'done:drones',need:'beat:colossus',embers:40,gives:{stardust:3},say:'Bring down the Tempest Colossus, west of the ring in High Reach',
+    ask:['West of here, over the stepping stone, something is asleep that I took for a hill.','It shakes the ground, so be in the air. It throws rocks, so do not stand still. Take friends if you have any.'],thanks:['So that was the thunder. Take these. I found them where it used to lie.']},
+  queen:{name:'An Audience',at:'crown',who:'Ivo',after:'beat:wyvern',need:'beat:queen',embers:60,say:'Defeat the Hollow Queen, through the gate in the Broken Crown',
+    ask:['The throne in the north is empty because she left it. The gate over there leads to where she holds court now.','A ring of light goes out from her: jump it, or find the gap. Then she is behind you. Then the floor. Always in that order, she is very proper.','End it, and you shall have the blade that was made for her guard.'],thanks:['Then the crown is only a word again. Good.','The blade is yours. She never deserved the people who carried it.']},
+  stores:{name:'Room for One More',at:'commons',who:'Tamsin',after:'made:1',bring:{plank:10,stone:20},embers:20,gives:{ingot:4},say:'Bring ten Planks and twenty Stone',
+    ask:['More people come here every week, and all of them want a roof.','If you bring ten planks and twenty stone for the common store, I can spare some ingots.'],thanks:['That is a whole house, that is. Here are the ingots.']},
+};
+/* How far somebody is with a quest: s is shut, new, on, ready or done; n of `of`. count: the catalogue's, which the server and the page each hand in */
+function questOf(id,won,count){
+  const Q=QUESTS[id],on=won.quest[id];if(won.done.includes(id))return {s:'done',n:1,of:1};if(!on){if(Q.after){const [n,of]=count(Q.after,won);if(n<of)return {s:'shut',n:0,of:1}}return {s:'new',n:0,of:1}}
+  const l=Q.bring&&Object.entries(Q.bring),[n,of]=Q.down?[on-1,Q.down[1]]:l?[l.reduce((s,[k,v])=>s+min(v,won.bag[k]||0),0),l.reduce((s,[,v])=>s+v,0)]:count(Q.need,won);return {s:n>=of?'ready':'on',n:min(n,of),of}}
+/* What bites. [item, how often in a pool, how often in the sea] */
+const FISH=[['silverfin',66,50],['sunfish',22,33],['starfin',3,10],['wood',9,7]], BITE=150;      // BITE: ticks to pull, which has to leave room for a slow line
+const waterTop=(x,z)=>{if(land)return land.h(x,z)<-1.2?0:null;const o=ISLANDS[net.region]?.pools?.find(o=>abs(x-o.x)<o.w/2-.5&&abs(z-o.z)<o.l/2-.5);return o?o.y:null};
+/* Where a line would land for somebody who stands like this: a few metres ahead, if there is water a little below their feet */
+function castAt(b){if(!b.ground||b.swim||hypot(b.vx,b.vz)>1.5)return null;for(const d of [4,5.5,7]){const x=b.x-sin(b.yaw)*d,z=b.z-cos(b.yaw)*d,y=waterTop(x,z);if(y!==null&&b.y>y-.6&&b.y<y+4)return [x,y,z]}return null}
 /* ---------- Life on the islands: hearts, punches, creatures, treasure, bells and events ----------
    Used by the server for everybody and by the page for the world you explore alone, so the rules are the same in both. Never loaded for a race.
    openLife(region, env) keeps one island. Every tick: one(q) for each player after they moved, then all(players).
    A player q: {id, r: runner, won: what they have found so far, hp}. env says what happens: say(q,m) to one player, near(x,y,z,m) and tell(m) to everybody,
+   quest(q,id,what) begins, counts on ('more') or finishes a quest and says whether it did; count is the catalogue's.
    earn(q,kind,key,embers) returns whether it was new, more(q,n) gives embers, portal(q,to), trade(q,cost,gives,made) pays and receives in one step or not at all.
    What is built: may(q,piece) says who may take a piece away or, without a piece, add one; keep(q,piece,cost) pays for it, stores it and returns it with its number, drop(q,piece) deletes it and gives its cost back */
 const HEARTS=5, BELLT=40, SPANT=60, LOOTT=40, EVERY=300, FILLS=600;           // seconds: a bell rings, the bridge of light stays, loot lies about, between two events, until a chest of the endless land is full again
@@ -3412,6 +3458,10 @@ const FOES={
   sentinel:{name:'Sky Sentinel',hp:14,r:1.1,h:2.4,speed:2.8,see:26,leash:16,reach:22,wind:1.4,hit:2,push:9,rest:1.9,back:70,embers:12,loot:{metal:4,ingot:1},move:'laser',dash:0,len:.35,heavy:true,keep:10},
   wyvern:{name:'Obsidian Wyvern',hp:70,r:2.4,h:2.2,fly:5.5,speed:10,see:48,leash:60,reach:20,wind:1,hit:2,push:16,rest:1.8,back:240,embers:40,loot:{stardust:5,crystal:8,ingot:2},heavy:true,boss:true,move:'swoop',dash:26,len:.95,
     shot:{kind:'fire',speed:22,r:.5},moves:[{},{move:'shoot',shots:5,spread:.2,reach:26,wind:1.1,len:.4,hit:1},{},{move:'shoot',shots:9,spread:.35,reach:26,wind:1.3,len:.4,hit:1}]},
+  colossus:{name:'Tempest Colossus',hp:60,r:2.3,h:4.6,speed:4,see:26,leash:24,reach:6,wind:1.1,hit:2,push:18,rest:1.5,back:240,embers:35,loot:{stone:12,metal:6,ingot:3,stardust:2},heavy:true,boss:true,move:'slam',dash:0,len:.3,
+    shot:{kind:'rock',speed:17,g:14,r:.6},moves:[{},{move:'shoot',shots:3,spread:.3,reach:24,wind:1,len:.35,hit:1,push:12},{wind:.8,reach:7},{move:'shoot',shots:7,spread:.24,reach:24,wind:1.3,len:.35,hit:1,push:12}]},
+  queen:{name:'Hollow Queen',hp:80,r:1.1,h:3.5,speed:5,see:30,leash:30,reach:22,wind:1.2,hit:1,push:12,rest:1.3,back:240,embers:45,loot:{stardust:6,cloth:4,crystal:6},heavy:true,boss:true,move:'shoot',dash:0,len:.35,shots:14,spread:.449,
+    shot:{kind:'bolt',speed:15,r:.3},moves:[{},{move:'blink',dash:15,len:.35,reach:18,hit:2},{move:'slam',reach:7,wind:1,hit:2,push:16}]},
 };
 const IDLE_=0, CHASE=1, WARN=2, STRIKE=3, HURT=4, GONE=5;
 /* A new event is a new entry. begin and step get the island's life; it ends by itself after secs, or when step returns true */
@@ -3461,7 +3511,7 @@ function openLife(id,env){
     if(L.T>=s.until||s.y<WATER)landed(s)}
   function landed(s){s.done=true;if(s.splash)blast(s.q,s.x-s.vx*.012,s.y-s.vy*.012,s.z-s.vz*.012,s.splash,s.hit,s.push);env.near(s.x,s.y,s.z,{k:'shotend',id:s.id,x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2)});
     if(s.disc&&s.y>WATER&&L.discs.length<12){const from=L.T+(env.lag||1),o={id:s.id,x:Math.round(s.x*2)/2,y:Math.round((max(s.y,groundAt(s.x,s.z,s.y+1))+.7)*4)/4,z:Math.round(s.z*2)/2,from,to:from+s.disc*120};L.discs.push(o);discAt(o);env.tell({k:'disc',o})}}
-  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)&&!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
+  function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)){if(!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);for(const k in q.won.quest){const D=QUESTS[k]?.down;if(D?.[0]===f.type&&q.won.quest[k]<=D[1]&&!q.won.done.includes(k))env.quest(q,k,'more')}}env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
   /* Harm to a creature. push: how hard it is thrown; firm: enough to stop a heavy one. A creature that was just stopped is not stopped again at once, so nothing can be held still by a quick weapon */
   function wound(f,q,n,push,dx,dz,firm,fist){
     f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
@@ -3512,8 +3562,17 @@ function openLife(id,env){
     const {kind,x,y,z,r}=o,p=env.keep(q,{kind,x,y,z,r},PIECES[kind].cost);if(!p)return no('You do not have what it takes');const from=net.T+env.lag;pieceAt(p,from);env.tell({k:'built',p,from})};
   L.unbuild=(q,id)=>{const o=net?.pieces.find(o=>o.id===id),b=q.r.p;if(!o||!well(q)||L.T<(q.built||0)||hypot(o.x/2-b.x,o.y/4-b.y,o.z/2-b.z)>18)return;q.built=L.T+12;
     if(!env.may(q,o))return env.say(q,{k:'nobuild',why:'This belongs to somebody else'});env.drop(q,o);const to=net.T+env.lag;pieceGone(id,to);env.tell({k:'unbuilt',id,to})};
+  /* Taking on a quest, or handing it in: beside the person who gives it, and only when it is time for that */
+  L.quest=(q,k)=>{const Q=Object.hasOwn(QUESTS,k)&&QUESTS[k],o=Q&&Q.at===id&&R.people.find(o=>o.name===Q.who);if(!o||!well(q)||far(o,q.r.p)>6.5)return;const {s}=questOf(k,q.won,env.count);if(s==='new'&&env.quest(q,k,'begin'))env.say(q,{k:'quest',id:k});else if(s==='ready'&&env.quest(q,k,'finish'))env.say(q,{k:'quest',id:k,done:1})};
+  /* Fishing: the line goes out, some seconds later something bites, and only then is it worth pulling. When that is, and what it was, nobody hears before it happens */
+  const reel=(q,m)=>{q.line=null;env.near(q.r.p.x,q.r.p.y,q.r.p.z,{k:'line',by:q.id});env.say(q,{k:'reel',...m})};
+  function fish(q){
+    const b=q.r.p,o=q.line;if(!well(q)||L.T<(q.pick||0))return;q.pick=L.T+30;
+    if(!o){const at=castAt(b);if(!at)return;q.line={bite:L.T+240+Math.random()*600|0,x:b.x,z:b.z,on:false};return env.near(b.x,b.y,b.z,{k:'line',by:q.id,at:at.map(v=>+v.toFixed(2))})}
+    if(!o.on)return reel(q,{early:1});let r=Math.random()*FISH.reduce((s,f)=>s+f[land?2:1],0);const [k]=FISH.find(f=>(r-=f[land?2:1])<0)||FISH[0];if((q.won.bag[k]||0)>=STACK)return reel(q,{full:k});env.trade(q,{},{[k]:1});reel(q,{got:k})}
   /* What F does to a thing on the island. The caller has checked nothing: distance and state are checked here */
   L.use=(q,kind,i)=>{
+    if(kind==='fish')return fish(q);
     if(kind==='node'){const N=nodeOf(i);if(N&&well(q)&&L.T>=(q.pick||0)&&far({x:N[1],y:N[2],z:N[3]},q.r.p)<3.4){q.pick=L.T+48;chip(q,i)}return}
     const o=kind==='chest'?chestOf(i):kind==='bell'?R.bells?.[i]:null,b=q.r.p;if(!o||!well(q)||far(o,b)>3.8)return;
     if(kind==='chest'&&G){                            // a chest out here is for whoever comes first, and fills again after a while. So nothing about it has to be kept for each player
@@ -3522,6 +3581,7 @@ function openLife(id,env){
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
     const T=L.T,b=q.r.p;q.hp??=HEARTS;
+    if(q.line){const o=q.line;if(q.out||hypot(b.x-o.x,b.z-o.z)>1||b.punch>0||b.mv)reel(q,{});else if(!o.on&&T>=o.bite){o.on=true;env.say(q,{k:'bite'})}else if(T>o.bite+BITE)reel(q,{lost:1})}
     if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const {yaw,arm=0,cool=0,altT=0}=b;q.r.p=Object.assign(spawn(),{yaw,arm,cool,altT,prep:0,was:1});env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
     if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
     const M=b.arm&&b.mv&&ATTACKS[ARMS[b.arm]][b.mv];if(M&&(b.mvT!==q.mvT||b.mv!==q.mv)&&M.at.includes(b.mvT))blow(q,M);q.mvT=b.mvT;q.mv=b.mv;
@@ -5142,13 +5202,13 @@ const DEFAULT=Object.fromEntries(Object.entries(SLOTS).map(([k,s])=>[k,s[3]]));
 /* Progress. Everything is a count or a list of names, so a new item only needs a line like 'stars:10' */
 const CHAL={plat:'Use your ghost, or a platform made from it, as a foothold three times in one run',air:'Cross the middle of a street section without touching the street',deck:'Bounce off your ghost onto the ice-blue deck above an intersection',beat:'Beat your best run by 2 seconds or more',clean:'Finish without bumping into anyone'};
 const AREAS={deck:'the ice-blue deck',back:'the end of the street behind the start',gate:'the passage your ghost opens'}, SECRETS={awn:'three awnings in a row',boom:'a pile-up seen from close by',roof:'an emote on a rooftop'};
-const HOW={levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,wins:n=>n>1?`Win ${n} online races`:'Win an online race',golds:n=>`Earn a gold medal on ${n} online courses`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
+const HOW={done:id=>`Finish the quest ${QUESTS[id].name} for ${QUESTS[id].who} in ${ISLANDS[QUESTS[id].at].name}`,levels:n=>n>1?`Finish ${n} different cities`:'Finish a city',records:n=>n>1?`Beat your own best time ${n} times`:'Beat your own best time',stars:n=>`Collect ${n} floating stars`,wins:n=>n>1?`Win ${n} online races`:'Win an online race',golds:n=>`Earn a gold medal on ${n} online courses`,areas:n=>`Find ${n} of ${Object.keys(AREAS).length} hidden areas`,secrets:n=>`Discover ${n} of ${Object.keys(SECRETS).length} secrets`,
   lights:n=>`Find ${n} small lights in the world`,beat:k=>FOES[k]?`Defeat the ${FOES[k].name}`:`Defeat ${k} kinds of creature`,made:k=>`Make it: ${CRAFTS.find(c=>c.made===k)?.name.replace(/ \(.*/,'')||k}`,embers:n=>`Gather ${n} embers in the world`,chests:n=>n>1?`Open ${n} chests in the world`:'Open a chest in the world',finds:n=>`Find ${n} secret places in the world`,
   region:(k,n)=>`Finish ${n>1?n+' cities':'a city'} with a ${CHUNKS[k].name.toLowerCase()} section`,chal:k=>CHAL[k]};
 /* What an item needs, and whether a record of progress is enough for it. The server cuts everything from PALETTE to here out of the page: there is one list */
 function needOf(slot,id){const it=SLOTS[slot][2][id];return slot==='main'||slot==='accent'?it[2]:slot==='sig'?'':it[1]}
-function count(need,won=mine()){const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
-  return k==='region'?[won.regions[a],+b]:k==='chal'||k==='beat'&&!+a||k==='made'&&!+a?[+won[k].includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds','embers'].includes(k)?[won[k],+a]:[won[k].length,+a]}
+function count(need,won=mine()){if(need.includes('|'))return need.split('|').map(n=>count(n,won)).sort((a,b)=>b[0]/b[1]-a[0]/a[1])[0];const [k,a,b]=need.split(':'),bits=n=>{let c=0;for(;n;n&=n-1)c++;return c};
+  return k==='region'?[won.regions[a],+b]:k==='chal'||k==='beat'&&!+a||(k==='made'||k==='done')&&!+a?[+won[k].includes(a),1]:k==='stars'?[Object.values(won.sky).reduce((s,v)=>s+bits(v),0),+a]:['records','wins','golds','embers'].includes(k)?[won[k],+a]:[won[k].length,+a]}
 function meets(need,won){if(!need)return true;const [n,of]=count(need,won);return n>=of}
 /* ---------- End of the catalogue ---------- */
 const AS=(new URLSearchParams(location.search).get('as')||'').replace(/\W/g,'').slice(0,8), KEY_='ghost-route-online'+(AS&&':'+AS), NAME_='ghost-route-name'+(AS&&':'+AS), CLOSET='ghost-route-wardrobe'+(AS&&':'+AS), ONLINE=document.documentElement.hasAttribute('data-online');      // ?as=2 is a second player in the same browser, for testing
@@ -5157,7 +5217,7 @@ let multi=false;                                     // which of the two is in u
 const names_=(l,o)=>Array.isArray(l)?[...new Set(l)].filter(k=>typeof k==='string'&&(!o||Object.hasOwn(o,k))):[], num_=v=>Number.isFinite(v)&&v>0?Math.floor(v):0;
 function record_(won={}){                            // read back with care: anything unknown is dropped
   const sky={},regions={};for(const [k,v] of Object.entries(won.sky||{}))if(num_(v))sky[k]=num_(v);for(const k in CHUNKS)regions[k]=num_(won.regions?.[k]);
-  return {levels:names_(won.levels),records:num_(won.records),wins:num_(won.wins),golds:num_(won.golds),sky,areas:names_(won.areas,AREAS),secrets:names_(won.secrets,SECRETS),chal:names_(won.chal,CHAL),regions,lights:names_(won.lights),chests:names_(won.chests),finds:names_(won.finds),embers:num_(won.embers),made:names_(won.made),beat:names_(won.beat,FOES),bag:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,min(STACK,num_(won.bag?.[k]))]).filter(([,n])=>n))}}
+  return {levels:names_(won.levels),records:num_(won.records),wins:num_(won.wins),golds:num_(won.golds),sky,areas:names_(won.areas,AREAS),secrets:names_(won.secrets,SECRETS),chal:names_(won.chal,CHAL),regions,lights:names_(won.lights),chests:names_(won.chests),finds:names_(won.finds),embers:num_(won.embers),made:names_(won.made),done:names_(won.done,QUESTS),quest:Object.fromEntries(Object.keys(QUESTS).map(k=>[k,num_(won.quest?.[k])]).filter(([,n])=>n)),beat:names_(won.beat,FOES),bag:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,min(STACK,num_(won.bag?.[k]))]).filter(([,n])=>n))}}
 const NONE=record_(), mine=()=>multi?proven||NONE:wardrobe.won;
 function have(need,won){return meets(need,won||mine())}
 const wardrobe=(()=>{
@@ -5168,7 +5228,7 @@ const wardrobe=(()=>{
 function useSave(on){if(multi===on)return;multi=on;const {at,fits}=wardrobe;Object.assign(wardrobe,wardrobe.away);wardrobe.away={at,fits};stage.trying=null;redress()}
 function onlyOwned(){                                // the multiplayer outfits hold only what was earned in multiplayer
   for(const f of netCloset().fits)for(const k in f.wear)if(!meets(needOf(k,f.wear[k]),proven||NONE))f.wear[k]=DEFAULT[k]}
-function howTo(need,won){const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'||k==='made'||k==='beat'?HOW[k](a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
+function howTo(need,won){if(need.includes('|'))return need.split('|').map(n=>howTo(n,won)).join(', or ');const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'||k==='made'||k==='beat'||k==='done'?HOW[k](a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
 const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>!e[2].hide&&have(e[1],won)).map(e=>e[0]),...Object.values(WEAPONS).filter(W=>have(W.need,won)).map(W=>W.name)];
 const writeWardrobe=()=>{const one=q=>({at:q.at,fits:q.fits});try{localStorage.setItem(CLOSET,JSON.stringify({...one(multi?wardrobe.away:wardrobe),won:wardrobe.won,dirty:wardrobe.dirty,online:one(netCloset())}))}catch{}},
   keepWardrobe=()=>{if(multi){wardrobe.dirty++;saveSoon()}writeWardrobe()};      // dirty: multiplayer changes the server has not confirmed yet
@@ -6301,6 +6361,7 @@ Object.assign(HEAR,{
   w:m=>{if(on_.wire.on&&inWorld())on_.wire.snap(m)},
   who(m){if(!inWorld())return;const was=on_.names.get(m.who.id);on_.names.set(m.who.id,m.who);if(was&&m.who.id!==on_.race.id)dropActor(m.who.id);drawPage()},
   portal(){if(!inWorld())return;onlinePause();on_.tab='Play';on_.portal=true;drawPage()},
+  partyrace(m){on_.results=null;sound('land',.5);toast(m.by===on_.you?.id?`The party races in ${m.secs} seconds`:`${m.name} takes the party to ${courseName(m.course)} in ${m.secs} seconds. Esc, then Leave, to stay behind`,m.secs*1000)},
   lost(){if(on_.solo)return;offline();setTimeout(goHome,1500)},
   away(){}, bye(){on_.bye=true;toast('The server is restarting. You will be back in a moment.',6000);say_('The server is restarting. This page reconnects by itself.')},
   greeted(m){toast(`${m.name} waves at you`,2200);on_.waved=m.pid},
@@ -6312,7 +6373,7 @@ Object.assign(HEAR,{
 function saveSoon(){if(!ONLINE)return;clearTimeout(on_.saveT);on_.saveT=setTimeout(sendSaves,600)}
 const sendSaves=()=>{if(proven){const {at,fits}=netCloset();send_({k:'save',n:wardrobe.dirty,at,fits,prefs:set})}}, sky_=w=>Object.values(w.sky).join();
 Object.assign(HEAR,{
-  won(m){const was=proven;proven=m.won;if(laying)buildBar();fillBag();if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}if(inWorld()&&!net.solo)lit(was,proven)},
+  won(m){const was=proven;proven=m.won;if(laying)buildBar();fillBag();if(!was)return;announce(allOpen(was),allOpen(proven));if(sky_(was)!==sky_(proven)&&net){fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7)}if(inWorld()&&!net.solo){lit(was,proven);questNews(was,proven)}},
   kept(m){if(m.n===wardrobe.dirty){wardrobe.dirty=0;writeWardrobe()}},
   saves({saves:s}){                                   // changes made here that never arrived go first; otherwise the server's copy counts
     const now=()=>{onlyOwned();writeWardrobe();if(!stage.trying)redress();if(stage.on)fill()};if(!s||wardrobe.dirty){wardrobe.dirty||=1;now();return sendSaves()}
@@ -6349,6 +6410,8 @@ function hudWorld(now){
   const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
+/* The leader of a party takes everybody along in one step */
+const partyRace=()=>party_.lead===on_.you?.id&&party_.list.length>1&&!on_.room?[el('h3',{},'Race as a party'),el('p',{},'Everybody in your party who is not racing already goes along, wherever they are. They have five seconds to say no.'),el('div',{className:'row'},pickCourse(),...['race','hunt'].map((mode,i)=>act_(MODENAME[mode]+' together',()=>send_({k:'partyrace',mode,course:on_.course}),i?'item':'go')))]:[];
 /* The World page of the menu */
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
@@ -6356,7 +6419,7 @@ const PAGE_WORLD=()=>{
   l.push(inWorld()?row(act_('Back to the island',backToRace,'go'),act_('Bag',()=>openBag()),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Controls',()=>show('keys')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe'))));
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
-      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))));
+      q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))),...partyRace());
   if(inWorld()){const here=[...on_.names.values()].filter(q=>q.pid!==me_.id),pals=new Set(on_.friends.map(f=>f.pid)),mates=new Set(P.map(q=>q.pid));
     l.push(el('h3',{},'On this island'),here.length?el('ol',{},...here.map(q=>el('li',{},el('span',{className:'who'},q.name),!mates.has(q.pid)&&act_('Invite to party',()=>send_({k:'invite',pid:q.pid})),pals.has(q.pid)?el('span',{className:'small'},'friend'):act_('Add friend',()=>send_({k:'friendly',pid:q.pid})),
       ...(on_.more===q.pid?[act_('Block',()=>send_({k:'block',pid:q.pid})),act_('Report chat',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'chat'});drawPage()}),act_('Report name',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'name'});drawPage()})]:[act_('More',()=>{on_.more=q.pid;drawPage()})])))):el('p',{},'Nobody else yet. Friends you add can join you here.'))}
@@ -6368,7 +6431,7 @@ const PAGE_WORLD=()=>{
 const wild=new THREE.Group(), things=new THREE.Group();scene.add(wild,things);     // creatures and loot; what stands on the island
 let life=null;                                       // {hp, drops, bells, span, event} as last heard, on whichever island we are
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
-function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
+function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=$('boss').hidden=true;casts.clear();talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
   beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,lids:new Set(l.lids),drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
@@ -6450,7 +6513,7 @@ function drawLife(mv,now){
     const f=clamp((now-d.t0)/900,0,1);o.position.set(d.x,d.y+.5+(d.from||0)*(1-f*f)+sin(t*3+d.x)*.08,d.z);o.rotation.y=t*2}
   for(const o of [...wild.children])if(o.drop&&!life.drops.has(o.drop))wild.remove(o);
   (R.people||[]).forEach((q,i)=>{const o=actor('n'+i,q.wear),d=hypot(q.x-p.x,q.z-p.z),a={x:q.x,y:q.y,z:q.z,yaw:d<9?Math.atan2(q.x-p.x,q.z-p.z):q.yaw,pose:0,vx:0,vy:0,vz:0};a.yaw=o.yawNow=(o.yawNow??q.yaw)+Math.atan2(sin(a.yaw-(o.yawNow??q.yaw)),cos(a.yaw-(o.yawNow??q.yaw)))*min(1,mv*5);
-    if(d<70&&drawActor(o,a,mv))tag(o,q.name,q.x,q.y,q.z);else hideActor(o)});
+    if(d<70&&drawActor(o,a,mv))tag(o,q.name+questMark(q),q.x,q.y,q.z);else hideActor(o)});drawLines(now);drawBoss();
   if(talking&&hypot(talking.who.x-p.x,talking.who.z-p.z)>6)talk(null);
   $('hud').classList.toggle('under',land?cam.position.y<0&&land.h(cam.position.x,cam.position.z)<0:(R.pools||[]).some(o=>abs(cam.position.x-o.x)<o.w/2&&abs(cam.position.z-o.z)<o.l/2&&cam.position.y<o.y&&cam.position.y>o.y-o.d-1));
   const counts=`${life.hp} ${won.lights.length} ${won.embers}`;if(counts!==life.counts){life.counts=counts;$('hearts').replaceChildren(...[...Array(HEARTS)].map((_,i)=>el('i',{className:i<life.hp?'on':''})));$('hearts').setAttribute('aria-label',`${life.hp} of ${HEARTS} hearts`);
@@ -6458,15 +6521,16 @@ function drawLife(mv,now){
 }
 /* What F can do here, closest first: a person, a chest you have not opened, a bell that is still */
 function usable(){
-  if(!life||!life.hp)return null;const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
+  if(!life||!life.hp)return null;if(casts.has(on_.race.id))return {d:0,say:biting?'F: pull!':'F: take the line in',go:()=>useIt('fish',0)};const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
   for(const q of R.people||[])add(q,3.4,`F: talk to ${q.name}`,()=>talk(q));(R.chests||[]).forEach((c,i)=>{if(!mine().chests.includes(net.region+':'+i))add(c,3.4,'F: open the chest',()=>useIt('chest',i))});
   (R.bells||[]).forEach((c,i)=>{if(net.T>life.bells[i]&&net.T>life.span[1])add(c,3.4,'F: ring the bell',()=>useIt('bell',i))});
   if(land)for(const c of landCells(p.x,p.z)){const i=land.idOf(c,0);if(c.chest&&!life.lids.has(i))add(c.chest,3.4,'F: open the chest',()=>useIt('chest',i));c.nodes.forEach(([k,x,y,z],j)=>{if(nodeUp(i+j))add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i+j))})}
   (R.nodes||[]).forEach(([k,x,y,z],i)=>{if(life.nodes[i])add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i))});
+  if(!l.length&&castAt(p))return {d:0,say:'F: fish here',go:()=>useIt('fish',0)};
   if(!l.length)for(const k of stationsNear())return {d:0,say:`F: use the ${STATIONS[k]}`,go:()=>openBag('Make')};return l.sort((a,b)=>a.d-b.d)[0]}
 function talk(q){                                    // open, turn the page, or close
-  if(q&&talking?.who!==q)talking={who:q,i:0,pages:q.talk.find(([need])=>!need||!meets(need,mine()))[1]};else if(q)talking.i++;if(!q||talking.i>=talking.pages.length)talking=null;
-  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+': goodbye'}}
+  if(q&&talking?.who!==q)talking={who:q,i:0,...sayOf(q)};else if(q&&++talking.i>=talking.pages.length&&talking.quest)ask('quest',{id:talking.quest});if(!q||talking.i>=talking.pages.length)talking=null;
+  $('talk').hidden=!talking;if(talking){$('talkName').textContent=talking.who.name;$('talkText').textContent=tell(talking.pages[talking.i]);$('talkMore').textContent=talking.i<talking.pages.length-1?K('use')+': go on':K('use')+(talking.quest?talking.ready?': hand it in':': I will do it. Walk away to say no':': goodbye')}}
 /* ---------- The endless land: what you see of it ----------
    land.js decides what there is; this only draws the part of it that is near. Nothing here is ever asked by the rules, so a cell that is not drawn still exists.
    Ground: one mesh a cell, finer the nearer it is (LODS), with a skirt that hides the step between two sizes. Trees, rocks and grass: one instanced mesh a kind,
@@ -6699,6 +6763,14 @@ const LOOK={                                         // tiles: 'colour' or 'colo
     parts:[...two(s=>{const a=[0,0,-.1],W=[2.1,.62,-1.05],F=[[a,W,[3.5,.1,-.34]],[a,[2.08,.58,-1],[3.0,-.1,.78]],[a,[1.8,.46,-.7],[2.0,-.1,1.34]],[a,[.8,.16,.2],[1.05,-.1,1.4]],[a,[.1,0,.4],[.16,-.12,1.1]]].map(f=>flip(s,f));return [{at:[s*.46,1.34,-.1],kind:'flap',side:s,l:[...web(F,{nu:8,nv:6,sag:.16,hem:.26,torn:3,k:s+4}).map(g=>[g,1]),[sleeve(flip(s,[[0,0,-.1,.17,.16],[.9,.36,-.6,.13,.12],[2.1,.64,-1.08,.1,.1],[2.9,.46,-.8,.06,.06],[3.52,.1,-.34,.005,.005]]),7,4),0],...[1,2,3].map(i=>[sleeve(F[i].slice(1).map((q,k)=>[...q,k?.006:.07,k?.006:.07]),5,4),i%2?2:0]),[sleeve(flip(s,[[2.1,.66,-1.08,.05,.05],[2.18,.84,-1.26,.035,.035],[2.12,.9,-1.46,.004,.004]]),5,2),4]]}]}),
       {at:[0,1.02,1.32],kind:'tail',l:[[sleeve([[0,0,0,.25,.23],[0,-.12,.6,.2,.18],[0,-.12,1.3,.13,.12],[0,.06,2,.07,.07],[0,.26,2.5,.03,.03]],8,3),0],...[0,1,2,3,4].map(i=>[spike(0,.12-.02*i,.24+i*.4,0,.24-.02*i,.16,.06,4,.5),i%2?1:4]),...two(s=>[[sleeve(flip(s,[[0,.22,2.32,.03,.03],[.18,.3,2.56,.12,.02],[.16,.42,2.92,.005,.005]]),4,2),1]])]}]}),
 };
+/* Two that grew out of smaller ones: the same shapes, larger, with more on them */
+const grown=(q,k)=>{const l=o=>(o||[]).map(([g,c])=>[g.scale(k,k,k),c]);return {...q,body:l(q.body),glow:l(q.glow),parts:q.parts.map(e=>({...e,at:e.at.map(v=>v*k),l:l(e.l),glow:l(e.glow)}))}};
+LOOK.colossus=()=>{const q=grown(LOOK.golem(),1.7);q.tiles=['#8d86a8:crack','#6d6590:crack','#b9b3cc',NIGHT,'#e2452b','#453d58'];
+  q.body.push(...[-2,-1,0,1,2].map(i=>[spike(i*.36,4.15-abs(i)*.16,.1,i*.16,.8-abs(i)*.14,.12,.2,5),4]),...two(s=>[[spike(s*1.55,4,.1,s*.5,.7,.1,.24,5),4],[rock(.6,s*1.6,3.75,.05,1.15,.8,1.1,s+13),2]]));
+  q.parts.push({at:[0,3.3,0],kind:'spin',l:[],glow:[0,1,2].map(i=>[new THREE.OctahedronGeometry(.24).scale(.7,1.5,.7).translate(cos(i*2.094)*3,.5+sin(i*2)*.3,sin(i*2.094)*3),'#8fe4ff'])});return q};
+LOOK.queen=()=>{const q=grown(LOOK.sharpshooter(),2);q.tiles=['#efe4f4','#4a1f4f:cloth','#241330:cloth',NIGHT,'#e2452b:cloth'];
+  q.body.push(...[...Array(7)].map((_,i)=>{const a=-2.6+i*.866-.0;return [spike(sin(a)*.42,3.16,-.06+cos(a)*.4,sin(a)*.26,.62+(i%2)*.24,cos(a)*.22,.1,5),4]}),[cloak([[.42,2.3],[.9,1.5],[1.1,.7],[1.2,.12]],{n:22,fold:.1,rag:.18,k:11,open:1.5}),1]);
+  q.parts.push({at:[0,2,0],kind:'spin',l:[],glow:[0,1,2,3,4].map(i=>[new THREE.OctahedronGeometry(.13).scale(.6,1.7,.6).translate(cos(i*1.257)*1.9,sin(i*2.5)*.3,sin(i*1.257)*1.9),'#ff5fd0'])});return q};
 /* Paint: eight tiles of 16 x 32, each lit from above, with brush marks and a pattern */
 const PATTERN={crack(g,r,d){g.strokeStyle=d;for(let i=0;i<4;i++){g.beginPath();let x=r()*16,y=r()*32;g.moveTo(x,y);for(let k=0;k<3;k++)g.lineTo(x+=(r()-.5)*9,y+=r()*7);g.stroke()}},leaf(g,r,d){g.strokeStyle=d;g.beginPath();g.moveTo(8,0);g.lineTo(8,32);for(let i=0;i<6;i++){g.moveTo(8,i*6);g.lineTo(0,i*6+5);g.moveTo(8,i*6);g.lineTo(16,i*6+5)}g.stroke()},scale(g,r,d){g.strokeStyle=d;for(let j=0;j<8;j++)for(let i=0;i<5;i++){g.beginPath();g.arc(i*4+(j%2)*2,j*4,2,0,Math.PI);g.stroke()}},
   dots(g,r,d){g.fillStyle=d;for(let i=0;i<9;i++)g.fillRect(r()*15|0,r()*31|0,2,2)},fur(g,r,d){g.strokeStyle=d;for(let i=0;i<18;i++){const x=r()*16,y=r()*30;g.beginPath();g.moveTo(x,y);g.lineTo(x+(r()-.5)*2,y+4);g.stroke()}},cloth(g,r,d){g.strokeStyle=d;for(let i=1;i<4;i++){g.beginPath();g.moveTo(i*4,0);g.lineTo(i*4+(r()-.5)*3,32);g.stroke()}},panel(g,r,d){g.strokeStyle=d;g.strokeRect(1.5,1.5,13,12);g.strokeRect(1.5,16.5,13,14);g.fillStyle=d;for(const [x,y] of [[3,3],[12,3],[3,28],[12,28]])g.fillRect(x,y,1,1)}};
@@ -6716,7 +6788,7 @@ const skinOf=type=>LOOKED[type]??=(()=>{const q=LOOK[type](),map=hide_(q.tiles,O
 function beast(id,type){
   let o=wild.children.find(o=>o.foe===id);if(o)return o;const G=skinOf(type),dress_=(o,e)=>{if(e.g){const b=new THREE.Mesh(e.g,G.m);b.castShadow=b.receiveShadow=true;o.add(b)}if(e.glow)o.add(new THREE.Mesh(e.glow,eyeM));return o};
   o=dress_(new THREE.Group(),G.body);o.foe=id;o.parts=G.parts.map(e=>{const w=dress_(new THREE.Group(),e);w.position.set(...e.at);w.kind=e.kind;w.side=e.side||1;w.ph=e.ph||0;o.add(w);return w});
-  const F=FOES[type];if(['slam','burst'].includes(F.move)){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}if(F.move==='laser'){o.beam=new THREE.Mesh(beamG,beamM);wild.add(o.beam)}wild.add(o);return o}
+  const F=FOES[type];if([F,...F.moves||[]].some(m=>['slam','burst'].includes(m.move))){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}if(F.move==='laser'){o.beam=new THREE.Mesh(beamG,beamM);wild.add(o.beam)}wild.add(o);return o}
 const typeOf=id=>{if(land)return land.foe(+id.slice(1))?.[0]||'drone';const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'drone'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
 function drawBeasts(now){
   const here=new Set();
@@ -6744,12 +6816,12 @@ function drawBeasts(now){
     if(o.ring&&(wind||A.move==='slam'&&go)){o.ring.visible=true;o.ring.position.set(a.x,ground(),a.z);o.ring.scale.setScalar(A.move==='slam'?(A.reach+1)*(go?1:max(.05,wind)):A.area)}
     if(A.move==='slam'&&go&&o.st!==STRIKE){puff(a.x,a.y,a.z,40,DUST,8,2,.6);if(hypot(a.x-p.x,a.z-p.z)<12)shake=max(shake,.4)}
     const aim=life.aims.get(id);if(o.beam&&aim&&(st===WARN||go)&&now-aim.at<1400){const x=a.x-sin(a.yaw)*F.r,y=a.y+F.h*.62,z=a.z-cos(a.yaw)*F.r,l=hypot(aim.to[0]-x,aim.to[1]-y,aim.to[2]-z);o.beam.visible=true;o.beam.position.set(x,y,z);o.beam.lookAt(...aim.to);const w=go?.2*(1-a.et/A.len*.7):.025;o.beam.scale.set(w,w,l);if(go&&o.st!==STRIKE)puff(...aim.to,26,SPARK,5,3,.4)}
-    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${F.hp>8?'♥ '+max(0,a.act):'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if(!F.boss&&st===IDLE_&&a.act===F.hp||hypot(a.x-p.x,a.z-p.z)>(F.boss?70:30))o.tag.hidden=true}
+    o.st=st;o.scale.set(sx*k,sy*k,sx*k);tag(o,`${F.name} ${F.hp>8?'♥ '+max(0,a.act):'♥'.repeat(max(0,a.act))}`,a.x,a.y+F.h-1.7,a.z);if((F.boss?st!==IDLE_:st===IDLE_&&a.act===F.hp)||hypot(a.x-p.x,a.z-p.z)>(F.boss?70:30))o.tag.hidden=true}
   for(const o of [...wild.children])if(o.foe&&!here.has(o.foe)){o.tag?.remove();if(o.ring)wild.remove(o.ring);if(o.beam)wild.remove(o.beam);wild.remove(o)}
 }
 /* Things in flight. A shot is told once, when it leaves and when it lands; in between every page works out where it is */
 const flyM=c=>new THREE.MeshBasicMaterial({color:new THREE.Color(c).multiplyScalar(1.9)});
-const SHOT={bolt:{g:()=>new THREE.OctahedronGeometry(.16).scale(1,1,2.8),m:()=>flyM('#ff5fb8'),c:[2.2,.6,1.5]}, orb:{g:()=>ico(.36,0,0,0),m:()=>flyM('#b05fff'),c:[1.3,.6,2.2]}, fire:{g:()=>new THREE.OctahedronGeometry(.36,1).scale(1,1,1.5),m:()=>flyM('#ff7a3a'),c:[2.6,1.1,.3]}};
+const SHOT={bolt:{g:()=>new THREE.OctahedronGeometry(.16).scale(1,1,2.8),m:()=>flyM('#ff5fb8'),c:[2.2,.6,1.5]}, orb:{g:()=>ico(.36,0,0,0),m:()=>flyM('#b05fff'),c:[1.3,.6,2.2]}, rock:{g:()=>rock(.6,0,0,0),m:()=>mat('#9d93ad',{flatShading:true}),c:[.8,.76,.86]}, fire:{g:()=>new THREE.OctahedronGeometry(.36,1).scale(1,1,1.5),m:()=>flyM('#ff7a3a'),c:[2.6,1.1,.3]}};
 const discG=new THREE.CylinderGeometry(1.5,1.35,.2,12).translate(0,-.1,0), discM=new THREE.MeshBasicMaterial({color:new THREE.Color('#b05fff').multiplyScalar(1.5),transparent:true,opacity:.72,depthWrite:false});
 Object.assign(HEAR,{
   aim(m){life?.aims.set(m.id,{to:m.to,at:performance.now()})},
@@ -6768,7 +6840,7 @@ function drawShots(now){
 const ACTIONS={
   f:['Run forward',['KeyW','ArrowUp'],-1,'Moving'],b:['Run back',['KeyS','ArrowDown'],-1],l:['Run left',['KeyA',''],-1],r:['Run right',['KeyD',''],-1],tl:['Look left',['ArrowLeft',''],-1],tr:['Look right',['ArrowRight',''],-1],
   jump:['Jump, glide, climb',['Space',''],0],dash:['Dash',['ShiftLeft','Mouse0'],5],slide:['Slide and dive',['KeyE','Mouse2'],1],ghost:['Throw a ghost, punch',['KeyQ',''],7],
-  use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Drink a berry tonic',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
+  use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Eat or drink to mend',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
   atk:['Attack',['Mouse0','KeyQ'],7,'Weapons in the world'],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4],
   place:['Put it here',['Mouse0',''],-1,'While building'],take:['Take it away',['Mouse2',''],-1],turn:['Turn the piece',['KeyR',''],-1],raise:['Raise it',['KeyT',''],-1],lower:['Lower it',['KeyY',''],-1]};
 Object.values(EMOTES).filter(e=>!e[2].hide).slice(0,EMOTE_KEYS.length).forEach((e,i)=>ACTIONS['e'+i]=[e[0],[(i<10?'Digit':'Key')+EMOTE_KEYS[i],''],-1,...i?[]:['Emotes and dances, standing still']]);
@@ -6784,7 +6856,7 @@ const bind=(()=>{                                    // your own keys over the d
 const K=a=>keyName(bind[a].keys[0]||bind[a].keys[1]), tell=s=>s.replace(/\{(\w+)\}/g,(m,a)=>bind[a]?K(a):m);      // {use} in a text becomes the key you chose
 const codeOf=e=>e.code==='ShiftRight'?'ShiftLeft':e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));
 const mouseDoes=(layer,n)=>whose(layer,'Mouse'+n)||(n&&n!==2?whose(layer,'Mouse0'):undefined);      // a button nobody asked for is a left click
-const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())mine().bag.tonic?ask('eat',{id:'tonic'}):toast('No berry tonic in your bag')},say(){if(net&&!net.solo)openSay()},
+const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())healer()?ask('eat',{id:healer()}):toast('Nothing in your bag that mends hearts')},say(){if(net&&!net.solo)openSay()},
   mute(){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')},place:()=>place_(),take:()=>takeAway(),turn(e){laying.r=(laying.r+(e?.shiftKey?3:1))%4},raise(){laying.lift++},lower(){laying.lift--}};
 const perform_=(a,e)=>STEADY.includes(a)?press(a,true):DEEDS[a]?DEEDS[a](e):doEmote(+a.slice(1));
 
@@ -7124,13 +7196,15 @@ if($('magic')){try{const n=JSON.parse(localStorage.getItem('ghost-route-settings
 const showView=()=>emote&&SHOWS[emote]&&!calm&&!stage.on?smooth(0,.45,emoteT)*(1-smooth(SHOWS[emote].len-.45,SHOWS[emote].len,emoteT)):0;       // how far the camera has come round
 /* ---------- Bag, making and building: the page's side ----------
    Draws the plants and rocks to gather, everything people have built, and the bag, and turns keys into requests. life.js decides what comes of them, here or on the server */
-const ask=(what,o={})=>{if(!net)return;if(!net.solo)return send_({k:what,...o});const {life:L,q}=on_.link;L[what](q,what==='craft'||what==='eat'||what==='unbuild'?o.id:o)};
+const ask=(what,o={})=>{if(!net)return;if(!net.solo)return send_({k:what,...o});const {life:L,q}=on_.link;L[what](q,what==='build'?o:o.id)};
 const BUILT_KEY='maworld-built'+(AS&&':'+AS);        // singleplayer: what you have built, for each island
 const soloBuilt=()=>{let o;try{o=JSON.parse(localStorage.getItem(BUILT_KEY))}catch{}const ok=q=>q&&Object.hasOwn(PIECES,q.kind)&&['id','x','y','z','r'].every(k=>Number.isInteger(q[k]))&&q.r>=0&&q.r<4;
   return Object.fromEntries(Object.keys(ISLANDS).map(id=>[id,Array.isArray(o?.[id])?o[id].filter(ok):[]]))};
 const keepBuilt=f=>{const o=soloBuilt();f(o[net.region]);try{localStorage.setItem(BUILT_KEY,JSON.stringify(o));return true}catch{return false}};
 /* What life.js asks for when it runs in the browser. The server's versions are in world.js and server.js */
-const SOLO_ENV={lag:1,may:()=>true,
+const SOLO_ENV={lag:1,may:()=>true,count:(need,won)=>count(need,won),
+  quest(q,id,what){const Q=QUESTS[id];if(what==='finish'&&!canPay(wardrobe.won.bag,Q.bring||{}))return false;const was=structuredClone(wardrobe.won);
+    earn(w=>{if(what!=='finish')return w.quest[id]=(w.quest[id]||0)+1;w.done.push(id);w.embers+=Q.embers||0;for(const [k,n] of Object.entries(Q.bring||{}))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(Q.gives||{}))w.bag[k]=min(STACK,(w.bag[k]||0)+n)});questNews(was,wardrobe.won);return true},
   trade(q,cost,gives,made){const w=wardrobe.won;if(!canPay(w.bag,cost)||made&&w.made.includes(made))return false;earn(w=>{for(const [k,n] of Object.entries(cost))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(gives))w.bag[k]=min(STACK,(w.bag[k]||0)+n);if(made)w.made.push(made)});return true},
   keep(q,o,cost){if(!canPay(wardrobe.won.bag,cost))return null;const p={...o,id:net.pieces.reduce((m,k)=>max(m,k.id),0)+1,by:0};return keepBuilt(l=>l.push(p))&&this.trade(q,cost,{})?p:null},
   drop(q,o){if(keepBuilt(l=>l.splice(l.findIndex(k=>k.id===o.id),1)))this.trade(q,{},PIECES[o.kind].cost)}};
@@ -7200,7 +7274,7 @@ function openBag(tab='Things'){if(!inWorld())return;building(false);pause();bagT
 const bagRow=(name,small,...more)=>el('li',{},el('span',{className:'who'},name),small&&el('span',{className:'small'},small),...more);
 const BAG={
   Things(){const bag=mine().bag,kinds=[...new Set(Object.values(ITEMS).map(o=>o.kind))];return kinds.flatMap(k=>[el('h3',{},k),el('ol',{},...Object.entries(ITEMS).filter(([,o])=>o.kind===k).map(([id,o])=>{const i=el('i',{className:'dot'});i.style.background=o.color;
-    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Drink one (${K('tonic')})`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
+    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Have one${id===healer()?` (${K('tonic')})`:''}`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
   Make(){const w=mine(),near=net?.solo||life?stationsNear():new Set();return Object.entries(STATIONS).flatMap(([at,name])=>[el('h3',{},`At the ${name}`),!near.has(at)&&el('p',{className:'small'},`You are not at a ${name}. ${ISLANDS.commons.name} has one, ${at==='bench'?'First Light has one too, ':''}and you can build your own.`),el('ol',{},...CRAFTS.filter(c=>c.at===at).map(c=>{const got=c.made&&w.made.includes(c.made),b=act_(got?'Yours':'Make',()=>ask('craft',{id:c.id}),'item');b.disabled=got||!near.has(at)||!canPay(w.bag,c.cost);
     return bagRow(c.name+(c.item?.[1]>1?` x ${c.item[1]}`:''),Object.entries(c.cost).map(([k,n])=>`${ITEMS[k].name} ${w.bag[k]||0}/${n}`).join(', '),b)}))]).filter(Boolean)},
   Home(){const row=(...k)=>el('div',{className:'row items'},...k),here=net?.region,go=(id,f)=>{const b=act_(id==='home'?(here==='home'&&(net.solo||on_.race.host?.pid===on_.you?.id)?'You are on your island':'Go to your island'):here==='commons'?'You are in The Commons':'Go to The Commons',f);b.disabled=/^You are/.test(b.textContent);return b};
@@ -7213,6 +7287,40 @@ const stationsNear=()=>{const R=ISLANDS[net.region],l=[...(R.stations||[]).map((
 function fillBag(){if(!inWorld()||$('bag').hidden)return;const keep=[...$('bag').querySelectorAll('button')].indexOf(document.activeElement);
   $('bagTabs').replaceChildren(...Object.keys(BAG).map(t=>{const b=act_(t,()=>{bagTab=t;bagNote('');fillBag()});b.setAttribute('aria-pressed',t===bagTab);return b}));$('bagBody').replaceChildren(...BAG[bagTab]());if(keep>=0)$('bag').querySelectorAll('button')[keep]?.focus({preventScroll:true})}
 $('bagBack').onclick=()=>backToRace();
+/* ---------- Quests, fishing and bosses: the page's side ----------
+   What somebody has to say about a quest, the list of quests in the bag, the line in the water and the health of a boss. quests.js and life.js decide what comes of it */
+const questsOf=q=>Object.keys(QUESTS).filter(id=>QUESTS[id].at===net.region&&QUESTS[id].who===q.name).map(id=>({id,...questOf(id,mine(),count)})).filter(o=>!['shut','done'].includes(o.s));
+const questMark=q=>{const l=questsOf(q);return l.some(o=>o.s==='ready')?' ✓':l.some(o=>o.s==='new')?' !':''}, healer=()=>Object.keys(ITEMS).find(k=>ITEMS[k].heal&&mine().bag[k]);
+const stepsOf=({n,of})=>of>1?` (${n} of ${of})`:'';
+/* What a person says: about a quest that is done or new, otherwise what they always say. quest: what the last page agrees to */
+function sayOf(q){
+  const l=questsOf(q),o=l.find(o=>o.s==='ready')||l.find(o=>o.s==='new'),pages=q.talk.find(([need])=>!need||!meets(need,mine()))[1];
+  if(o)return {quest:o.id,ready:o.s==='ready',pages:QUESTS[o.id][o.s==='ready'?'thanks':'ask']};return {pages:l.length?[`${QUESTS[l[0].id].say}${stepsOf(l[0])}. Come back when it is done.`,...pages]:pages}}
+/* Something you did counted for a quest, or finished what it asks */
+function questNews(was,now){for(const id in now.quest){if(!was.quest[id]||now.done.includes(id))continue;const a=questOf(id,was,count),b=questOf(id,now,count);if(b.n>a.n)toast(b.s==='ready'?`${QUESTS[id].name}: done. Go back to ${QUESTS[id].who}`:`${QUESTS[id].name}${stepsOf(b)}`,b.s==='ready'?3000:1400)}}
+BAG.Quests=()=>{
+  const l=Object.keys(QUESTS).map(id=>({id,Q:QUESTS[id],...questOf(id,mine(),count)})),of=s=>l.filter(o=>s.includes(o.s)),gets=Q=>[Q.embers&&`${Q.embers} embers`,Q.gives&&listOf(Q.gives),...Object.values(WEAPONS).filter(W=>W.need.split('|').includes('done:'+Q.id)).map(W=>W.name)].filter(Boolean).join(', ');
+  const list=l=>el('ol',{},...l.map(({id,Q,...o})=>bagRow(Q.name,`${Q.say}${stepsOf(o)}. For ${Q.who} in ${ISLANDS[Q.at].name}: ${gets({...Q,id})}`,o.s==='ready'&&el('b',{},'Go back')))),on=of(['on','ready']),done=of(['done']);
+  return [el('h3',{},'What you have taken on'),on.length?list(on):el('p',{},'Nothing yet. Whoever has something to ask has a ! beside their name.'),...(done.length?[el('h3',{},`Done, ${done.length} of ${l.length}`),el('ol',{},...done.map(({Q})=>bagRow(Q.name,Q.who)))]:[])]};
+/* The line, for everybody close by. shortcut: somebody who arrives while a line is out does not see it; put it in the snapshot if that matters */
+const casts=new Map(), rodM=mat('#8a5a38'), rodG=new THREE.CylinderGeometry(.012,.03,1.7,5).translate(0,.85,0).rotateX(-.75).translate(.3,1,-.3), floatM=mat('#e2452b'), floatG=new THREE.SphereGeometry(.13,10,8), threadM=new THREE.LineBasicMaterial({color:'#fff3d9',transparent:true,opacity:.8});let biting=0;
+Object.assign(HEAR,{
+  line(m){if(!life)return;if(!m.at){casts.delete(m.by);if(m.by===on_.race.id)biting=0;return}casts.set(m.by,{at:m.at,t0:performance.now()});if(m.by===on_.race.id){biting=0;sound('land',.4)}},
+  bite(){if(!life)return;biting=performance.now();sound('smack',.7);toast(`A bite! ${K('use')}`,1100)},
+  reel(m){if(m.got){sound('ember',1,.8);toast(`Caught: ${ITEMS[m.got].name}`,1800)}else if(m.early)toast('Nothing on it yet. Wait for the float to go under',1800);else if(m.lost)toast('It got away',1300);else if(m.full)toast(`Your bag is full of ${ITEMS[m.full].name.toLowerCase()}`,1500)},
+  quest(m){const Q=QUESTS[m.id];sound('finish');toast(m.done?`${Q.name}: finished${Q.embers?`. ${Q.embers} embers`:''}`:`New quest: ${Q.say}`,3200)},
+});
+function drawLines(now){
+  for(const [id,l] of casts){
+    const me_=id===on_.race.id,a=me_?p:on_.at?.get(id);let o=wild.children.find(o=>o.line===id);if(!a){casts.delete(id);continue}
+    if(!o){o=new THREE.Group();o.line=id;o.rod=new THREE.Mesh(rodG,rodM);o.float=new THREE.Mesh(floatG,floatM);o.string=new THREE.Line(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(27),3)),threadM);o.string.frustumCulled=false;o.add(o.rod,o.float,o.string);wild.add(o)}
+    const f=min(1,(now-l.t0)/500),dip=me_&&biting?-.22+sin(now/45)*.08*(calm?0:1):calm?0:sin(now/500)*.03;o.rod.position.set(a.x,a.y,a.z);o.rod.rotation.y=a.yaw;
+    const c=cos(a.yaw),s=sin(a.yaw),X=.3,Z=-.3-1.16,x0=a.x+X*c+Z*s,z0=a.z-X*s+Z*c,y0=a.y+2.24,x=x0+(l.at[0]-x0)*f,z=z0+(l.at[2]-z0)*f,y=y0+(l.at[1]+dip-y0)*f+sin(f*3.14)*1.2;o.float.position.set(x,y,z);
+    const q=o.string.geometry.attributes.position;for(let i=0;i<9;i++){const k=i/8;q.setXYZ(i,x0+(x-x0)*k,y0+(y+.1-y0)*k-sin(k*3.14)*.35,z0+(z-z0)*k)}q.needsUpdate=true}
+  for(const o of [...wild.children])if(o.line!==undefined&&!casts.has(o.line)){o.string.geometry.dispose();wild.remove(o)}}
+function drawBoss(){                                 // the closest one that is awake
+  let best=null,d0=65;for(const [id,a] of on_.at||[])if(typeof id==='string'){const F=FOES[typeOf(id)],st=a.pose&7;if(F.boss&&st!==IDLE_&&st!==GONE&&hypot(a.x-p.x,a.z-p.z)<d0){d0=hypot(a.x-p.x,a.z-p.z);best=[F,max(0,a.act)]}}
+  const e=$('boss');e.hidden=!best;if(best){e.firstChild.textContent=best[0].name;e.lastChild.firstChild.style.width=best[1]/best[0].hp*100+'%';e.setAttribute('aria-label',`${best[0].name}: ${best[1]} of ${best[0].hp}`)}}
 
 /* Menu pages */
 const act_=(text,f,cls='item')=>el('button',{className:cls,type:'button',onclick:f},text), pickCourse=(f)=>{const s=el('select',{'aria-label':'Course'},...on_.courses.map((c,i)=>el('option',{value:i},`${c.name} (${c.level==='rush'?'rush hour':c.level==='sky'?'floating islands':c.level}${c.rain?', rain':''})`)));s.value=on_.course;s.onchange=()=>{on_.course=+s.value;f?.();drawPage()};return s};
@@ -7235,7 +7343,7 @@ const PAGES={
         el('div',{className:'row'},host?act_('Start',()=>send_({k:'start'}),'go'):el('p',{},'The host starts the race.'),act_('Leave',out))]}
     if(res?.solo)return l;
     const name=el('input',{id:'onName',maxLength:16,autocomplete:'off',value:on_.you?.name||''}),code=el('input',{id:'onCode',maxLength:4,size:5,autocomplete:'off',placeholder:'ABCD'});name.onchange=()=>send_({k:'me',name:name.value,wear:fit().wear});
-    return [...l,el('div',{className:'row'},el('label',{htmlFor:'onName'},'Your name'),name),
+    return [...l,...partyRace(),el('div',{className:'row'},el('label',{htmlFor:'onName'},'Your name'),name),
       el('h3',{},'Live race'),el('p',{},'2 to 8 players, first to the arch wins. Run into someone to bottle their ghost, then throw it with Q: it repeats their move and you can bounce off it.'),el('div',{className:'row'},act_('Find a race',()=>{on_.results=null;send_({k:'queue',mode:'race',course:-1})},'go')),
       el('h3',{},'Ghost hunt'),el('p',{},'Catch 3 ghost fragments, then be first onto the floating platform. Hitting a player steals one of theirs.'),el('div',{className:'row'},act_('Find a hunt',()=>{on_.results=null;send_({k:'queue',mode:'hunt',course:-1})},'go')),
       el('h3',{},'With friends'),el('div',{className:'row'},pickCourse(),act_('Create private race',()=>{on_.results=null;send_({k:'create',mode:'race',course:on_.course})})),marksOf(on_.course),el('div',{className:'row'},el('label',{htmlFor:'onCode'},'Code'),code,act_('Join',()=>{on_.results=null;send_({k:'join',code:code.value})}))]},
@@ -7275,7 +7383,7 @@ $('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(
 $('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={landFrame:n=>landFrame(n),toLand:n=>toLand(n),get land(){return land},landG,drawn,ALL_HERDS,seaM,get info(){return gl.info},keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={QUESTS,landFrame:n=>landFrame(n),toLand:n=>toLand(n),get land(){return land},landG,drawn,ALL_HERDS,seaM,get info(){return gl.info},keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">// SPDX-FileCopyrightText: 2022-2024 Jorrit Rouwe

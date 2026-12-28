@@ -1,12 +1,14 @@
 /* ---------- Bag, making and building: the page's side ----------
    Draws the plants and rocks to gather, everything people have built, and the bag, and turns keys into requests. life.js decides what comes of them, here or on the server */
-const ask=(what,o={})=>{if(!net)return;if(!net.solo)return send_({k:what,...o});const {life:L,q}=on_.link;L[what](q,what==='craft'||what==='eat'||what==='unbuild'?o.id:o)};
+const ask=(what,o={})=>{if(!net)return;if(!net.solo)return send_({k:what,...o});const {life:L,q}=on_.link;L[what](q,what==='build'?o:o.id)};
 const BUILT_KEY='maworld-built'+(AS&&':'+AS);        // singleplayer: what you have built, for each island
 const soloBuilt=()=>{let o;try{o=JSON.parse(localStorage.getItem(BUILT_KEY))}catch{}const ok=q=>q&&Object.hasOwn(PIECES,q.kind)&&['id','x','y','z','r'].every(k=>Number.isInteger(q[k]))&&q.r>=0&&q.r<4;
   return Object.fromEntries(Object.keys(ISLANDS).map(id=>[id,Array.isArray(o?.[id])?o[id].filter(ok):[]]))};
 const keepBuilt=f=>{const o=soloBuilt();f(o[net.region]);try{localStorage.setItem(BUILT_KEY,JSON.stringify(o));return true}catch{return false}};
 /* What life.js asks for when it runs in the browser. The server's versions are in world.js and server.js */
-const SOLO_ENV={lag:1,may:()=>true,
+const SOLO_ENV={lag:1,may:()=>true,count:(need,won)=>count(need,won),
+  quest(q,id,what){const Q=QUESTS[id];if(what==='finish'&&!canPay(wardrobe.won.bag,Q.bring||{}))return false;const was=structuredClone(wardrobe.won);
+    earn(w=>{if(what!=='finish')return w.quest[id]=(w.quest[id]||0)+1;w.done.push(id);w.embers+=Q.embers||0;for(const [k,n] of Object.entries(Q.bring||{}))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(Q.gives||{}))w.bag[k]=min(STACK,(w.bag[k]||0)+n)});questNews(was,wardrobe.won);return true},
   trade(q,cost,gives,made){const w=wardrobe.won;if(!canPay(w.bag,cost)||made&&w.made.includes(made))return false;earn(w=>{for(const [k,n] of Object.entries(cost))if(!(w.bag[k]-=n))delete w.bag[k];for(const [k,n] of Object.entries(gives))w.bag[k]=min(STACK,(w.bag[k]||0)+n);if(made)w.made.push(made)});return true},
   keep(q,o,cost){if(!canPay(wardrobe.won.bag,cost))return null;const p={...o,id:net.pieces.reduce((m,k)=>max(m,k.id),0)+1,by:0};return keepBuilt(l=>l.push(p))&&this.trade(q,cost,{})?p:null},
   drop(q,o){if(keepBuilt(l=>l.splice(l.findIndex(k=>k.id===o.id),1)))this.trade(q,{},PIECES[o.kind].cost)}};
@@ -76,7 +78,7 @@ function openBag(tab='Things'){if(!inWorld())return;building(false);pause();bagT
 const bagRow=(name,small,...more)=>el('li',{},el('span',{className:'who'},name),small&&el('span',{className:'small'},small),...more);
 const BAG={
   Things(){const bag=mine().bag,kinds=[...new Set(Object.values(ITEMS).map(o=>o.kind))];return kinds.flatMap(k=>[el('h3',{},k),el('ol',{},...Object.entries(ITEMS).filter(([,o])=>o.kind===k).map(([id,o])=>{const i=el('i',{className:'dot'});i.style.background=o.color;
-    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Drink one (${K('tonic')})`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
+    return el('li',{className:bag[id]?'':'none'},i,el('span',{className:'who'},o.name),el('span',{className:'small'},o.text||(o.from?'From '+o.from:'Made at the '+STATIONS[CRAFTS.find(c=>c.item?.[0]===id).at])),o.heal&&act_(`Have one${id===healer()?` (${K('tonic')})`:''}`,()=>ask('eat',{id})),el('span',{className:'num'},String(bag[id]||0)))}))])},
   Make(){const w=mine(),near=net?.solo||life?stationsNear():new Set();return Object.entries(STATIONS).flatMap(([at,name])=>[el('h3',{},`At the ${name}`),!near.has(at)&&el('p',{className:'small'},`You are not at a ${name}. ${ISLANDS.commons.name} has one, ${at==='bench'?'First Light has one too, ':''}and you can build your own.`),el('ol',{},...CRAFTS.filter(c=>c.at===at).map(c=>{const got=c.made&&w.made.includes(c.made),b=act_(got?'Yours':'Make',()=>ask('craft',{id:c.id}),'item');b.disabled=got||!near.has(at)||!canPay(w.bag,c.cost);
     return bagRow(c.name+(c.item?.[1]>1?` x ${c.item[1]}`:''),Object.entries(c.cost).map(([k,n])=>`${ITEMS[k].name} ${w.bag[k]||0}/${n}`).join(', '),b)}))]).filter(Boolean)},
   Home(){const row=(...k)=>el('div',{className:'row items'},...k),here=net?.region,go=(id,f)=>{const b=act_(id==='home'?(here==='home'&&(net.solo||on_.race.host?.pid===on_.you?.id)?'You are on your island':'Go to your island'):here==='commons'?'You are in The Commons':'Go to The Commons',f);b.disabled=/^You are/.test(b.textContent);return b};
