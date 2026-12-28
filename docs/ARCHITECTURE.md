@@ -40,7 +40,7 @@ Technical limits found:
 | What weapons are and do | `src/weapons.js` | Data, and `wield()`, one tick of holding and swinging. Shared. Hits, shots and damage are in `src/life.js` |
 | World simulation | `world.js` | `World extends Room`: inputs, clock and reconnect are inherited |
 | Ghost Route sessions | `room.js` | Knows nothing about the world |
-| Identity | `names.js` (rules), `store.js` (uniqueness) | |
+| Identity | `names.js` (rules), `doors.js` (passwords), `store.js` (uniqueness, keys) | |
 | Parties | `party.js` | In memory |
 | Persistence | `store.js` | Changes to its shape are numbered in `PRAGMA user_version`; each runs once, whole or not at all |
 | What a player owns | `progress.js` (rules), `store.js` (tables `won`, `saves`) | The catalogue itself is in `src/game.html`, shared through `sim.js` |
@@ -66,7 +66,7 @@ Technical limits found:
 5. **Interest management by distance.** You get players within 70 m 20 times a second, those within 160 m about 7 times, and nobody further. Only changed rows are sent. A row counts as sent only when the socket took it, so a clogged line cannot leave somebody frozen in the wrong place. Each player has their own timeline in the browser; distant ones are shown 0.1 s further back, which is what keeps them smooth.
 6. **The clock can move.** After a stall of more than 2 seconds the server shifts its clock rather than racing to catch up, and tells every client, which start again from there.
 7. **Names.** The display name has a comparison key: compatibility-normalised, lower case, accents, spaces and punctuation removed, common look-alike letters folded. A unique index on that key settles simultaneous claims. `claim()` in `store.js` is the only writer. The internal id never changes. Players from before keep their name if they were first; others are asked for a new one. Names change at most every 7 days.
-8. **Identity.** A random 256-bit key in the browser, stored on the server only as a hash. No email or password. The price: clearing the browser's storage, or another device, means a new player.
+8. **Identity.** A random 256-bit key in the browser, stored on the server only as a hash. No email. Without a password (see 59), clearing the browser's storage or another device means a new player.
 9. **Instances.** A region opens another copy when it is full. You land with your party, then with friends, then in the fullest copy with room. Going to somebody's side needs a shared party: joining it is the consent.
 10. **Saving.** The last firm ground you stood on is saved when you leave, every 30 seconds, and when the server stops. A saved place is checked against the island before it is used.
 11. **SQLite and one process for now.** 40 players running about on one island took 12% of one core and 187 MB, and about 30 kB a second for each player. `World` reaches the outside only through a `hub` object, so worlds can move to other processes when that is no longer enough.
@@ -119,6 +119,9 @@ Technical limits found:
 56. **Crowns and caps are domes.** Boxes would leave you hovering over a round tree top. `tops` are paraboloids you land on from above and rise through from below; the drawn corners lie on the same curve. Only the endless land has them, so races are untouched.
 57. **Landmarks have no textures of their own.** Colours sit in the corners of the triangles; dents, roughness and dirt come from `grain()` in world space, so no texture coordinates are needed and all of them share four materials. About 3,000 triangles close by, about 2,000 far off.
 58. **The first landmark of each kind counts as a find,** kept as `wilds:<kind>`. Fifteen rows a player at most, however endless the land. This replaces the last sentence of decision 37.
+59. **A password opens the same player elsewhere, and is never the identity.** It is optional, belongs to the name, and is stored as a salted scrypt hash (`doors.js`). What signing in gives is a new key for that device (table `keys`, ten at most). Setting a password ends every other device's key. Wrong tries are counted for the visitor, the name and the address until the hour is over. The price of having no email: a forgotten password can only be replaced from a device that is still signed in.
+60. **Hills have a limit, in the endless land only.** Up to a slope of .35 you run freely; then slower with every step uphill; past .9 (42 degrees, where the ground is drawn as bare rock) you slide. `skid` is carried in the prediction: once you slipped, nothing gains height on the hill until you stand again. Hill cliffs can no longer be climbed; walls and landmarks can. Over 99% of the land stays one connected piece on foot.
+61. **A blow throws the way it was struck,** not along the line between two bodies, which is sideways when two rush past each other. See `along()` in `life.js`.
 
 ## Speed and safety: what is used and where
 
@@ -164,6 +167,7 @@ Not used, because it would not help here:
 | `visit {pid?}`, `homeset {visit, build}` | Go to a home island, your own without `pid`; who may come and help |
 | `quest {id}` | Take a quest on, or hand it in. The server checks who stands where and what is done |
 | `partyrace {mode, course}` | The leader takes the party into a race |
+| `password {pass}`, `signin {name, pass}`, `signout` | Playing on from any device. Answers: `cloud {ok, why}` or `signed {key, name}` |
 | `spawn` | From the endless land back to First Light. Ignored anywhere else |
 | `invite {pid}`, `accept {pid}`, `quit`, `kick {pid}`, `goto {pid}` | Parties |
 

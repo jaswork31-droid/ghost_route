@@ -2,7 +2,7 @@
 
 Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. Some of them have quests for you, there are fish in the water, and three bosses to bring down with friends. One gate leads to a land without an end; alone you choose its seed. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
 
-The title screen has two sides. **Singleplayer** holds the world and the minigames for you alone, saved in your browser. **Multiplayer** holds the shared world, the minigames against others, and friends, saved on the server. Neither changes the other.
+The title screen has two sides. **Singleplayer** holds the world and the minigames for you alone, saved in your browser. **Multiplayer** holds the shared world, the minigames against others, and friends, saved on the server. Neither changes the other. With a password (Multiplayer, World, Cloud save) the same name can be played from any device.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it is built, what is done and what comes next.
 
 It plays with keyboard and mouse, a controller, or fingers on a phone or tablet. Settings, Graphics has levels from Low to Ultra for slow and fast devices.
@@ -31,7 +31,7 @@ The server needs a host that keeps one process running and allows WebSockets. Th
 | Setting | Meaning | Default |
 | --- | --- | --- |
 | `PORT` | Port to listen on | `8080` |
-| `DATA_DIR` | Where players, records and recordings are kept. Put it on permanent storage | `data`, or `/data` in Docker |
+| `DATA_DIR` | Where players, records and recordings are kept. It must be on permanent storage, or every deploy starts empty | `data`, or `/data` in Docker |
 | `MAX_ROOMS` | Races at the same time | `60` |
 | `MAX_PLAYERS` | Players connected at once | `200` |
 | `WORLD_SIZE`, `MAX_WORLDS` | Players in one copy of an island, and copies of all islands | `40`, `8` |
@@ -40,7 +40,7 @@ The server needs a host that keeps one process running and allows WebSockets. Th
 | `DRAIN_SECONDS` | How long a stopping server waits for races to finish | `8` |
 | `NODE_ENV` | `development` or `production` | |
 
-A wrong setting stops the server with a message that names it. `/health` answers `ok`, and `/status` gives player counts, memory and how long a server tick takes. On a normal stop (SIGTERM) the server saves where everybody is, tells them, and their pages come back by themselves.
+A wrong setting stops the server with a message that names it. `/health` answers `ok`, `saved_since` in `/status` is when the database was begun (if that changes with a deploy, `DATA_DIR` is not permanent), and `/status` gives player counts, memory and how long a server tick takes. On a normal stop (SIGTERM) the server saves where everybody is, tells them, and their pages come back by themselves.
 
 **On Render:** `render.yaml` holds the whole setup. In the Render dashboard choose New, then Blueprint, and pick this repository. It uses a paid plan, because free ones cannot keep the records. Every push to `main` deploys again and ends the races being run.
 
@@ -87,7 +87,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, the endless land and its landmarks, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
+`npm test` checks the world, the endless land and its landmarks and hills, passwords, fights and treasure, weapons, making and building, quests and fishing, what players own and say, the online rules, a server that freezes, backups and metrics, without a browser. GitHub runs it on every push, with the menu, a solo run, touch controls and graphics settings in a real browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`, and `test/test_deeds.js` takes `solo` or `party`.
 
 ## Credits
 

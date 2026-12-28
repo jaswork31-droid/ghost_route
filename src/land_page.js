@@ -16,7 +16,26 @@ also(groundM,'soil',s=>{s.fragmentShader=s.fragmentShader
   // snow glitters: grains that happen to lie so that they throw the sun at you
   .replace('#include <opaque_fragment>',`if(snow_>.3&&near_>0.){vec3 c=floor(lP*180.),h=fract(sin(vec3(dot(c,vec3(12.99,78.23,37.72)),dot(c,vec3(39.35,11.14,83.16)),dot(c,vec3(73.16,52.24,9.15))))*43758.55);
     vec3 half_=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directLight.color*snow_*near_*1.6*step(.9,h.x)*pow(saturate(dot(normalize(normal+(h-.5)*1.3),half_)),60.);}
-  #include <opaque_fragment>`)});through(groundM,'#7db4ff','1.-vColor.a',.34);
+  #include <opaque_fragment>`)});
+/* Bare rock where it is too steep to stand, with layers, cracks, dents and dirt of its own at two sizes; clumps in the grass; and wet sand at the water's edge, which mirrors like the sea it belongs to */
+const shoreOn={value:0};
+also(groundM,'rock',s=>{Object.assign(s.uniforms,{gM:{value:GRAIN.map},gN:{value:GRAIN.normalMap},gR:{value:GRAIN.roughnessMap},mirror:basin.mirror,mirPx:basin.px,shoreOn});
+  s.fragmentShader=`uniform sampler2D gM,gN,gR,mirror;uniform vec2 mirPx;uniform float shoreOn;float rock_,wetS;vec3 rW,rX,rY;
+    vec3 tri3(sampler2D t,vec3 q,float k){return textureGrad(t,q.zy*k,rX.zy*k,rY.zy*k).rgb*rW.x+textureGrad(t,q.xz*k,rX.xz*k,rY.xz*k).rgb*rW.y+textureGrad(t,q.xy*k,rX.xy*k,rY.xy*k).rgb*rW.z;}
+    vec3 dent(vec3 q,float k){vec2 a=textureGrad(gN,q.zy*k,rX.zy*k,rY.zy*k).xy-.5,b=textureGrad(gN,q.xz*k,rX.xz*k,rY.xz*k).xy-.5,c=textureGrad(gN,q.xy*k,rX.xy*k,rY.xy*k).xy-.5;return vec3(0.,a.y,a.x)*rW.x+vec3(b.x,0.,b.y)*rW.y+vec3(c.x,c.y,0.)*rW.z;}\n`+s.fragmentShader
+  // the rock is only worked out where there is rock: most of the land is not
+  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    {vec3 n=normalize(lN);rX=dFdx(lP);rY=dFdy(lP);rW=pow(abs(n),vec3(4.));rW/=rW.x+rW.y+rW.z;rock_=1.-smoothstep(.68,.82,n.y);wetS=(1.-smoothstep(.25,1.15,lP.y*8.))*smoothstep(.93,.985,n.y);
+    float clump=texture2D(map,lP.xz*1.7).r;diffuseColor.rgb*=mix(1.,.72+clump*.42,(1.-rock_)*(1.-wetS)*.8)*(1.-.36*wetS);
+    if(rock_>.01){vec3 o=tri3(gR,lP,1.),o2=tri3(gR,lP,4.);vec2 l=vec2(.37,lP.y*1.5+clump*.3);float layer=textureGrad(gM,l,vec2(0.,rX.y*1.5),vec2(0.,rY.y*1.5)).r,crack=smoothstep(.0,.55,o.r*o2.r);
+      diffuseColor.rgb*=mix(1.,mix(.58,1.3,smoothstep(.72,1.,layer))*mix(.5,1.15,crack),rock_);roughnessFactor=mix(roughnessFactor,.55+.4*o2.g,rock_);}
+    roughnessFactor=mix(roughnessFactor,.24,wetS);}`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {vec2 g=texture2D(normalMap,lP.xz*1.7).xy-.5;vec3 q=vec3(g.x,0.,g.y)*1.1*(1.-rock_)*(1.-wetS);if(rock_>.01)q+=(dent(lP,1.)*1.5+dent(lP,4.)*1.1)*rock_;normal=normalize(mix(normal,normalize(vNormal),wetS*.7)+mat3(viewMatrix)*q);}`)
+  .replace('#include <opaque_fragment>',`if(shoreOn>0.&&wetS>0.){vec2 q=gl_FragCoord.xy*mirPx;q.y=1.-q.y;q+=(normal-normalize(vNormal)).xy*.05;vec3 r=vec3(0.);for(int i=-2;i<=2;i++)r+=texture2D(mirror,clamp(q+vec2(0.,float(i)*.007),.002,.998)).rgb*(i==0?.36:i*i==1?.22:.1);
+    float f=.06+.74*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight=mix(outgoingLight,min(r,vec3(2.5)),f*wetS*shoreOn);}
+  #include <opaque_fragment>`)});
+through(groundM,'#7db4ff','1.-vColor.a',.34);
 const GRAIN=surface(noiseField(.035,'Ridged',31),()=>0,grey(.74,1),{bump:5,rough:[.5,.45]});
 const stoneL=mat('#fff',{vertexColors:true,flatShading:true,roughness:.88,envMapIntensity:.5});
 
@@ -83,7 +102,7 @@ function groundG(c,step){
   for(let j=0,k=0;j<W;j++)for(let i=0;i<W;i++,k++){
     const a=i*step,b=j*step,x=a*G,z=b*G,h=H(a,b),dx=(H(a-1,b)-H(a+1,b))/(2*G),dz=(H(a,b-1)-H(a,b+1))/(2*G),l=1/Math.sqrt(dx*dx+dz*dz+1),wx=x0+x,wz=z0+z;lo=min(lo,h);hi=max(hi,h);P[k*3]=x;P[k*3+1]=h;P[k*3+2]=z;R[k*3]=dx*l;R[k*3+1]=l;R[k*3+2]=dz*l;U[k*2]=x/8;U[k*2+1]=z/8;
     const u=min(3,x/16|0),v=min(3,z/16|0),s=x/16-u,t=z/16-v,q=B[v*5+u].map((e,m)=>(e*(1-s)+B[v*5+u+1][m]*s)*(1-t)+(B[v*5+u+5][m]*(1-s)+B[v*5+u+6][m]*s)*t);
-    const patch=1+.13*sin(wx*.071+sin(wz*.053)*2.1)+.07*jag(wx,1,wz),rock=smooth(.2,.42,1-l),shore=1-smooth(.7,1.9,h+jag(wz,2,wx)*.5),under_=smooth(0,-4,h),snow=q[2]*smooth(14,24,h);
+    const patch=1+.13*sin(wx*.071+sin(wz*.053)*2.1)+.07*jag(wx,1,wz),rock=smooth(.17,.32,1-l),shore=1-smooth(.7,1.9,h+jag(wz,2,wx)*.5),under_=smooth(0,-4,h),snow=q[2]*smooth(14,24,h);
     const dip=clamp((H(a-2,b)+H(a+2,b)+H(a,b-2)+H(a,b+2))/4-h,0,1),shade_=1-dip*.38;C[k*4+3]=1-clamp(q[2]*1.15,0,1)*(1-shore)*(1-rock)*(1-under_);     // hollows get less of the sky; the fourth number says how little of this is snow
     for(let m=0;m<3;m++){let g=0,r=0;for(let b=0;b<4;b++){g+=GRASS[b][m]*q[b];r+=ROCK[b][m]*q[b]}g=g*patch;g+=(SAND[m]-g)*shore;g+=(r*(.86+.28*(jag(floor_(h*1.3),3,0)+.5))-g)*rock;g+=(SNOW[m]-g)*snow*(1-rock);g+=(DEEP[m]-g)*under_;C[k*4+m]=g*shade_}}
   const S=W*W;[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n].forEach((f,e)=>{for(let i=0;i<W;i++){const a=f(i),k=S+e*W+i;for(const [A,w] of [[P,3],[R,3],[U,2],[C,4]])for(let m=0;m<w;m++)A[k*w+m]=A[a*w+m];P[k*3+1]-=step*1.6}});

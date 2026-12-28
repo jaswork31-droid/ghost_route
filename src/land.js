@@ -94,6 +94,16 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
   return L}
 let land=null;                                       // the land that is under us now, or null anywhere else
 const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH={kind:'earth',y0:-1e3,y1:0}, LEAFY={kind:'leaf'}, BOUNCY={kind:'canopy'}, STEEP=1.55;      // a slope of more than 57 degrees is a wall
+/* Hills. Up to MILD you run as on the flat; from there every step uphill is slower; past SLIP (42 degrees, where the ground turns to bare rock) there is no foothold and you slide down */
+const MILD=.35, SLIP=.9, hillAt=()=>{if(p.y>land.h(p.x,p.z)+.05)return null;const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);return l>MILD?{x:a/l,z:b/l,l}:null};
+function onHill(H,inp,wish){                         // running on one: true when this took the place of running on the flat
+  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx,inp.wz,RUN*(1-.72*k),90,9+50*k);return true}
+  const f=max(0,up);steer(inp.wx-H.x*f,inp.wz-H.z*f,wish?RUN*.6:0,wish?16:3,0);      // you can steer across it, never up it
+  const v=p.vx*H.x+p.vz*H.z,pull=v>0?70:v>-20?18:0;p.vx-=H.x*pull*DT;p.vz-=H.z*pull*DT;return true}
+/* skid: slipped, and not yet standing again. Until then nothing gains height on the hill: not steering in the air, not a dash, not a jump off the rock */
+function skidding(inp){
+  if(p.swim||p.ground&&!p.slip)p.skid=0;else if(p.slip)p.skid=1;if(!p.skid||p.ground)return inp;const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(l<MILD||p.y>land.h(p.x,p.z)+6)return inp;
+  const x=a/l,z=b/l,cut=(u,v,down)=>{const k=u*x+v*z;return k>0?[u-x*(k+down),v-z*(k+down)]:[u,v]},[wx,wz]=cut(inp.wx,inp.wz,.6),[fx,fz]=cut(inp.fx,inp.fz,0),v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v}return {...inp,wx,wz,fx,fz,fy:min(inp.fy,0)}}
 const boxesNear=(x,z)=>{if(land)boxes=land.around(x,z)};
 const spotOf=i=>{if(!land)return checkpoints[i]||checkpoints[0];const s=land.shrineOf(i|0);return [s.x,s.y,-s.z]}, goodCp=i=>Number.isInteger(i)&&i>=0&&i<(land?65536:checkpoints.length);
 /* Walking on it. Called by step() after each sideways move and after the vertical one */
@@ -106,5 +116,5 @@ function landDown(on,wasGround,wasRide){
   if(on)return on;const near_=wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0,g=land.h(p.x,p.z),t=p.vy<=0&&domeAt(p.x,p.z,max(p.oy,p.y)+(wasGround?.6:.05));
   if(t&&t.y>g&&p.y<=t.y+near_){p.y=t.y;return t.soft?BOUNCY:LEAFY}if(p.y>g+near_)return null;
   const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(p.vy>0&&p.y>=g)return null;p.y=max(p.y,g);
-  if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;p.vx-=a/l*18*DT;p.vz-=b/l*18*DT;if(!p.climb)p.vy=max(p.vy,-6);return null}      // too steep to stand on: you slide off, and may still jump or climb
+  if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;const up=max(0,(p.vx*a+p.vz*b)/l);p.vx-=a/l*(up+18*DT);p.vz-=b/l*(up+18*DT);p.vy=max(p.vy,-6);p.skid=1;return null}      // too steep to stand on: you slide off, and may still jump away
   if(p.vy>0)return null;p.y=g;EARTH.y1=g;return EARTH}

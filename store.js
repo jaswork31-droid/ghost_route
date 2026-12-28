@@ -20,7 +20,10 @@ const CHANGES=[
   db=>db.exec(`CREATE TABLE items(player INTEGER,item TEXT,n INTEGER,PRIMARY KEY(player,item)) WITHOUT ROWID;
     CREATE TABLE pieces(id INTEGER PRIMARY KEY AUTOINCREMENT,site TEXT,kind TEXT,x INTEGER,y INTEGER,z INTEGER,r INTEGER,by INTEGER,at INTEGER);CREATE INDEX pieces_site ON pieces(site);
     CREATE TABLE homes(player INTEGER PRIMARY KEY,visit INTEGER DEFAULT 1,build INTEGER DEFAULT 0,at INTEGER)`),      // the bag, what is built where, and each player's own island
+  db=>{db.exec(`CREATE TABLE logins(player INTEGER PRIMARY KEY,salt TEXT,pass TEXT,at INTEGER);CREATE TABLE keys(key TEXT PRIMARY KEY,player INTEGER,at INTEGER) WITHOUT ROWID;CREATE INDEX keys_player ON keys(player);
+    CREATE TABLE meta(k TEXT PRIMARY KEY,v TEXT) WITHOUT ROWID`);db.prepare("INSERT INTO meta VALUES('since',?)").run(new Date().toISOString())},      // passwords, the devices signed in with them, and since when this database has been kept
 ];
+const BY_KEY='SELECT * FROM players WHERE key=? OR id=(SELECT player FROM keys WHERE key=?)';
 const RENAME=7*864e5;                                 // how often a name can be changed
 const goals=c=>({silver:+(c.times.street*1.1).toFixed(2),gold:c.times.street,platinum:+(c.times.cut*.92).toFixed(2)});
 /* Opening the file of a running game. A damaged one is put aside, never deleted, and the newest good backup takes its place. Backups lie next to it, one a day */
@@ -77,10 +80,16 @@ function open(file){
     async backup(now=new Date()){                     // one a day, written beside the game while it runs, and only given its name once it is whole
       if(file===':memory:')return null;const to=path.join(folder(file),now.toISOString().slice(0,10)+'.db');if(fs.existsSync(to))return null;fs.mkdirSync(folder(file),{recursive:true});
       fs.rmSync(to+'.part',{force:true});await backup(db,to+'.part');fs.renameSync(to+'.part',to);for(const old of backups(file).slice(KEEP))fs.unlinkSync(old);return to},
-    login(key){if(typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)){const p=q('SELECT * FROM players WHERE key=?').get(hash(key));if(p)return {...p,secret:key}}
+    login(key){if(typeof key==='string'&&/^[0-9a-f]{64}$/.test(key)){const p=q(BY_KEY).get(hash(key),hash(key));if(p)return {...p,secret:key}}
       const secret=crypto.randomBytes(32).toString('hex');for(;;){const code=[...crypto.randomBytes(6)].map(b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b&31]).join('');if(q('SELECT 1 FROM players WHERE code=?').get(code))continue;
         const id=Number(q('INSERT INTO players(code,key,name,wear) VALUES(?,?,?,?)').run(code,hash(secret),'Runner #'+code,'{}').lastInsertRowid);return {...q('SELECT * FROM players WHERE id=?').get(id),secret}}},
-    known:key=>typeof key!=='string'||!/^[0-9a-f]{64}$/.test(key)?null:(q('SELECT id,banned FROM players WHERE key=?').get(hash(key))||null),
+    known:key=>typeof key!=='string'||!/^[0-9a-f]{64}$/.test(key)?null:(q(BY_KEY).get(hash(key),hash(key))||null),
+    /* Signing in from anywhere. The first key of a player is in players, those of further devices are in keys; all are kept as hashes only */
+    since:()=>q("SELECT v FROM meta WHERE k='since'").get().v, cloud:id=>q('SELECT salt,pass FROM logins WHERE player=?').get(id)||null,
+    account(name){const p=q('SELECT id FROM players WHERE uname=?').get(nameKey(name))||q('SELECT id FROM players WHERE code=?').get(name.replace(/^runner\s*#?/i,'').trim().toUpperCase());return p?.id},
+    setPass:(id,salt,pass,key,now=Date.now())=>all(()=>{q('INSERT OR REPLACE INTO logins VALUES(?,?,?,?)').run(id,salt,pass,now);q('DELETE FROM keys WHERE player=?').run(id);q('UPDATE players SET key=? WHERE id=?').run(hash(key),id)}),      // every other device has to sign in again
+    signIn:(id,now=Date.now())=>all(()=>{const secret=crypto.randomBytes(32).toString('hex');q('INSERT INTO keys VALUES(?,?,?)').run(hash(secret),id,now);q('DELETE FROM keys WHERE player=? AND key NOT IN (SELECT key FROM keys WHERE player=? ORDER BY at DESC,key LIMIT 10)').run(id,id);return secret}),
+    signOut:(id,key)=>all(()=>{if(!D.cloud(id))return false;q('DELETE FROM keys WHERE player=? AND key=?').run(id,hash(key));q('UPDATE players SET key=? WHERE id=? AND key=?').run(hash(crypto.randomBytes(32)),id,hash(key));return true}),
     dress:(id,wear)=>q('UPDATE players SET wear=? WHERE id=?').run(JSON.stringify(wear),id),
     /* The only way a name is ever written. Returns why not, or null. The unique index decides who was first */
     claim(id,name,now=Date.now()){

@@ -2824,7 +2824,7 @@ function newRun(){
    Climb: jump at a wall and keep pushing; it uses up the same grip as a wall run (about 8 m). Glide: hold jump while falling */
 const CLIMB=5.5, GLIDE=-2.6;
 function climbOrGlide(inp){
-  const w=p.wall;p.climb=!!w&&!w.g&&p.wallT>.05&&!p.ground&&!p.dive&&!p.wallrun&&p.dashT<=0&&p.wrT>0&&p.vy<CLIMB+.5&&inp.wx*w.nx+inp.wz*w.nz<-.5;
+  const w=p.wall;p.climb=!!w&&!w.g&&w.b!==CLIFF&&p.wallT>.05&&!p.ground&&!p.dive&&!p.wallrun&&p.dashT<=0&&p.wrT>0&&p.vy<CLIMB+.5&&inp.wx*w.nx+inp.wz*w.nz<-.5;
   if(p.climb){p.wrT-=DT;p.vy=CLIMB;p.yaw=Math.atan2(w.nx,w.nz)}
   p.glide=!p.climb&&!p.ground&&!p.dive&&!p.wallrun&&p.dashT<=0&&p.coyote<=0&&!!inp.jump&&p.vy<0;
   if(p.glide&&p.vy<GLIDE)p.vy+=(GLIDE-p.vy)*min(1,8*DT);
@@ -2927,7 +2927,8 @@ function step(inp){
   p.dashT-=DT;
   const speed=()=>hypot(p.vx,p.vz);
   if(p.vy<=0)p.sprung=false;
-  if(p.ground){p.dash=1;p.wrT=WALLTIME;p.lastWall=null;p.coyote=LEDGE;p.dive=false}
+  const hill=land&&p.ground&&!p.ride&&!p.swim?hillAt():null;p.slip=hill&&hill.l>SLIP?1:0;if(land)inp=skidding(inp);
+  if(p.ground){p.dive=false;if(p.slip)p.coyote=0;else{p.dash=1;p.wrT=WALLTIME;p.lastWall=null;p.coyote=LEDGE}}      // no foothold: nothing is given back until you stand again
 
   // slide and dive
   const worn=p.slideT-(rain?SOAKED:SLIDE);
@@ -2943,7 +2944,7 @@ function step(inp){
   // running and air control
   if(p.dashT<=0){
     const slick=rain&&p.slide&&worn<0,grip=p.slide?max(0,worn)*70:0;                       // wet ground: a slide keeps its speed far longer, and barely answers the stick
-    if(wish)steer(inp.wx,inp.wz,p.slide?4:RUN,slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
+    if(hill&&onHill(hill,inp,wish));else if(wish)steer(inp.wx,inp.wz,p.slide?4:RUN,slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
     else if(p.ground)steer(0,0,0,slick?1.6:p.slide?6+grip:p.down>0?13:45,0);
   }
   // jumps
@@ -2951,7 +2952,9 @@ function step(inp){
   if(p.jbuf>0&&p.coyote>0&&!p.ride?.r){
     if(p.slide)setSpeed(p.vx,p.vz,speed()+3);
     fx(p.slide?'slidejump':'jump');jumped(11);
-  }else if(p.jbuf>0&&p.wallT>0&&(p.wall.g||p.wall.b!==p.lastWall&&p.wall.b.kind!=='high')){
+  }else if(p.jbuf>0&&p.slip){                        // off a slope too steep to stand on: away from it
+    const v=p.vx*hill.x+p.vz*hill.z;p.vx-=hill.x*(9+v);p.vz-=hill.z*(9+v);fx('jump');jumped(8);
+  }else if(p.jbuf>0&&p.wallT>0&&(p.wall.g||p.wall.b!==p.lastWall&&p.wall.b.kind!=='high'&&!(p.skid&&p.wall.b===CLIFF))){
     const {nx,nz}=p.wall; p.lastWall=p.wall.b;
     if(nx)p.vx=nx*9;else p.vz=nz*9;
     if(p.wslide){if(nx)p.vz+=Math.sign(p.vz)*4;else p.vx+=Math.sign(p.vx)*4}          // a wall slide pays out in speed
@@ -3430,6 +3433,16 @@ function makeLand(seed,gates=[]){                    // gates: boxes that always
   return L}
 let land=null;                                       // the land that is under us now, or null anywhere else
 const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH={kind:'earth',y0:-1e3,y1:0}, LEAFY={kind:'leaf'}, BOUNCY={kind:'canopy'}, STEEP=1.55;      // a slope of more than 57 degrees is a wall
+/* Hills. Up to MILD you run as on the flat; from there every step uphill is slower; past SLIP (42 degrees, where the ground turns to bare rock) there is no foothold and you slide down */
+const MILD=.35, SLIP=.9, hillAt=()=>{if(p.y>land.h(p.x,p.z)+.05)return null;const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);return l>MILD?{x:a/l,z:b/l,l}:null};
+function onHill(H,inp,wish){                         // running on one: true when this took the place of running on the flat
+  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx,inp.wz,RUN*(1-.72*k),90,9+50*k);return true}
+  const f=max(0,up);steer(inp.wx-H.x*f,inp.wz-H.z*f,wish?RUN*.6:0,wish?16:3,0);      // you can steer across it, never up it
+  const v=p.vx*H.x+p.vz*H.z,pull=v>0?70:v>-20?18:0;p.vx-=H.x*pull*DT;p.vz-=H.z*pull*DT;return true}
+/* skid: slipped, and not yet standing again. Until then nothing gains height on the hill: not steering in the air, not a dash, not a jump off the rock */
+function skidding(inp){
+  if(p.swim||p.ground&&!p.slip)p.skid=0;else if(p.slip)p.skid=1;if(!p.skid||p.ground)return inp;const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(l<MILD||p.y>land.h(p.x,p.z)+6)return inp;
+  const x=a/l,z=b/l,cut=(u,v,down)=>{const k=u*x+v*z;return k>0?[u-x*(k+down),v-z*(k+down)]:[u,v]},[wx,wz]=cut(inp.wx,inp.wz,.6),[fx,fz]=cut(inp.fx,inp.fz,0),v=p.vx*x+p.vz*z;if(v>0){p.vx-=x*v;p.vz-=z*v}return {...inp,wx,wz,fx,fz,fy:min(inp.fy,0)}}
 const boxesNear=(x,z)=>{if(land)boxes=land.around(x,z)};
 const spotOf=i=>{if(!land)return checkpoints[i]||checkpoints[0];const s=land.shrineOf(i|0);return [s.x,s.y,-s.z]}, goodCp=i=>Number.isInteger(i)&&i>=0&&i<(land?65536:checkpoints.length);
 /* Walking on it. Called by step() after each sideways move and after the vertical one */
@@ -3442,7 +3455,7 @@ function landDown(on,wasGround,wasRide){
   if(on)return on;const near_=wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0,g=land.h(p.x,p.z),t=p.vy<=0&&domeAt(p.x,p.z,max(p.oy,p.y)+(wasGround?.6:.05));
   if(t&&t.y>g&&p.y<=t.y+near_){p.y=t.y;return t.soft?BOUNCY:LEAFY}if(p.y>g+near_)return null;
   const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(p.vy>0&&p.y>=g)return null;p.y=max(p.y,g);
-  if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;p.vx-=a/l*18*DT;p.vz-=b/l*18*DT;if(!p.climb)p.vy=max(p.vy,-6);return null}      // too steep to stand on: you slide off, and may still jump or climb
+  if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;const up=max(0,(p.vx*a+p.vz*b)/l);p.vx-=a/l*(up+18*DT);p.vz-=b/l*(up+18*DT);p.vy=max(p.vy,-6);p.skid=1;return null}      // too steep to stand on: you slide off, and may still jump away
   if(p.vy>0)return null;p.y=g;EARTH.y1=g;return EARTH}
 
 /* ---------- The shared world: its islands ----------
@@ -3670,14 +3683,17 @@ function openLife(id,env){
     f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
     if(f.F.heavy&&!firm||!fist&&L.T<(f.poise||0))return;f.poise=L.T+(f.F.heavy?400:95);const k=f.F.heavy?5:push,l=hypot(dx,dz)||1;Object.assign(f,{vx:dx/l*k,vz:dz/l*k,vy:f.F.fly?2:5,fixed:null});go(f,HURT)}
   const sight=(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.ceil(l/.4);for(let i=1;i<n;i++)if(wallAt(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,a[2]+(b[2]-a[2])*i/n))return false;return true}, mid=f=>[f.x,f.y+f.F.h/2,f.z], hearts=n=>n>=5?2:1;
+  /* Which way a blow throws: mostly the way it was struck, a little away from where it came from. Two who rush at each other are side by side by the time they touch,
+     so the line between them says nothing. What stands behind the blow, as with a blast all round, is thrown straight away */
+  const along=(dx,dz,vx,vz)=>{const d=hypot(dx,dz)||1,v=hypot(vx,vz)||1,x=dx/d,z=dz/d,a=vx/v,b=vz/v;return x*a+z*b<-.2&&d>1?[x,z]:[a+x*.35,b+z*.35]};
   const rivals=q=>inRing(q.r.p)?L.players.filter(o=>o!==q&&well(o)&&inRing(o.r.p)):[];      // players can only hit each other inside the ring
   /* The moment an attack lands. The runner's own simulation says when; who is hit, and how hard, is only ever decided here */
   function blow(q,M){
     const b=q.r.p,fx=-sin(b.look),fz=-cos(b.look),eye=[b.x,b.y+1,b.z];if(M.shot)return fire(q,M);if(M.area)return blast(q,b.x,b.y+.6,b.z,M.area,M.hit,M.push);
     const at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<M.reach&&o.y-b.y<2.6+(M.reach-2.7)*.4&&b.y-o.y<h+.8&&(d<1||(dx*fx+dz*fz)/d>M.cone)?[dx,dz]:null};
-    for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...d,M.hit>=5)}
+    for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...along(...d,fx,fz),M.hit>=5)}
     for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,min(2,M.hit));
-    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...d,min(14,M.push))}}
+    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...along(...d,fx,fz),min(14,M.push))}}
   function blast(q,x,y,z,r,n,push){                   // everything around a point, unless a wall is between
     for(const f of [...L.foes])if(f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)-f.F.r<r&&sight([x,y+.3,z],mid(f)))wound(f,q,n,push,f.x-x,f.z-z,n>=4);
     for(const o of rivals(q)){const p=o.r.p;if(hypot(p.x-x,p.y+.8-y,p.z-z)<r)L.hurt(o,hearts(n),p.x-x,p.z-z,min(14,push))}}
@@ -3690,7 +3706,7 @@ function openLife(id,env){
     const x=b.x-sin(b.look)*.6,y=b.y+1.15,z=b.z-cos(b.look)*.6,dx=tx-x,dy=ty-y,dz=tz-z,l=hypot(dx,dy,dz)||1,h=hypot(dx,dz)/l*v,a0=Math.atan2(dx,dz),n=S.n||1;
     for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*(S.spread||0);L.shoot({...o,hits:new Set(),x,y,z,vx:sin(a)*h,vz:cos(a)*h,vy:dy/l*v+o.g*min(1,l/v)/2})}}
   function strike(q){                                 // shortcut: no rewind to what the player saw, the reach is generous instead; rewind if far-away players miss often
-    const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?[dx/(d||1),dz/(d||1)]:null};
+    const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?along(dx,dz,fx,fz):null};
     for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;wound(f,q,n,11+n*3,...d,n>1,true)}
     for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,n);
     for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}
@@ -3778,7 +3794,7 @@ function openLife(id,env){
       if(A.move==='laser'&&b&&!f.fixed&&age>A.wind-.45){f.fixed=beam(f,b);env.near(f.x,f.y,f.z,{k:'aim',id:f.id,to:f.fixed})}
       if(age>A.wind){f.hit=new Set();const x=b?b.x-f.x:-sin(f.yaw),z=b?b.z-f.z:-cos(f.yaw),l=hypot(x,z)||1;f.vx=f.vz=0;if(A.move==='shoot')volley(f,b,A);else if(A.move==='burst'){go(f,STRIKE);env.near(f.x,f.y+.5,f.z,{k:'pow',w:'boom',r:A.area});for(const q of players){const p=q.r.p,d=hypot(p.x-f.x,p.y+.8-f.y-.5,p.z-f.z);if(d<A.area)L.hurt(q,A.hit,p.x-f.x,p.z-f.z,A.push)}f.hits.clear();return go(f,GONE)}
       else if(A.dash){f.vx=x/l*A.dash;f.vz=z/l*A.dash;f.vy=F.fly?clamp((b?b.y+.7-f.y:-2)/A.len*1.3,-14,4):3}go(f,STRIKE)}}
-    else if(f.state===STRIKE){if(A.move!=='shoot')for(const q of players){const p=q.r.p,dx=p.x-f.x,dz=p.z-f.z,l=hypot(dx,dz);if(f.hit.has(q))continue;if(A.move==='slam'?l<A.reach+1&&p.y-f.y<.8&&f.y-p.y<2:A.move==='laser'?f.fixed&&nearLine(f,f.fixed,p):l<F.r+.7&&p.y<f.y+F.h&&p.y+p.h>f.y){f.hit.add(q);L.hurt(q,A.hit,dx,dz,A.push)}}
+    else if(f.state===STRIKE){if(A.move!=='shoot')for(const q of players){const p=q.r.p,dx=p.x-f.x,dz=p.z-f.z,l=hypot(dx,dz);if(f.hit.has(q))continue;if(A.move==='slam'?l<A.reach+1&&p.y-f.y<.8&&f.y-p.y<2:A.move==='laser'?f.fixed&&nearLine(f,f.fixed,p):l<F.r+.7&&p.y<f.y+F.h&&p.y+p.h>f.y){f.hit.add(q);const v=hypot(f.vx,f.vz)>1?[f.vx,f.vz]:[-sin(f.yaw),-cos(f.yaw)];L.hurt(q,A.hit,...along(dx,dz,...v),A.push)}}
       if(age>A.len){f.wait=L.T+F.rest*(F.boss&&f.hp<F.hp/2?.55:1)*120;f.fixed=null;f.turn++;f.vx=f.vz=0;go(f,CHASE)}}
     else if(f.state===HURT){const k=Math.exp(-3*d);f.vx*=k;f.vz*=k;if(age>.5)go(f,CHASE)}
     // move: it stops at walls and edges by itself, but a punch can throw it over one
@@ -3847,7 +3863,7 @@ function setCars(t,l,gates){                          // the server's cars at ti
   while(net.T<head)worldStep();return true;
 }
 /* A runner: everything step() keeps in globals, so that many can take turns */
-const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'], PVW=[...PV,...ARMV], carried=()=>net?.region?PVW:PV;
+const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'], PVW=[...PV,...ARMV,'skid'], carried=()=>net?.region?PVW:PV;
 function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[],feat:{}}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
   boxesNear(o.p.x,o.p.z);  const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
@@ -3867,7 +3883,7 @@ function openSnap(b){
   let i=1;const n=()=>{let v=0,k=1,c;do{c=b[i++];v+=c%128*k;k*=128}while(c>127);return v%2?-(v+1)/2:v/2},s=()=>{let l=n(),t='';while(l--)t+=String.fromCharCode(b[i++]);return t},m=JSON.parse(s()),ps=[];
   while(i<b.length){const h=b[i++],id=n(),word=h&2,r=[h&1?'f'+id:id];for(let k=1;k<h>>2;k++)r.push(word&&k===6?'':n());if(word)r[6]=s();ps.push(r)}
   if(ps.length)m.ps=ps;return m}
-const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
+const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide||q.slip&&q.ground?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
 // what a player holds, as sent: bits, heading and pitch in whole steps. Both sides decode the same numbers, so both get the same input
 const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096}, HELD=63, ARMAT=13;      // the last three and the number of the weapon, from bit 13, only count in the world
 function inpOf([b,yq,pq]){
@@ -4633,12 +4649,12 @@ const skin=(m,rim,sss)=>{m.userData.sss=1;m.onBeforeCompile=s=>{
 const LOOK_KEY='ghost-route-graphics', GFX={          // name, note, [value, label] from cheap to costly
   sharp:['Sharpness',[[.5,'Half'],[.75,'Three quarters'],[1,'Full'],[1.5,'Extra']]],
   shadow:['Shadows',[[0,'Simple'],[1,'Soft'],[2,'Very soft']]],
-  mirror:['Reflections',[[0,'Sky only'],[1,'Simple'],[2,'Full']]],
+  mirror:['Reflections',[[0,'Sky only'],[1,'Simple'],[2,'Full'],[3,'Sharp']]],
   air:['Light in the air',[[0,'Simple'],[1,'Medium'],[2,'Full']]],
   corner:['Shade in corners',[[0,'Off'],[1,'On'],[2,'Fine']]],
   detail:['Grass, leaves and stone',[[0,'Few'],[1,'Many'],[2,'All']]],
   edge:['Smooth edges',[[0,'Off'],[2,'On'],[4,'Fine']]]};
-const LEVELS_=[['low','Low',[.5,0,0,0,0,0,0]],['medium','Medium',[.75,1,1,1,1,1,2]],['high','High',[1,1,2,2,1,2,4]],['ultra','Ultra',[1.5,2,2,2,2,2,4]]].map(([id,name,v])=>({id,name,v:Object.fromEntries(Object.keys(GFX).map((k,i)=>[k,v[i]]))}));
+const LEVELS_=[['low','Low',[.5,0,0,0,0,0,0]],['medium','Medium',[.75,1,1,1,1,1,2]],['high','High',[1,1,2,2,1,2,4]],['ultra','Ultra',[1.5,2,3,2,2,2,4]]].map(([id,name,v])=>({id,name,v:Object.fromEntries(Object.keys(GFX).map((k,i)=>[k,v[i]]))}));
 const touchy=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;                    // a phone or a tablet, without a mouse
 let touching=false;const TOUCH_NAME={f:'the stick',jump:'Jump',dash:'Dash',slide:'Slide',ghost:'Throw',use:'Use',bag:'Bag',build:'Build',tonic:'Eat',say:'Chat',atk:'Hit',alt:'Second',spec:'Special',wheel:'the weapon corner',place:'Place',take:'Take',turn:'Turn',raise:'Up',lower:'Down'};      // see touch_page.js
 function guessLevel(){                               // which level to begin with. It goes down by itself where that was too much
@@ -6270,7 +6286,7 @@ let quality=1, slow=1/60;
 const resize=()=>{
   gl.setPixelRatio(quality);gl.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
   const w=innerWidth*quality,h=innerHeight*quality,size=(o,k)=>o.setSize(max(2,w/k|0),max(2,h/k|0));
-  size(sceneRT,1);size(airRT,2);size(mirrorRT,gfx.mirror>1?2:3);size(motionRT,1);wallRT.forEach(o=>size(o,3));bloom.forEach((b,i)=>size(b,i<2?4:12));
+  size(sceneRT,1);size(airRT,2);size(mirrorRT,[3,3,1.5,1][gfx.mirror]);size(motionRT,1);wallRT.forEach(o=>size(o,3));bloom.forEach((b,i)=>size(b,i<2?4:12));
   airM.uniforms.px.value.set(2/w,2/h);mixM.uniforms.apx.value.set(2/w,2/h);mixM.uniforms.aspect.value=cam.aspect;
 };
 function render(now){
@@ -6287,7 +6303,7 @@ function render(now){
   water.material.uniforms.on.value=mirrorStreet?0:wet.on.value;const w_=wet.on.value;if(!mirrorStreet)wet.on.value=0;
   if(!sky)mirrorAt(plane);
   clouds.visible=sky&&!land;water.visible=false;
-  basin.on.value=flat===null?0:1;basin.px.value.copy(wet.px.value);if(flat!==null){const cl=clouds.visible;clouds.visible=false;aboveWater[0].constant=.12-flat;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;gl.setRenderTarget(mirrorRT);wet.mirror.value=null;gl.render(scene,mirrorCam);wet.mirror.value=mirrorRT.texture;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];clouds.visible=cl}
+  shoreOn.value=basin.on.value=0;basin.px.value.copy(wet.px.value);if(flat!==null){const cl=clouds.visible;clouds.visible=false;aboveWater[0].constant=.12-flat;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;gl.setRenderTarget(mirrorRT);wet.mirror.value=basin.mirror.value=null;gl.render(scene,mirrorCam);wet.mirror.value=basin.mirror.value=mirrorRT.texture;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];clouds.visible=cl;basin.on.value=1;shoreOn.value=land?1:0}
   if(!sky){if(road)road.visible=false;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;live.boxed.value=+street;gl.setRenderTarget(mirrorRT);wet.mirror.value=null;if(gfx.mirror)plainly(()=>gl.render(scene,mirrorCam));wet.mirror.value=mirrorRT.texture;if(!gfx.mirror)wet.on.value=water.material.uniforms.on.value=0;
   if(road)road.visible=true;water.visible=true;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];mirrors()}
   drizzle.material.uniforms.rush.value.set(p.vx,p.vy,p.vz);gl.setRenderTarget(sceneRT);gl.render(scene,cam);
@@ -6378,8 +6394,8 @@ function draw(dt,now=performance.now()){
   $('aim').style.top=50-50*Math.tan(TILT)/Math.tan(cam.fov*Math.PI/360)+'%';
   // continuous effects: footsteps, scrape sparks, wind
   const stride=Math.floor(me.ph*2);
-  if(stride!==lastStep){lastStep=stride;if(racing&&(p.ground||p.wallrun)&&!p.slide&&sp>2){sound('step',1,.9+Math.random()*.2);puff(x,y,z,2,DUST,1,1,.3)}}
-  const scraping=racing&&sp>4&&(p.slide&&p.ground||p.wallrun);
+  if(stride!==lastStep){lastStep=stride;if(racing&&(p.ground||p.wallrun)&&!p.slide&&!p.slip&&sp>2){sound('step',1,.9+Math.random()*.2);puff(x,y,z,2,DUST,1,1,.3)}}
+  const scraping=racing&&sp>4&&((p.slide||p.slip)&&p.ground||p.wallrun);
   if(scraping&&(scuff-=mv)<0){scuff=.05;p.wallrun?decal(marks,14,x-p.wall.nx*(HW-.02),y+.35,z-p.wall.nz*(HW-.02),[p.wall.nz,0,-p.wall.nx],[p.wall.nx,0,p.wall.nz],.5,.8,DARK):decal(marks,14,x,groundAt(x,z,y+.3)+.02,z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.7,1.1,DARK)}
   if(scraping&&!(p.wallrun&&trailing('wall',x-p.wall.nx*.4,y+.2,z-p.wall.nz*.4,p.vx*.3,p.vz*.3,mv)))puff(x-(p.wallrun?p.wall.nx*.4:0),y+(p.wallrun?.2:0),z,p.wslide?5:2,rain&&!p.wallrun?ICE:SPARK,1.5,3,.35,p.vx*.3,p.vz*.3);
   if(ac){const gust=racing?clamp((hypot(sp,p.vy)-7)/25,0,1):0,at=ac.currentTime;wind.setTargetAtTime(gust**1.5*.9,at,.12);windF.setTargetAtTime(260+gust*1100,at,.12);scrape.setTargetAtTime(scraping?p.wslide?.34:.22:0,at,.03);ambience(dt,sp,racing)}
@@ -6640,7 +6656,7 @@ function interact(){
   const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
-const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','{ghost} is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. {use} talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','The green gate in the east of the meadow opens on The Endless Land, which has no end anybody has found.','Trees, rocks and bushes give materials: hit them or press {use}. {bag} opens your bag.','Make things at a workbench. On your own island and in The Commons, {build} builds.','Hold {wheel} for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press {say} to talk to people near you.'];
+const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Steep hills slow you down, and on bare rock you slide back: look for a gentler way up.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','{ghost} is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. {use} talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','The green gate in the east of the meadow opens on The Endless Land, which has no end anybody has found.','Trees, rocks and bushes give materials: hit them or press {use}. {bag} opens your bag.','Make things at a workbench. On your own island and in The Commons, {build} builds.','Hold {wheel} for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press {say} to talk to people near you.'];
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
   const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where+(land?` (seed ${land.seed})`:''):`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(land?`. ${landWhere()}`:'')+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
@@ -6650,11 +6666,32 @@ function hudWorld(now){
 }
 /* The leader of a party takes everybody along in one step */
 const partyRace=()=>party_.lead===on_.you?.id&&party_.list.length>1&&!on_.room?[el('h3',{},'Race as a party'),el('p',{},'Everybody in your party who is not racing already goes along, wherever they are. They have five seconds to say no.'),el('div',{className:'row'},pickCourse(),...['race','hunt'].map((mode,i)=>act_(MODENAME[mode]+' together',()=>send_({k:'partyrace',mode,course:on_.course}),i?'item':'go')))]:[];
+/* Playing on from any device. What is typed is kept here, because the page is drawn again whenever something changes */
+const cloud_={name:'',pass:'',fresh:'',other:false,sure:false,busy:false};
+Object.assign(HEAR,{
+  cloud(m){cloud_.busy=false;if(m.ok){cloud_.fresh='';toast('Saved to the cloud',2200)}say_(m.ok?'Cloud save is on. On another device, sign in with your name and this password.':m.why);drawPage()},
+  signed(m){                                          // another player from here on: nothing of the last one may be sent as theirs
+    clearTimeout(on_.saveT);proven=null;wardrobe.dirty=0;Object.assign(netCloset(),{at:0,fits:[0,1,2].map(i=>({name:'Outfit '+(i+1),wear:{...DEFAULT}}))});writeWardrobe();
+    try{if(m.key){localStorage.setItem(KEY_,m.key);sessionStorage.setItem(HOME_KEY,'1')}else{localStorage.removeItem(KEY_);sessionStorage.removeItem(HOME_KEY)}localStorage.setItem(NAME_,m.name)}catch{return say_('This browser does not let the game keep anything, so you cannot sign in here.')}
+    location.reload()}});
+const field_=(id,label,key,o)=>[el('span',{style:'display:inline-flex;gap:8px;align-items:center;max-width:100%'},el('label',{htmlFor:id},label),el('input',{id,value:cloud_[key],oninput:e=>cloud_[key]=e.target.value,...o}))];
+const form_=(go,...k)=>el('form',{className:'row',onsubmit:e=>{e.preventDefault();if(!cloud_.busy)go()}},...k), press_=(text,cls)=>el('button',{className:cls,type:'submit',disabled:cloud_.busy},text);
+const signInBox=()=>{const me_=on_.you,lose=me_.named&&!me_.cloud;return [
+  lose&&el('p',{},`${me_.name} has no password yet, so signing in as somebody else here loses that player. Choose a password for ${me_.name} first to keep both.`),
+  form_(()=>{if(lose&&!cloud_.sure){cloud_.sure=true;return drawPage()}cloud_.busy=true;say_('Signing in.');send_({k:'signin',name:cloud_.name,pass:cloud_.pass});drawPage()},
+    ...field_('inName','Name','name',{maxLength:40,autocomplete:'username'}),...field_('inPass','Password','pass',{type:'password',maxLength:100,autocomplete:'current-password'}),press_(lose&&cloud_.sure?`Lose ${me_.name} and sign in`:'Sign in',lose?'item':'go'))]};
+const cloudBox=()=>{const me_=on_.you;return [el('h3',{},'Cloud save'),
+  el('p',{},me_.cloud?'On. Your name, bag, outfits, finds, buildings and the place where you stand are saved. Sign in with your name and password to play on from any device.':'Your name, bag, outfits, finds, buildings and the place where you stand are saved, but only this browser can open them. Choose a password to play on from any device.'),
+  form_(()=>{cloud_.busy=true;say_('');send_({k:'password',pass:cloud_.fresh});drawPage()},el('input',{type:'text',value:me_.name,autocomplete:'username',readOnly:true,hidden:true}),...field_('newPass',me_.cloud?'New password':'Password','fresh',{type:'password',maxLength:100,autocomplete:'new-password'}),press_(me_.cloud?'Change password':'Turn on cloud save',me_.cloud?'item':'go')),
+  el('p',{className:'small'},(me_.cloud?'Changing it signs out your other devices. ':'At least 8 characters. ')+'Nobody can look a password up for you, so keep it somewhere safe.'),
+  el('div',{className:'row'},me_.cloud&&act_('Sign out here',()=>send_({k:'signout'})),act_(cloud_.other?'Stay as '+me_.name:'Sign in as somebody else',()=>{cloud_.other=!cloud_.other;cloud_.sure=false;drawPage()})),
+  ...(cloud_.other?signInBox():[])]};
 /* The World page of the menu */
 const PAGE_WORLD=()=>{
   const me_=on_.you,l=[],row=(...k)=>el('div',{className:'row'},...k),nameBox=btn=>{const i=el('input',{id:'onWho',maxLength:16,autocomplete:'off',value:me_.named?me_.name:''}),go=()=>{if(on_.naming)return;on_.naming=true;send_({k:'name',name:i.value})};i.onkeydown=e=>{if(e.key==='Enter')go()};return row(el('label',{htmlFor:'onWho'},'Name'),i,act_(btn,go,me_.named?'item':'go'))};
-  if(!me_.named)return [el('h3',{},'Choose your name'),el('p',{},'Everyone in the world has a name of their own. 2 to 16 letters or digits. No email or password: this browser remembers who you are.'),nameBox('Take this name')];
+  if(!me_.named)return [el('h3',{},'Choose your name'),el('p',{},'Everyone in the world has a name of their own. 2 to 16 letters or digits. This browser remembers who you are, and a password can be added later.'),nameBox('Take this name'),el('h3',{},'Played before?'),el('p',{},'Sign in to get back your bag, your outfits and the place where you stood.'),...signInBox()];
   l.push(inWorld()?row(act_(land?'Back to the game':'Back to the island',backToRace,'go'),land&&act_('Go to the main island',()=>{send_({k:'spawn'});backToRace()}),act_('Bag',()=>openBag()),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings')),act_('Controls',()=>show('keys')),act_('Leave the world',()=>{send_({k:'away'});leaveIsland()})):row(act_(on_.home?'Back to the island':'Enter the world',goHome,'go'),act_('Wardrobe',()=>show('wardrobe')),act_('Settings',()=>show('settings'))));
+  if(!me_.cloud)l.push(...cloudBox());
   for(const a of asks.filter(a=>performance.now()-a.at<60e3))l.push(row(el('span',{},`${a.name} invites you to a party.`),act_('Join party',()=>{asks.splice(asks.indexOf(a),1);send_({k:'accept',pid:a.pid});drawPage()})));
   const P=party_.list;if(P.length)l.push(el('h3',{},'Your party'),el('ol',{},...P.map(q=>el('li',{className:q.pid===me_.id?'mine':''},el('span',{className:'who'},q.name),el('span',{className:'small'},(q.pid===party_.lead?'leader, ':'')+q.at),
       q.code&&act_('Join their race',()=>{send_({k:'join',code:q.code});on_.tab='Play';drawPage()}),q.pid!==me_.id&&Object.values(ISLANDS).some(R=>R.name===q.at)&&act_('Go to them',()=>visitTo(q.pid)),party_.lead===me_.id&&q.pid!==me_.id&&act_('Remove',()=>send_({k:'kick',pid:q.pid}))))),row(act_('Leave party',()=>send_({k:'quit'}))),...partyRace());
@@ -6662,7 +6699,7 @@ const PAGE_WORLD=()=>{
     l.push(el('h3',{},'On this island'),here.length?el('ol',{},...here.map(q=>el('li',{},el('span',{className:'who'},q.name),!mates.has(q.pid)&&act_('Invite to party',()=>send_({k:'invite',pid:q.pid})),pals.has(q.pid)?el('span',{className:'small'},'friend'):act_('Add friend',()=>send_({k:'friendly',pid:q.pid})),
       ...(on_.more===q.pid?[act_('Block',()=>send_({k:'block',pid:q.pid})),act_('Report chat',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'chat'});drawPage()}),act_('Report name',()=>{on_.more=0;send_({k:'report',pid:q.pid,why:'name'});drawPage()})]:[act_('More',()=>{on_.more=q.pid;drawPage()})])))):el('p',{},'Nobody else yet. Friends you add can join you here.'))}
   if(on_.blocked?.length)l.push(el('h3',{},'Blocked'),el('ol',{},...on_.blocked.map(q=>el('li',{},el('span',{className:'who'},q.name),act_('Unblock',()=>send_({k:'unblock',pid:q.pid}))))));
-  l.push(el('h3',{},'Your name'),nameBox('Change'),el('p',{className:'small'},'You can change it once every 7 days.'));
+  l.push(el('h3',{},'Your name'),nameBox('Change'),el('p',{className:'small'},'You can change it once every 7 days.'));if(me_.cloud)l.push(...cloudBox());
   return l};
 /* ---------- Life on the islands: the page's side ----------
    Draws the creatures, treasure, people and water that life.js decides about, shows hearts and finds, and runs the whole island by itself for singleplayer */
@@ -6793,7 +6830,26 @@ also(groundM,'soil',s=>{s.fragmentShader=s.fragmentShader
   // snow glitters: grains that happen to lie so that they throw the sun at you
   .replace('#include <opaque_fragment>',`if(snow_>.3&&near_>0.){vec3 c=floor(lP*180.),h=fract(sin(vec3(dot(c,vec3(12.99,78.23,37.72)),dot(c,vec3(39.35,11.14,83.16)),dot(c,vec3(73.16,52.24,9.15))))*43758.55);
     vec3 half_=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directLight.color*snow_*near_*1.6*step(.9,h.x)*pow(saturate(dot(normalize(normal+(h-.5)*1.3),half_)),60.);}
-  #include <opaque_fragment>`)});through(groundM,'#7db4ff','1.-vColor.a',.34);
+  #include <opaque_fragment>`)});
+/* Bare rock where it is too steep to stand, with layers, cracks, dents and dirt of its own at two sizes; clumps in the grass; and wet sand at the water's edge, which mirrors like the sea it belongs to */
+const shoreOn={value:0};
+also(groundM,'rock',s=>{Object.assign(s.uniforms,{gM:{value:GRAIN.map},gN:{value:GRAIN.normalMap},gR:{value:GRAIN.roughnessMap},mirror:basin.mirror,mirPx:basin.px,shoreOn});
+  s.fragmentShader=`uniform sampler2D gM,gN,gR,mirror;uniform vec2 mirPx;uniform float shoreOn;float rock_,wetS;vec3 rW,rX,rY;
+    vec3 tri3(sampler2D t,vec3 q,float k){return textureGrad(t,q.zy*k,rX.zy*k,rY.zy*k).rgb*rW.x+textureGrad(t,q.xz*k,rX.xz*k,rY.xz*k).rgb*rW.y+textureGrad(t,q.xy*k,rX.xy*k,rY.xy*k).rgb*rW.z;}
+    vec3 dent(vec3 q,float k){vec2 a=textureGrad(gN,q.zy*k,rX.zy*k,rY.zy*k).xy-.5,b=textureGrad(gN,q.xz*k,rX.xz*k,rY.xz*k).xy-.5,c=textureGrad(gN,q.xy*k,rX.xy*k,rY.xy*k).xy-.5;return vec3(0.,a.y,a.x)*rW.x+vec3(b.x,0.,b.y)*rW.y+vec3(c.x,c.y,0.)*rW.z;}\n`+s.fragmentShader
+  // the rock is only worked out where there is rock: most of the land is not
+  .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    {vec3 n=normalize(lN);rX=dFdx(lP);rY=dFdy(lP);rW=pow(abs(n),vec3(4.));rW/=rW.x+rW.y+rW.z;rock_=1.-smoothstep(.68,.82,n.y);wetS=(1.-smoothstep(.25,1.15,lP.y*8.))*smoothstep(.93,.985,n.y);
+    float clump=texture2D(map,lP.xz*1.7).r;diffuseColor.rgb*=mix(1.,.72+clump*.42,(1.-rock_)*(1.-wetS)*.8)*(1.-.36*wetS);
+    if(rock_>.01){vec3 o=tri3(gR,lP,1.),o2=tri3(gR,lP,4.);vec2 l=vec2(.37,lP.y*1.5+clump*.3);float layer=textureGrad(gM,l,vec2(0.,rX.y*1.5),vec2(0.,rY.y*1.5)).r,crack=smoothstep(.0,.55,o.r*o2.r);
+      diffuseColor.rgb*=mix(1.,mix(.58,1.3,smoothstep(.72,1.,layer))*mix(.5,1.15,crack),rock_);roughnessFactor=mix(roughnessFactor,.55+.4*o2.g,rock_);}
+    roughnessFactor=mix(roughnessFactor,.24,wetS);}`)
+  .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+    {vec2 g=texture2D(normalMap,lP.xz*1.7).xy-.5;vec3 q=vec3(g.x,0.,g.y)*1.1*(1.-rock_)*(1.-wetS);if(rock_>.01)q+=(dent(lP,1.)*1.5+dent(lP,4.)*1.1)*rock_;normal=normalize(mix(normal,normalize(vNormal),wetS*.7)+mat3(viewMatrix)*q);}`)
+  .replace('#include <opaque_fragment>',`if(shoreOn>0.&&wetS>0.){vec2 q=gl_FragCoord.xy*mirPx;q.y=1.-q.y;q+=(normal-normalize(vNormal)).xy*.05;vec3 r=vec3(0.);for(int i=-2;i<=2;i++)r+=texture2D(mirror,clamp(q+vec2(0.,float(i)*.007),.002,.998)).rgb*(i==0?.36:i*i==1?.22:.1);
+    float f=.06+.74*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);outgoingLight=mix(outgoingLight,min(r,vec3(2.5)),f*wetS*shoreOn);}
+  #include <opaque_fragment>`)});
+through(groundM,'#7db4ff','1.-vColor.a',.34);
 const GRAIN=surface(noiseField(.035,'Ridged',31),()=>0,grey(.74,1),{bump:5,rough:[.5,.45]});
 const stoneL=mat('#fff',{vertexColors:true,flatShading:true,roughness:.88,envMapIntensity:.5});
 
@@ -6860,7 +6916,7 @@ function groundG(c,step){
   for(let j=0,k=0;j<W;j++)for(let i=0;i<W;i++,k++){
     const a=i*step,b=j*step,x=a*G,z=b*G,h=H(a,b),dx=(H(a-1,b)-H(a+1,b))/(2*G),dz=(H(a,b-1)-H(a,b+1))/(2*G),l=1/Math.sqrt(dx*dx+dz*dz+1),wx=x0+x,wz=z0+z;lo=min(lo,h);hi=max(hi,h);P[k*3]=x;P[k*3+1]=h;P[k*3+2]=z;R[k*3]=dx*l;R[k*3+1]=l;R[k*3+2]=dz*l;U[k*2]=x/8;U[k*2+1]=z/8;
     const u=min(3,x/16|0),v=min(3,z/16|0),s=x/16-u,t=z/16-v,q=B[v*5+u].map((e,m)=>(e*(1-s)+B[v*5+u+1][m]*s)*(1-t)+(B[v*5+u+5][m]*(1-s)+B[v*5+u+6][m]*s)*t);
-    const patch=1+.13*sin(wx*.071+sin(wz*.053)*2.1)+.07*jag(wx,1,wz),rock=smooth(.2,.42,1-l),shore=1-smooth(.7,1.9,h+jag(wz,2,wx)*.5),under_=smooth(0,-4,h),snow=q[2]*smooth(14,24,h);
+    const patch=1+.13*sin(wx*.071+sin(wz*.053)*2.1)+.07*jag(wx,1,wz),rock=smooth(.17,.32,1-l),shore=1-smooth(.7,1.9,h+jag(wz,2,wx)*.5),under_=smooth(0,-4,h),snow=q[2]*smooth(14,24,h);
     const dip=clamp((H(a-2,b)+H(a+2,b)+H(a,b-2)+H(a,b+2))/4-h,0,1),shade_=1-dip*.38;C[k*4+3]=1-clamp(q[2]*1.15,0,1)*(1-shore)*(1-rock)*(1-under_);     // hollows get less of the sky; the fourth number says how little of this is snow
     for(let m=0;m<3;m++){let g=0,r=0;for(let b=0;b<4;b++){g+=GRASS[b][m]*q[b];r+=ROCK[b][m]*q[b]}g=g*patch;g+=(SAND[m]-g)*shore;g+=(r*(.86+.28*(jag(floor_(h*1.3),3,0)+.5))-g)*rock;g+=(SNOW[m]-g)*snow*(1-rock);g+=(DEEP[m]-g)*under_;C[k*4+m]=g*shade_}}
   const S=W*W;[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n].forEach((f,e)=>{for(let i=0;i<W;i++){const a=f(i),k=S+e*W+i;for(const [A,w] of [[P,3],[R,3],[U,2],[C,4]])for(let m=0;m<w;m++)A[k*w+m]=A[a*w+m];P[k*3+1]-=step*1.6}});

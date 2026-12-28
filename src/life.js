@@ -85,14 +85,17 @@ function openLife(id,env){
     f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
     if(f.F.heavy&&!firm||!fist&&L.T<(f.poise||0))return;f.poise=L.T+(f.F.heavy?400:95);const k=f.F.heavy?5:push,l=hypot(dx,dz)||1;Object.assign(f,{vx:dx/l*k,vz:dz/l*k,vy:f.F.fly?2:5,fixed:null});go(f,HURT)}
   const sight=(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.ceil(l/.4);for(let i=1;i<n;i++)if(wallAt(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,a[2]+(b[2]-a[2])*i/n))return false;return true}, mid=f=>[f.x,f.y+f.F.h/2,f.z], hearts=n=>n>=5?2:1;
+  /* Which way a blow throws: mostly the way it was struck, a little away from where it came from. Two who rush at each other are side by side by the time they touch,
+     so the line between them says nothing. What stands behind the blow, as with a blast all round, is thrown straight away */
+  const along=(dx,dz,vx,vz)=>{const d=hypot(dx,dz)||1,v=hypot(vx,vz)||1,x=dx/d,z=dz/d,a=vx/v,b=vz/v;return x*a+z*b<-.2&&d>1?[x,z]:[a+x*.35,b+z*.35]};
   const rivals=q=>inRing(q.r.p)?L.players.filter(o=>o!==q&&well(o)&&inRing(o.r.p)):[];      // players can only hit each other inside the ring
   /* The moment an attack lands. The runner's own simulation says when; who is hit, and how hard, is only ever decided here */
   function blow(q,M){
     const b=q.r.p,fx=-sin(b.look),fz=-cos(b.look),eye=[b.x,b.y+1,b.z];if(M.shot)return fire(q,M);if(M.area)return blast(q,b.x,b.y+.6,b.z,M.area,M.hit,M.push);
     const at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<M.reach&&o.y-b.y<2.6+(M.reach-2.7)*.4&&b.y-o.y<h+.8&&(d<1||(dx*fx+dz*fz)/d>M.cone)?[dx,dz]:null};
-    for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...d,M.hit>=5)}
+    for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...along(...d,fx,fz),M.hit>=5)}
     for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,min(2,M.hit));
-    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...d,min(14,M.push))}}
+    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...along(...d,fx,fz),min(14,M.push))}}
   function blast(q,x,y,z,r,n,push){                   // everything around a point, unless a wall is between
     for(const f of [...L.foes])if(f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)-f.F.r<r&&sight([x,y+.3,z],mid(f)))wound(f,q,n,push,f.x-x,f.z-z,n>=4);
     for(const o of rivals(q)){const p=o.r.p;if(hypot(p.x-x,p.y+.8-y,p.z-z)<r)L.hurt(o,hearts(n),p.x-x,p.z-z,min(14,push))}}
@@ -105,7 +108,7 @@ function openLife(id,env){
     const x=b.x-sin(b.look)*.6,y=b.y+1.15,z=b.z-cos(b.look)*.6,dx=tx-x,dy=ty-y,dz=tz-z,l=hypot(dx,dy,dz)||1,h=hypot(dx,dz)/l*v,a0=Math.atan2(dx,dz),n=S.n||1;
     for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*(S.spread||0);L.shoot({...o,hits:new Set(),x,y,z,vx:sin(a)*h,vz:cos(a)*h,vy:dy/l*v+o.g*min(1,l/v)/2})}}
   function strike(q){                                 // shortcut: no rewind to what the player saw, the reach is generous instead; rewind if far-away players miss often
-    const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?[dx/(d||1),dz/(d||1)]:null};
+    const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?along(dx,dz,fx,fz):null};
     for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;wound(f,q,n,11+n*3,...d,n>1,true)}
     for(const [i,[,x,y,z]] of nodesBy(b))if(at({x,y,z},.6,2))chip(q,i,n);
     for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}
@@ -193,7 +196,7 @@ function openLife(id,env){
       if(A.move==='laser'&&b&&!f.fixed&&age>A.wind-.45){f.fixed=beam(f,b);env.near(f.x,f.y,f.z,{k:'aim',id:f.id,to:f.fixed})}
       if(age>A.wind){f.hit=new Set();const x=b?b.x-f.x:-sin(f.yaw),z=b?b.z-f.z:-cos(f.yaw),l=hypot(x,z)||1;f.vx=f.vz=0;if(A.move==='shoot')volley(f,b,A);else if(A.move==='burst'){go(f,STRIKE);env.near(f.x,f.y+.5,f.z,{k:'pow',w:'boom',r:A.area});for(const q of players){const p=q.r.p,d=hypot(p.x-f.x,p.y+.8-f.y-.5,p.z-f.z);if(d<A.area)L.hurt(q,A.hit,p.x-f.x,p.z-f.z,A.push)}f.hits.clear();return go(f,GONE)}
       else if(A.dash){f.vx=x/l*A.dash;f.vz=z/l*A.dash;f.vy=F.fly?clamp((b?b.y+.7-f.y:-2)/A.len*1.3,-14,4):3}go(f,STRIKE)}}
-    else if(f.state===STRIKE){if(A.move!=='shoot')for(const q of players){const p=q.r.p,dx=p.x-f.x,dz=p.z-f.z,l=hypot(dx,dz);if(f.hit.has(q))continue;if(A.move==='slam'?l<A.reach+1&&p.y-f.y<.8&&f.y-p.y<2:A.move==='laser'?f.fixed&&nearLine(f,f.fixed,p):l<F.r+.7&&p.y<f.y+F.h&&p.y+p.h>f.y){f.hit.add(q);L.hurt(q,A.hit,dx,dz,A.push)}}
+    else if(f.state===STRIKE){if(A.move!=='shoot')for(const q of players){const p=q.r.p,dx=p.x-f.x,dz=p.z-f.z,l=hypot(dx,dz);if(f.hit.has(q))continue;if(A.move==='slam'?l<A.reach+1&&p.y-f.y<.8&&f.y-p.y<2:A.move==='laser'?f.fixed&&nearLine(f,f.fixed,p):l<F.r+.7&&p.y<f.y+F.h&&p.y+p.h>f.y){f.hit.add(q);const v=hypot(f.vx,f.vz)>1?[f.vx,f.vz]:[-sin(f.yaw),-cos(f.yaw)];L.hurt(q,A.hit,...along(dx,dz,...v),A.push)}}
       if(age>A.len){f.wait=L.T+F.rest*(F.boss&&f.hp<F.hp/2?.55:1)*120;f.fixed=null;f.turn++;f.vx=f.vz=0;go(f,CHASE)}}
     else if(f.state===HURT){const k=Math.exp(-3*d);f.vx*=k;f.vz*=k;if(age>.5)go(f,CHASE)}
     // move: it stops at walls and edges by itself, but a punch can throw it over one

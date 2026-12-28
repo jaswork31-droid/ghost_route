@@ -1,6 +1,6 @@
 // The game online: serves the page, runs the shared world and the races.  node server.js   (settings: config.js)
 const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('zlib'),{WebSocketServer}=require('ws');
-const {page,COURSES,ISLANDS,THINGS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat');
+const {page,COURSES,ISLANDS,THINGS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat'),{Doors}=require('./doors');
 const CALL=5000, MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
@@ -13,7 +13,7 @@ function match(queue,now){
 /* What the page may load: itself, its own worker, and the lettering. A script smuggled in could not fetch more or send anything to another site by HTTP */
 const POLICY="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self' ws: wss: data: blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 /* What a message takes from a player's budget of 120 a second. Key presses come all the time and are cheap; what reads or writes the database is not */
-const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','name','save','friend','unfriend','block','unblock','blocked','challenge','ghostrace','world','visit','report','quest','partyrace']), costOf=k=>COST[k]||(HEAVY.has(k)?10:3);
+const COST={i:1,ping:1}, HEAVY=new Set(['board','marks','friends','inbox','me','name','save','friend','unfriend','block','unblock','blocked','challenge','ghostrace','world','visit','report','quest','partyrace','password','signin','signout']), costOf=k=>COST[k]||(HEAVY.has(k)?10:3);
 
 // one line of JSON per event, for whatever collects the host's logs. Never names or keys
 const log=(event,o={})=>console.log(JSON.stringify({at:new Date().toISOString(),event,...o}));
@@ -23,11 +23,11 @@ function serve({port,data,html:source=page,...more}={}){
   const C={...config(),...more};port??=C.PORT;data??=C.DATA_DIR;let stopping=false,shut=null,told=0,over=false;      // over: the database is closed, so a line that drops now has nothing left to save
   if(data!==':memory:')fs.mkdirSync(data,{recursive:true});
   const file=data===':memory:'?data:path.join(data,'ghost-route.db');if(data!==':memory:')openStore.rescue(file,log);
-  const D=openStore(file),chat=new Chat(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0},pulse=new Pulse(log),sum={in:0,out:0,sent:0};
+  const D=openStore(file),chat=new Chat(),doors=new Doors(),rooms=new Set(),online=new Map(),queue=new Set(),worlds=new Set(),born=Date.now(),load={avg:0,max:0},pulse=new Pulse(log),sum={in:0,out:0,sent:0};
   const html=Buffer.from(source.replace(/<html/,'<html data-online')),packed={br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:5}}),gzip:zlib.gzipSync(html)},tag='"'+require('crypto').createHash('sha256').update(html).digest('hex').slice(0,16)+'"';
   const web=http.createServer((q,s)=>{const url=q.url.split('?')[0];
     if(url==='/health'){s.statusCode=stopping?503:200;return s.end(stopping?'stopping':'ok')}
-    if(url==='/status'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({ok:!stopping,up:Math.round((Date.now()-born)/1000),players:online.size,limit:C.MAX_PLAYERS,races:rooms.size,queue:queue.size,worlds:[...worlds].map(w=>({region:w.region,players:w.seats.length,size:w.size})),loop:{avg:+load.avg.toFixed(2),max:+load.max.toFixed(1)},freezes:pulse.now,memory:Math.round(process.memoryUsage().rss/1048576)}))}
+    if(url==='/status'){s.setHeader('content-type','application/json');return s.end(JSON.stringify({ok:!stopping,saved_since:D.since(),up:Math.round((Date.now()-born)/1000),players:online.size,limit:C.MAX_PLAYERS,races:rooms.size,queue:queue.size,worlds:[...worlds].map(w=>({region:w.region,players:w.seats.length,size:w.size})),loop:{avg:+load.avg.toFixed(2),max:+load.max.toFixed(1)},freezes:pulse.now,memory:Math.round(process.memoryUsage().rss/1048576)}))}
     if(url==='/metrics'&&sameKey((q.headers.authorization||'').replace(/^Bearer /,''),C.METRICS_KEY)){s.setHeader('content-type','text/plain; version=0.0.4');return s.end(metrics({players:online.size,races:rooms.size,islands:worlds.size,queue:queue.size,loop_ms:load.avg.toFixed(3),loop_max_ms:load.max.toFixed(2),freezes_total:pulse.count,freeze_longest_ms:pulse.longest,memory_bytes:process.memoryUsage().rss,cpu_seconds_total:(process.cpuUsage().user+process.cpuUsage().system)/1e6,messages_in_total:sum.in,messages_out_total:sum.out,uptime_seconds:Math.round((Date.now()-born)/1000),backup_sent_time_seconds:Math.round(sum.sent/1000)}))}
     if(q.method!=='GET'&&q.method!=='HEAD'||url!=='/'){s.statusCode=404;return s.end('Not found')}
     const how=/\bbr\b/.test(q.headers['accept-encoding'])?'br':/\bgzip\b/.test(q.headers['accept-encoding'])?'gzip':null;
@@ -69,7 +69,7 @@ function serve({port,data,html:source=page,...more}={}){
   const enter=(pl,room)=>{if(room.add(pl)){pl.room=room;return true}pl.send({k:'no',why:room.state==='lobby'?'That race is full.':'That race has already started. You can watch it instead.'});return false};
   const code=()=>{for(;;){const c=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');if(![...rooms].some(r=>r.code===c))return c}};
   const open=(pl,o)=>{if(rooms.size>=C.MAX_ROOMS||stopping){pl.send({k:'no',why:'The server is full. Try again in a minute.'});return null}const r=new Room(hub,o);rooms.add(r);return r};
-  const status=pl=>pl.send({k:'you',id:pl.id,code:pl.code,name:pl.name,named:pl.named,rating:Math.round(pl.rating),medals:D.medals(pl.id),wins:D.wins(pl.id)});
+  const status=pl=>pl.send({k:'you',id:pl.id,code:pl.code,name:pl.name,named:pl.named,rating:Math.round(pl.rating),medals:D.medals(pl.id),wins:D.wins(pl.id),cloud:!!D.cloud(pl.id)});
 
   /* The shared world. A region has as many copies as it needs: you land with your party, then with friends, then in the fullest copy that has room */
   const seatOf=pid=>{for(const w of worlds){const s=w.seats.find(s=>s.pl.id===pid);if(s)return [w,s]}return null};
@@ -102,6 +102,15 @@ function serve({port,data,html:source=page,...more}={}){
       const at=D.place(pl.id);pl.hp??=at?.hp;home(pl);if(at?.region==='home')return visit(pl,pl.id,at);travel(pl,Object.hasOwn(ISLANDS,at?.region)?at.region:'haven',at)},
     here:pl=>pl.world?.ready(pl), away(pl){pl.world?.leave(pl);tellParty(pl.id);pl.send({k:'away'})},
     name(pl,m){const name=cleanName(m.name);if(name!==String(m.name).normalize('NFC').trim())return pl.send({k:'named',ok:false,why:'Use up to 16 letters, digits, spaces, dots, dashes or underscores.'});claim(pl,name,true)},
+    /* The same player on every device: a password for the name. What it opens is a key for that device, never anything about the password */
+    password(pl,m){
+      const no=why=>pl.send({k:'cloud',ok:false,why});if(!pl.named)return no('Choose a name first.');const why=doors.weak(m.pass,pl.name);if(why)return no(why);const key=pl.key;
+      doors.lock(m.pass).then(([salt,pass])=>{if(over)return;D.setPass(pl.id,salt,pass,key);log('password_set',{player:pl.id});pl.send({k:'cloud',ok:true});status(pl)}).catch(e=>{if(e.busy)return no(e.message);console.error('Setting a password failed:',e);no('That did not work. Try again.')})},
+    signin(pl,m){
+      const no=why=>pl.send({k:'cloud',ok:false,why});if(typeof m.name!=='string'||typeof m.pass!=='string'||!m.name.trim()||!m.pass||m.pass.length>doors.LONG)return no('Type your name and your password.');
+      const id=D.account(m.name.slice(0,40)),who=[[`player ${pl.id}`,8],[`name ${id??cleanName(m.name)}`,30],...(pl.from?[[`from ${pl.from}`,40]]:[])];if(!doors.may(who))return no('Too many wrong tries. Wait an hour, or use a device where you are still signed in.');
+      doors.open(m.pass,id&&D.cloud(id)).then(ok=>{if(over)return;if(!ok)return no('That name and password do not go together.');doors.fine(who);const key=D.signIn(id);log('signed_in',{player:id});pl.send({k:'signed',key,name:D.player(id).name})}).catch(e=>{if(e.busy){doors.fine(who);return no(e.message)}console.error('Signing in failed:',e);no('That did not work. Try again.')})},
+    signout(pl){if(D.signOut(pl.id,pl.key))pl.send({k:'signed',key:'',name:''});else pl.send({k:'cloud',ok:false,why:'Choose a password first, or nobody could open this player again.'})},
     /* What a player makes, eats and builds. life.js checks the rest: where they stand, what they have, whether it fits and whether they may */
     craft(pl,m){if(typeof m.id==='string')pl.world?.act(pl,(L,s)=>L.craft(s,m.id))}, eat(pl,m){if(typeof m.id==='string')pl.world?.act(pl,(L,s)=>L.eat(s,m.id))},
     build(pl,m){if(typeof m.kind==='string'&&int(m.x,-400,400)&&int(m.y,-40,400)&&int(m.z,-400,400)&&int(m.r,0,3))pl.world?.act(pl,(L,s)=>L.build(s,{kind:m.kind,x:m.x,y:m.y,z:m.z,r:m.r}))},
@@ -189,7 +198,7 @@ function serve({port,data,html:source=page,...more}={}){
       if(!pl){if(m.k!=='hello')return;const known=D.known(m.key);if(stopping)return ws.close(1012,'Restarting');
         if(online.size>=C.MAX_PLAYERS&&!known||online.size>=C.MAX_PLAYERS*1.1)return ws.close(4003,'Full');if(!known&&!mayStart(addressOf(req)))return ws.close(4004,'Too many new players from here');
         const until=known&&D.known(m.key).banned;if(until>Date.now())return ws.close(4005,String(until));const d=D.login(m.key),old=online.get(d.id);pl=old||{id:d.id,code:d.code,name:d.name,named:!!d.uname,wear:null,look:cleanWear(JSON.parse(d.wear||'{}')),won:D.won(d.id),muted:d.muted,rating:d.rating,room:null,world:null,wait:null};
-        if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;pl.bin=m.bin===1;
+        if(old){old.ws.close(4001,'Opened in another window');old.party=null}pl.ws=ws;pl.on=true;pl.key=d.secret;pl.from=addressOf(req);pl.bin=m.bin===1;
         pl.send=(o,skip)=>{const w=pl.ws;if(w.readyState!==1||skip&&w.bufferedAmount>3e4)return false;if(w.bufferedAmount>4e6){w.terminate();return false}sum.out++;w.send(typeof o==='string'||ArrayBuffer.isView(o)?o:JSON.stringify(o));return true};
         for(const r of rooms){const s=r.live&&r.seats.find(s=>s.pl.id===pl.id&&!s.out);if(s){s.pl=pl;pl.room=r}}       // back in the race they dropped out of
         online.set(pl.id,pl);dressUp(pl,m.wear?cleanWear(m.wear):pl.look);clearTimeout(late);const n=cleanName(m.name);if(n&&!pl.named&&!D.claim(pl.id,n)){pl.name=n;pl.named=true}       // the name this browser used before names were unique, if it is still free
@@ -208,7 +217,7 @@ function serve({port,data,html:source=page,...more}={}){
     for(const pl of [...online.values()]){const s=D.standing(pl.id);pl.muted=s.muted;if(s.banned>Date.now()){pl.ws.close(4005,String(s.banned));continue}if(s.name!==pl.name){pl.name=s.name;pl.named=!!s.uname;pl.world?.rename(pl);status(pl)}}}catch(e){console.error('Checking for moderation failed:',e)}},2000);
   let away='';                                       // the newest backup that has reached the other place; one that did not is tried again within the hour
   const backup=async()=>{try{const f=await D.backup();if(f)log('backup',{file:path.basename(f)});const last=C.BACKUP_URL&&openStore.backups(file)[0];if(last&&last!==away){const bytes=await sendBackup(last,C);away=last;sum.sent=Date.now();log('backup_sent',{file:path.basename(last),bytes})}}catch(e){console.error('The backup failed:',e.message)}};backup();
-  const hourly=setInterval(()=>{fresh.clear();backup()},36e5);
+  const hourly=setInterval(()=>{fresh.clear();doors.clear();backup()},36e5);
   const beat=setInterval(()=>{for(const ws of wss.clients){if(!ws.alive){ws.terminate();continue}ws.alive=false;ws.ping()}},15e3);
   function close(){for(const w of [...worlds])w.close();for(const pl of online.values()){clearTimeout(pl.timer);store(pl)}for(const t of [loop,slow,beat,hourly,watch])clearInterval(t);for(const ws of wss.clients)ws.terminate();wss.close();web.close();over=true;D.db.close()}
   /* Stopping on purpose: nothing new starts, places are saved, everybody is told, and races get a few seconds to finish */

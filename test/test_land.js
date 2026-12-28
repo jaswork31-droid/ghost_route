@@ -15,12 +15,13 @@ const yaw=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535, same=o=>
   assert(foes>150&&chests>100&&kinds.size>9,[foes,chests,kinds.size].join())}
 { // run for a minute each way: never under the ground, hardly ever stuck, no falls; and the edge of the land holds
   const S=openSim('wilds'),L=S.land;S.openWorld({seed:1,mode:'world',region:'wilds'});S.worldStep();
-  for(let d=0;d<8;d++){const r=S.newRunner();let stuck=0;for(let i=0;i<7200;i++){S.runStep(r,[1|(i%200<20||stuck>30?16:0)|(i%200===0||stuck>30&&i%60===0?64:0),Math.round((d/8+(stuck>120?.2:0))*65536)&65535,0]);const p=r.p;assert(p.y>=L.h(p.x,p.z)-1e-6,'under the ground');stuck=Math.hypot(p.vx,p.vz)<3?stuck+1:Math.max(0,stuck-2)}assert.equal(r.falls,0);assert(Math.hypot(r.p.x,r.p.z)>250,`way ${d}: ${r.p.x}, ${r.p.z}`)}
+  for(let d=0;d<8;d++){const r=S.newRunner();let stuck=0,round=0;for(let i=0;i<7200;i++){if(r.p.skid||stuck>120)round=300;else if(round)round--;      // bare rock: go round it
+    S.runStep(r,[1|(i%200<20||stuck>30?16:0)|(i%200===0||stuck>30&&i%60===0?64:0),Math.round((d/8+(round?.22:0))*65536)&65535,0]);const p=r.p;assert(p.y>=L.h(p.x,p.z)-1e-6,'under the ground');stuck=Math.hypot(p.vx,p.vz)<3?stuck+1:Math.max(0,stuck-2)}assert.equal(r.falls,0);assert(Math.hypot(r.p.x,r.p.z)>250,`way ${d}: ${r.p.x}, ${r.p.z}`)}
   const r=S.newRunner();Object.assign(r.p,{x:29990,y:5,z:0});for(let i=0;i<400;i++)S.runStep(r,[1,yaw(1,0),0]);assert(r.p.x<30000&&r.falls===0);
-  // a cliff: nobody runs up it, it takes climbing and the grip that costs
+  // a cliff: nobody gets up it, by running or by jumping and holding on
   let spot=null;for(let x=-900;x<900&&!spot;x+=2)for(let z=-900;z<900;z+=26){const a=L.h(x,z),b=L.h(x+4,z);if(a>1.5&&b-a>6.4&&b-a<7.5&&Math.abs(L.h(x-4,z)-a)<.8&&Math.abs(L.h(x+8,z)-b)<1&&!L.around(x,z).some(q=>Math.abs((q.x0+q.x1)/2-x)<12&&Math.abs((q.z0+q.z1)/2-z)<5)){spot=[x,a,z,b];break}}
   assert(spot,'there is a cliff');const go=(keys,n)=>{const r=S.newRunner();S.boxesNear(spot[0],spot[2]);Object.assign(r.p,{x:spot[0]-4,y:L.h(spot[0]-4,spot[2])+.1,z:spot[2]});let climbed=0;for(let i=0;i<n;i++){S.runStep(r,[keys(i),yaw(1,0),0]);climbed+=r.p.climb}return [r.p,climbed]};
-  const [q,n]=go(i=>1|16|(i===24?64:0),400);assert(n>5&&q.y>spot[3]-1.2,'climbed: '+[q.y,n,spot]);
+  const [q,n]=go(i=>1|16|(i===24?64:0),400);assert(n===0&&q.y<spot[1]+3,'not climbed: '+[q.y,n,spot]);
   // the sea: you swim in it
   let sea=null;for(let i=0;!sea;i++){const x=i*7%1500-700,z=i*13%1700-800;if(L.h(x,z)<-4)sea=[x,z]}const w=S.newRunner();Object.assign(w.p,{x:sea[0],y:1,z:sea[1]});for(let i=0;i<300;i++)S.runStep(w,[0,0,0]);assert(w.p.swim&&Math.abs(w.p.y+1.6)<.6,'afloat: '+w.p.y)}
 function world(n){const hub={D:openStore(':memory:'),worlds:new Set(),trade:()=>true,savePlace(){},savePlaces(){},portal(){},embers(){},earn:()=>false},W=new World(hub,'wilds',40);
