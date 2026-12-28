@@ -143,3 +143,16 @@ const landState=l=>{if(!land||net.solo)return;for(const b of l.digs||[])land.dig
 Object.assign(HEAR,{dig(m){if(!land)return;if(!net.solo)land.dig(m.b,m.t);news.push(m)},digs(m){if(!land||net.solo)return;for(const b of m.l){land.dig(b,0);dugAt_(b)}},fell(m){if(!land)return;if(!net.solo)land.fell(m.i,m.t);news.push(m)},back(m){if(!land)return;if(!net.solo)land.fell(m.i,m.t,false);news.push(m)}});
 const caveWhere=()=>{if(!land||p.y>land.h(p.x,p.z)-2)return '';let best=null,d=1e9;const [a,b]=land.blockOf(p.x,p.z);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(const q of land.caves.system(a+i,b+j)?.halls||[]){const e=hypot(q.x-p.x,q.y-p.y,q.z-p.z);if(e<d){d=e;best=q}}return `${best&&d<best.r+2?HALLS_[best.theme]:'Caves'}, ${Math.round(land.h(p.x,p.z)-p.y)} m under the ground`};
 const HALLS_={crystal:'Crystal Hall',shroom:'Glowing Hollow',ruin:'Buried Ruins',ore:'Old Mine',den:"Hermit's Den"};
+
+/* The camera's arm in the land. It starts above your head, pushed out of the rock if the tunnel is low or the wall is near, and ends before anything the lens would cut into:
+   rock, walls, boulders and what can be mined. The lens is .2 away and up to .33 wide to the side, hence the distances kept. It gives way at once and stretches again slowly */
+const eyeArm={d:6.5,o:[0,0,0]};
+function landEye(x,y,z,dx,dy,dz,back,dt){
+  const o=eyeArm.o,balls=[],deep=y<land.h(x,z)-1,D=(a,b,c)=>land.dens(a,b,c);o[0]=x;o[1]=y;o[2]=z;
+  for(let i=0;i<10;i++){const d=D(...o)+.5;if(d<=0)break;const g=[0,1,2].map(k=>{const u=[...o],v=[...o];u[k]+=.3;v[k]-=.3;return D(...u)-D(...v)}),l=hypot(...g)||1;for(let k=0;k<3;k++)o[k]-=g[k]/l*min(d,.25)}
+  if(D(...o)>-.36){o[0]=x;o[1]=y-1.1;o[2]=z}         // squeezed in from all sides: from your chest
+  for(const q of things.children)if(q.node!==undefined&&q.visible){const {x:a,y:b,z:c}=q.position;if(hypot(a-x,b-y,c-z)<back+2)balls.push([a,b+.5,c,1.25])}
+  for(const c of new Set([[-8,-8],[8,-8],[-8,8],[8,8]].map(([a,b])=>land.cellAt(x+a,z+b))))standing(c,160,c.rocks).forEach(([a,b,e,s])=>{if(hypot(a-x,b-y,e-z)<back+s*2)balls.push([a,b+s*.12,e,s*1.05+.35])});
+  const near=boxes.filter(b=>b.y1-b.y0>(deep?.5:1.4)&&b.kind!=='gate'&&b.x1>x-back-1&&b.x0<x+back+1&&b.z1>z-back-1&&b.z0<z+back+1),
+    shut=s=>{const a=o[0]+dx*s,b=o[1]+dy*s,c=o[2]+dz*s;return D(a,b,c)>-.36||near.some(q=>a>q.x0-.35&&a<q.x1+.35&&b>q.y0-.35&&b<q.y1+.35&&c>q.z0-.35&&c<q.z1+.35)||balls.some(q=>hypot(a-q[0],b-q[1],c-q[2])<q[3])};
+  let d=0;for(let s=.1;s<=back+.01&&!shut(s);s+=.15)d=s;if(d>back-.16)d=back;eyeArm.d=d<eyeArm.d?d:min(d,eyeArm.d+max(1.2,eyeArm.d*4)*dt);return eyeArm}
