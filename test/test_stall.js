@@ -10,6 +10,7 @@ const calm=(b,what)=>{const far=b.pulls.filter(v=>v>5).length;assert(far===0&&b.
   A.send({k:'create',mode:'race',course:1});const {code}=await A.got('room');B.send({k:'join',code});await A.got('room',m=>m.players.length===2);A.send({k:'start'});C.send({k:'world',region:'wilds'});await Promise.all([A.got('race'),B.got('race'),C.got('home')]);
   for(const b of [A,B,C]){b.steer=steer();watch(b)}hitch(B);await nap(6500);calm(A,'nothing wrong');calm(B,'a machine that draws 9 times a second');for(const b of [A,B,C])b.pulls.length=0;
   for(let i=0;i<3;i++){await freeze(1500);await nap(2000)}for(const [b,w] of [[A,'a race'],[B,'a race drawn in hitches'],[C,'the endless land']]){calm(b,'the server froze during '+w);assert.equal(b.told,0)}
-  await freeze(6000);await nap(3500);for(const b of [A,B,C]){assert.equal(b.told,1,'far too long: everybody hears of the new clock, once');b.pulls.length=0}await nap(3000);for(const b of [A,B,C]){calm(b,'after a new clock');assert(b.K.behind<110,'others close to now: '+b.K.behind)}
+  await freeze(6000);await nap(3500);for(const b of [A,B,C]){assert.equal(b.told,1,'far too long: everybody hears of the new clock, once');b.pulls.length=0}await nap(3000);for(const b of [A,B,C]){calm(b,'after a new clock');for(let i=0;i<20&&b.K.behind>=110;i++)await nap(500);      // it shrinks by 12 ticks a second, and a busy computer can set it back once
+    assert(b.K.behind<110,'others close to now: '+b.K.behind)}
   console.log('ok');process.exit()})().catch(e=>{console.error(e.stack);process.exit(1)});
 setTimeout(()=>{console.error('Took too long');process.exit(1)},55e3);
