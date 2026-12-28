@@ -292,8 +292,8 @@ function readPad(dt){
 if(calm)$('hud').classList.add('calm');
 
 /* The corner that says what you hold, and whether the special is ready */
-function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
-function gearFrame(dt){                              // once a frame, before the world moves
+function armBar(){const W=WEAPONS[ARMS[armed]];$('arm').hidden=!inWorld();$('armIcon').hidden=!W;if(W){if(icons?.coat!==COATED())icons=null;$('armIcon').src=drawIcons()[armed]}$('armName').textContent=W?W.name:touching?'Weapons':'Empty hands';$('armKeys').textContent=W?`${K('spec')}: ${W.spec.name}`:`${K('wheel')}: weapons`}
+function gearFrame(dt){touchFrame();                              // once a frame, before the world moves
   readPad(dt);if(wheel_.on&&(!playing||!inWorld()))closeWheel(false);if(!inWorld()){if(!$('arm').hidden)$('arm').hidden=true;return}
   if(armed&&!own_(armed))takeUp(0);const W=WEAPONS[ARMS[p.arm]],spec=W&&ATTACKS[ARMS[p.arm]].at(-1),left=p.cool|0,k=W&&left?1-min(1,left/spec.cool):1;$('armBar').style.transform=`scaleX(${k})`;$('armBar').classList.toggle('full',k>=1);$('armBar').parentNode.hidden=!W;
   const h=W&&!p.mv?holdOf(ARMS[p.arm],p.hold):0;$('aim').style.setProperty('--pull',h>.12||W?.draw&&h>0?h:0);

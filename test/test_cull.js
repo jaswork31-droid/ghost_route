@@ -2,7 +2,7 @@
 const assert=require('assert'),{chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),errs=[];
 const job=async seed=>{const pg=await b.newPage({viewport:{width:400,height:225}});pg.on('pageerror',e=>errs.push(e.message));
-  await pg.addInitScript(()=>{window.requestAnimationFrame=()=>0});await pg.goto('file://'+__dirname+'/../index.html');await pg.waitForFunction(()=>window.game&&game.phys,null,{polling:50,timeout:20000});
+  await pg.addInitScript(()=>{window.requestAnimationFrame=()=>0});await pg.addInitScript(()=>localStorage.setItem('ghost-route-graphics','{"auto":false,"at":2}'));await pg.goto('file://'+__dirname+'/../index.html');await pg.waitForFunction(()=>window.game&&game.phys,null,{polling:50,timeout:20000});
   return pg.evaluate(seed=>{const G=game,gl=G.gl.getContext(),out=[];G.loadCity(seed,'busy');G.start(false);G.step({wx:0,wz:-1,fx:0,fz:-1,fy:0});
     const seen=new Set();let i=0;for(const C of G.chunks){if(seen.has(C.type)||C.type==='finish')continue;seen.add(C.type);const yaw=[0,.6,-.6,.25][i%4],high=i++%2;
       Object.assign(G.p,{x:0,y:(C.from||0)+(high?4:.2),z:-C.d0-C.L*.35,vx:0,vy:0,vz:0,ground:true});G.p.ox=G.p.x;G.p.oy=G.p.y;G.p.oz=G.p.z;G.aim(yaw,high?.25:0);G.draw(0,5000);

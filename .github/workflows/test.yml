@@ -1,10 +1,10 @@
-# Runs on every push: the packed page must match its sources, and all rules must hold. Then two rounds through the game in a real browser
+# Runs on every push: the packed page must match its sources, and all rules must hold. Then the menu, a solo run, touch and graphics settings in a real browser
 name: test
 on: [push, pull_request]
 permissions: { contents: read }
 jobs:
   rules:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -14,12 +14,13 @@ jobs:
       - run: node build.js && git diff --exit-code index.html
       - run: npm test
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci && npm install --no-save playwright@1.56 && npx playwright install --with-deps chromium
+      - run: npm ci && npm install --no-save playwright@1.63 && npx playwright install --with-deps chromium
       - run: node --no-warnings test/test_menu.js
       - run: node --no-warnings test/test_solo.js
+      - run: node --no-warnings test/test_touch.js

@@ -50,6 +50,8 @@ Technical limits found:
 | How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 1,100 to 4,700 flat triangles, each with a 64 x 64 texture painted in code. `cowl()` makes a face with a real hollow behind it, `sleeve()` limbs and bodies, `cloak()` and `web()` cloth and wings |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
 | Controls | `src/keys_page.js` | Every action, its default keys, the page that changes them, and `tell()`, which puts your keys into texts |
+| Quality and light | `src/look_page.js` | Levels and single settings, soft shadows, the sky as a light, grain, light through snow and leaves |
+| Fingers | `src/touch_page.js` | Stick, buttons, tapping what the screen offers |
 | How weapons look, the wheel, the transformation | `src/weapon_page.js` | Models, swings, effects, sounds, the wand's outfit. Nothing in it decides a hit |
 | Bag, making and building on the page | `src/craft_page.js` | The bag's three pages, build mode, how pieces and plants look, and the singleplayer versions of paying and storing |
 
@@ -104,6 +106,12 @@ Technical limits found:
 45. **The server waits for keys instead of guessing them.** Each runner has a tick of their own (`s.at`, sent as `mt`). When keys are late, because the server froze, the line hung or the player's machine drew a slow frame, `turn()` in `room.js` holds that runner for up to 60 ticks and then runs the missed ticks with the real keys, in the world as it was (`worldAt`). Before, it ran on with the old keys and players were pulled back by up to 60 m. Nobody gains by waiting: the race clock goes on, and a tick still counts once. After a pause of the whole process, `run()` lets the waiting messages in first. More than 480 ticks behind, a race or an island moves its start and says so (`start`). Browsers bend their two clocks (`K.lead`, `K.behind`), never step them. `test/test_stall.js` freezes the server and makes a player draw in hitches.
 46. **What only the owner needs is in `ops.js`, and off until it is set up.** Backups are signed for S3 by hand (Signature Version 4 is 10 lines) instead of through a library. The webhook says that there is a report, not about whom. `/metrics` answers 404 without its key.
 47. **One process, on purpose.** 30 players on an island or 5 races of two take about a tenth of a processor each. Players, races and islands only meet in `hub` (`server.js`), so that is where a second process would be split off, once `node test/load.js` shows the need.
+48. **The sky you see is the light things get.** `skyLight()` draws the sky with its clouds into a high-range picture, once for each weather, and every surface is lit by it and reflects it. No image file is loaded. The disc of the sun is left out, because the sun is a lamp already.
+49. **One mirror a frame.** In a race it serves the wet street or the canal, in the world the sea or the nearest pool below you. Culling then asks both eyes, so a tree above the picture still shows in the water.
+50. **Shadows widen with distance.** The shader first looks how far off the thing is that stands in the way, then blurs by that. It replaces a piece of three.js's own shader and stops the page at once if a new version of three.js no longer has that piece.
+51. **Heaps of leaves and snow are only to be looked at.** They come from the seed of the cell, so everybody sees the same ones, but no rule knows them.
+52. **Quality belongs to the device.** It is kept in this browser and not in the account, so a phone and a computer with the same account each keep their own. Automatic guesses from the graphics card and goes down a level when the game stays under 42 frames a second. It never goes up by itself, because a browser does not say how much room is left.
+53. **A finger presses the same actions as a key.** `touch_page.js` only calls `press()` and `DEEDS`, so rules, weapons and the server see no difference. The first touch switches it on, a mouse switches it off.
 
 ## Speed and safety: what is used and where
 
@@ -201,6 +209,9 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 - Singleplayer progress lives in the browser only. Clearing its storage deletes it, and it can be edited by whoever owns the browser, which is why it never counts online.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
 - 38 other players within 20 m cost the browser about 10 ms of script time a frame on the test machine. Weak computers will feel a full island gathered in one spot.
+- Two sheets of water at different heights cannot both mirror at once: the further one keeps the light of the sky.
+- iPhones have no full screen for web pages. Adding the page to the home screen gives one.
+- Phones and tablets were tested as emulated ones in Chromium only, and quality levels without a real graphics card.
 
 ## Plan and status
 
@@ -214,3 +225,5 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 5 | The endless land, racing as a party in one step, eight quests, fishing, two more bosses with a region of their own. Ghost Route is played from the world, without health or combat | Done, covered by `test/test_land.js`, `test/test_wilds.js`, `test/test_quests.js` and `test/test_deeds.js` |
 | Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | `/status` and `/metrics`, freezes counted and logged, daily backups to another place, word of a report, `moderate.js look`, a load test, tests on every push | Done, covered by `test/test_ops.js`. One process still carries everything; see the limits |
+| Graphics | Sky light, soft shadows, mirrors in the world, grain, light through snow and leaves, light shafts, quality levels | Done, covered by `test/test_touch.js` and looked at in screenshots |
+| Phones and tablets | Touch controls and layouts | Done, covered by `test/test_touch.js` |

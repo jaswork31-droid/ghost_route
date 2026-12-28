@@ -10,15 +10,25 @@ const jag=(x,y,z)=>{const v=sin(x*12.99+y*78.23+z*37.72)*43758.55;return v-floor
 const groundM=(()=>{const n=noiseField(.05,'FBm',21),s=surface(n,()=>0,grey(.7,1.06),{bump:3.4,rough:[.72,.28]});return mat('#fff',{...s,vertexColors:true,roughness:1,envMapIntensity:.45,normalScale:new THREE.Vector2(.8,.8)})})();
 // Seen from above the picture lies flat; on a cliff it is laid on from the two sides instead, so it never smears
 groundM.onBeforeCompile=s=>{s.vertexShader='varying vec3 lP,lN;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nlP=position/8.;lN=normal;');s.fragmentShader='varying vec3 lP,lN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 w=pow(abs(normalize(lN)),vec3(4.));w/=w.x+w.y+w.z;diffuseColor*=texture2D(map,lP.xz)*w.y+texture2D(map,lP.zy)*w.x+texture2D(map,lP.xy)*w.z;}')};
+also(groundM,'soil',s=>{s.fragmentShader=s.fragmentShader
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nfloat snow_=1.-vColor.a,near_=1.-smoothstep(10.,45.,length(vViewPosition));diffuseColor.rgb*=mix(1.,texture2D(map,lP.xz*5.3).r*1.25,.55*near_*(1.-snow_*.75));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.82,.9)*max(vColor.r,.75),snow_*.6);roughnessFactor=mix(roughnessFactor,.55,snow_);')
+  .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{vec2 q=texture2D(normalMap,lP.xz*5.3).xy-.5;normal=normalize(normal+mat3(viewMatrix)*vec3(q.x,0.,q.y)*near_*mix(1.3,.5,snow_));}')
+  // snow glitters: grains that happen to lie so that they throw the sun at you
+  .replace('#include <opaque_fragment>',`if(snow_>.3&&near_>0.){vec3 c=floor(lP*180.),h=fract(sin(vec3(dot(c,vec3(12.99,78.23,37.72)),dot(c,vec3(39.35,11.14,83.16)),dot(c,vec3(73.16,52.24,9.15))))*43758.55);
+    vec3 half_=normalize(directionalLights[0].direction+normalize(vViewPosition));outgoingLight+=directLight.color*snow_*near_*1.6*step(.9,h.x)*pow(saturate(dot(normalize(normal+(h-.5)*1.3),half_)),60.);}
+  #include <opaque_fragment>`)});through(groundM,'#7db4ff','1.-vColor.a',.34);
+const GRAIN=surface(noiseField(.035,'Ridged',31),()=>0,grey(.74,1),{bump:5,rough:[.5,.45]});
 const stoneL=mat('#fff',{vertexColors:true,flatShading:true,roughness:.88,envMapIntensity:.5});
 
 /* Masks: leaves and grass are flat cards whose picture says which parts are there */
 const cardTex=f=>{const t=paint(128,128,g=>{g.clearRect(0,0,128,128);f(g,rng(17))});t.anisotropy=4;return t};
 const leafTex=cardTex((g,r)=>{for(let i=0;i<34;i++){const a=r()*6.28,d=Math.sqrt(r())*48;g.save();g.translate(64+cos(a)*d,64+sin(a)*d);g.rotate(r()*6.28);const v=190+r()*65|0;g.fillStyle=`rgb(${v},${v},${v})`;g.beginPath();g.moveTo(0,-15);g.quadraticCurveTo(10,-2,0,15);g.quadraticCurveTo(-10,-2,0,-15);g.fill();g.restore()}});
 const bladeTex=cardTex((g,r)=>{for(let i=0;i<15;i++){const x=10+i*7.6+r()*5,h=60+r()*62,b=(r()-.5)*34,k=g.createLinearGradient(0,128,0,128-h);k.addColorStop(0,'#8c8c8c');k.addColorStop(1,'#fff');g.fillStyle=k;g.beginPath();g.moveTo(x-4,128);g.quadraticCurveTo(x+b*.3,128-h*.6,x+b,128-h);g.quadraticCurveTo(x+b*.3+4,128-h*.5,x+4,128);g.fill()}});
+grain(stoneL,GRAIN,3.2);grain(wildM,GRAIN,1.6,.7);
 const windT={value:0}, sway=(m,k)=>{m.onBeforeCompile=s=>{s.uniforms.windT=windT;s.vertexShader='uniform float windT;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
   {vec3 o=vec3(instanceMatrix[3]);float w=sin(windT*1.7+o.x*.21+o.z*.17+position.y*.6)*.6+sin(windT*3.9+o.x*.7+position.x)*.4;transformed.xz+=w*${k}*max(position.y,0.);}`);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};m.customProgramCacheKey=()=>'sway'+k;return m};
 const leafM=sway(mat('#fff',{map:leafTex,alphaTest:.42,side:THREE.DoubleSide,roughness:.85,envMapIntensity:.5}),'.022'), bladeM=sway(mat('#fff',{map:bladeTex,alphaTest:.4,side:THREE.DoubleSide,roughness:.95,envMapIntensity:.4}),'.22');
+through(leafM,'#fff','diffuseColor.rgb',1.5);through(bladeM,'#fff','diffuseColor.rgb',.9);
 
 /* Shapes grown from noise: a bent trunk, crowns of leaf cards round a darker heart, and boulders */
 function cards(l){                                  // l: [x,y,z, size, how it is turned, the way its light falls]
@@ -33,9 +43,12 @@ const trunkG=[0,1,2,3].map(k=>{const top=[3.9,4.1,5.2,4.7][k],g=new THREE.Cylind
   const l=[g];if(k!==2)for(const [t,tz] of [[.8,0],[-.7,2.1]])l.push(new THREE.CylinderGeometry(.04,.1,1.5,5).translate(0,.75,0).rotateZ(t).rotateY(tz).translate(0,top*.62,0));const o=merge(l);o.computeVertexNormals();return o});
 const rockNear=knobbly(new THREE.IcosahedronGeometry(1,4),.1).scale(.86,.72,.86), rockFar=knobbly(new THREE.IcosahedronGeometry(1,1),.1).scale(.86,.72,.86), tuftG=(()=>{const l=[0,1.05,2.1].map(a=>[0,.36,0,.8,[0,a,0],[0,1,0]]);return cards(l)})();
 const barkM=mat('#fff',{roughness:.95,flatShading:true}), heartM_=mat('#fff',{roughness:1}), rockM=mat('#fff',{...SURF.plaster,roughness:.9,flatShading:true}), farM=mat('#fff',{roughness:.9,flatShading:true});
+grain(barkM,GRAIN,.9,1.2);grain(farM,GRAIN,4,.6);
+/* Heaps under the trees: fallen leaves in the Ember Woods, drifts in the Frostlands. Only there to be looked at, so no rule knows of them */
+const driftM=through(grain(mat('#fff',{roughness:.6}),groundM,8,.6),'#7db4ff','1.',.4), moundG=knobbly(new THREE.IcosahedronGeometry(1,4),.09,1.6).scale(1,.42,1), litterG=(()=>{const r=rng(61),l=[];for(let i=0;i<46;i++){const v=(i+.5)/46,a=i*2.39996,s=Math.sqrt(1-v*v),N=[cos(a)*s,v*.7+.3,sin(a)*s];l.push([cos(a)*s*1.05,v*.42,sin(a)*s*1.05,.42+r()*.3,[r()*6.28,r()*6.28,r()*6.28],N])}return cards(l)})();
 /* One mesh for all there is of a kind. rows: for each one 16 numbers of place and 3 of colour, copied in from the cells in view */
 const herd=(g,m,cap,cast)=>{const o=new THREE.InstancedMesh(g,m,cap);o.setColorAt(0,new THREE.Color(1,1,1));o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);o.instanceColor.setUsage(THREE.DynamicDrawUsage);o.frustumCulled=false;o.castShadow=cast;o.receiveShadow=true;o.cap=cap;o.n=0;o.count=0;landG.add(o);return o};
-const HERDS=[0,1,2,3].map(k=>({trunk:herd(trunkG[k],barkM,2600,true),near:herd(crownNear[k],leafM,260,true),heart:herd(heartG_[k],heartM_,260,false),far:herd(crownFar[k],farM,2600,false)})), stones=[herd(rockNear,rockM,420,true),herd(rockFar,farM,2200,false)], tufts=herd(tuftG,bladeM,7000,false), ALL_HERDS=[...HERDS.flatMap(h=>Object.values(h)),...stones,tufts];
+const HERDS=[0,1,2,3].map(k=>({trunk:herd(trunkG[k],barkM,2600,true),near:herd(crownNear[k],leafM,260,true),heart:herd(heartG_[k],heartM_,260,false),far:herd(crownFar[k],farM,2600,false)})), stones=[herd(rockNear,rockM,420,true),herd(rockFar,farM,2200,false)], tufts=herd(tuftG,bladeM,7000,false), mounds=herd(moundG,heartM_,300,true), litter=herd(litterG,leafM,300,false), drifts=herd(moundG,driftM,300,true), ALL_HERDS=[...HERDS.flatMap(h=>Object.values(h)),...stones,tufts,mounds,litter,drifts];tufts.layers.set(1);
 const pour=(o,q)=>{if(!q?.n)return;const n=min(q.n,o.cap-o.n);if(n<=0)return;o.instanceMatrix.array.set(n<q.n?q.m.subarray(0,n*16):q.m,o.n*16);o.instanceColor.array.set(n<q.n?q.c.subarray(0,n*3):q.c,o.n*3);o.n+=n};
 const rowsOf=l=>{const q={n:l.length,m:new Float32Array(l.length*16),c:new Float32Array(l.length*3)},M=new M4();l.forEach(([x,y,z,sx,sy,turn,c],i)=>{M.makeRotationY(turn).scale(new THREE.Vector3(sx,sy,sx)).setPosition(x,y,z);q.m.set(M.elements,i*16);q.c.set(c,i*3)});return q};
 
@@ -49,12 +62,13 @@ const blaze=(s=.42)=>{const o=new THREE.Mesh(blazeG,blazeM);o.scale.setScalar(s)
 
 /* The sea. Its shader knows how deep the ground lies from a small map of heights round the camera: thin and green over sand, foam where it meets the shore */
 const DEPTHS=128, depthTex=new THREE.DataTexture(new Uint8Array(DEPTHS*DEPTHS),DEPTHS,DEPTHS,THREE.RedFormat);depthTex.minFilter=depthTex.magFilter=THREE.LinearFilter;
-const seaM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{deep:{value:depthTex},from:{value:new THREE.Vector2()},rip:{value:rippleTex},n:{value:noiseTex},t:windT,haze:{value:HAZE},sunDir:{value:new THREE.Vector3(38,92,-92).normalize()},size:{value:VIEW*2*64+128}},
+const seaM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...basin,deep:{value:depthTex},from:{value:new THREE.Vector2()},rip:{value:rippleTex},n:{value:noiseTex},t:windT,haze:{value:HAZE},sunDir:{value:new THREE.Vector3(38,92,-92).normalize()},size:{value:VIEW*2*64+128}},
   vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
-  fragmentShader:`varying vec3 w;uniform sampler2D deep,rip,n;uniform vec2 from;uniform float t,size;uniform vec3 haze,sunDir;
+  fragmentShader:`varying vec3 w;uniform sampler2D mirror;uniform float on;uniform vec2 px;uniform sampler2D deep,rip,n;uniform vec2 from;uniform float t,size;uniform vec3 haze,sunDir;
   void main(){vec2 m=(w.xz-from)/size;float d=m.x<0.||m.y<0.||m.x>1.||m.y>1.?6.:7.5-texture2D(deep,m).r*12.;vec3 e=cameraPosition-w;float far=length(e);vec3 v=e/far;
     vec2 a=texture2D(rip,w.xz*.045+vec2(t*.018,t*.011)).xy+texture2D(rip,w.zx*.11-vec2(t*.03,-t*.017)).xy-1.;float calm_=1.-smoothstep(60.,300.,far)*.8;vec3 N=normalize(vec3(a.x*.55*calm_,1.,a.y*.55*calm_));
-    float f=.04+.96*pow(1.-max(dot(N,abs(v)),0.),5.),k=smoothstep(0.,4.5,d);vec3 R=reflect(-v,N),sky=mix(haze*1.02,vec3(.36,.66,.9),smoothstep(0.,.55,R.y));
+    float f=.05+.95*pow(1.-max(dot(N,abs(v)),0.),mix(5.,3.4,on)),k=smoothstep(0.,4.5,d);vec3 R=reflect(-v,N),sky=mix(haze*1.02,vec3(.36,.66,.9),smoothstep(0.,.55,R.y));
+    if(on>0.){vec2 q=gl_FragCoord.xy*px;q.y=1.-q.y;q+=N.xz*vec2(.03,.035)*mix(1.,.45,smoothstep(20.,160.,far));vec3 r=vec3(0.);for(int i=-2;i<=2;i++)r+=texture2D(mirror,clamp(q+vec2(0.,float(i)*.006),.002,.998)).rgb*(i==0?.36:i*i==1?.22:.1);sky=min(r,vec3(2.5));}
     vec3 c=mix(vec3(.28,.74,.68),vec3(.03,.25,.36),k);c=mix(c,sky,f);c+=vec3(1.,.8,.5)*pow(max(dot(R,sunDir),0.),220.)*4.;
     float edge=1.-smoothstep(.0,.9,d+a.x*.5+sin(t*1.1+w.x*.12+w.z*.1)*.18),fo=edge*smoothstep(.36,.6,texture2D(n,w.xz*.12+vec2(t*.02,0.)).r+edge*.35);c=mix(c,vec3(1.05),clamp(fo,0.,1.)*.85);
     float g=smoothstep(110.,430.,far);gl_FragColor=vec4(mix(c,haze,g),max(max(mix(.38,.93,k),f),max(fo,g)));}`});
@@ -64,15 +78,16 @@ const sea=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400).rotateX(-Math.PI/2),
 const INDEX={};function rowsIx(n){return INDEX[n]??=(()=>{const W=n+1,l=[];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*W+i;l.push(a,a+W,a+1,a+1,a+W,a+W+1)}
   const S=W*W,side=[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n];side.forEach((f,k)=>{for(let i=0;i<n;i++){const a=f(i),b=f(i+1),c=S+k*W+i,d=c+1;l.push(a,b,c,b,d,c,a,c,b,b,c,d)}});return new THREE.BufferAttribute(new Uint16Array(l),1)})()}
 function groundG(c,step){
-  const n=land.N/step,W=n+1,G=land.GAP,N=land.N+1,x0=c.cx*64-32,z0=c.cz*64-32,V=W*W+4*W,P=new Float32Array(V*3),R=new Float32Array(V*3),U=new Float32Array(V*2),C=new Float32Array(V*3),H=(i,j)=>i<0||j<0||i>=N||j>=N?land.raw(x0+i*G,z0+j*G):c.H[j*N+i],B=[];
+  const n=land.N/step,W=n+1,G=land.GAP,N=land.N+1,x0=c.cx*64-32,z0=c.cz*64-32,V=W*W+4*W,P=new Float32Array(V*3),R=new Float32Array(V*3),U=new Float32Array(V*2),C=new Float32Array(V*4),H=(i,j)=>i<0||j<0||i>=N||j>=N?land.raw(x0+i*G,z0+j*G):c.H[j*N+i],B=[];
   for(let j=0;j<5;j++)for(let i=0;i<5;i++)B.push(land.mix(x0+i*16,z0+j*16));let lo=1e9,hi=-1e9;
   for(let j=0,k=0;j<W;j++)for(let i=0;i<W;i++,k++){
     const a=i*step,b=j*step,x=a*G,z=b*G,h=H(a,b),dx=(H(a-1,b)-H(a+1,b))/(2*G),dz=(H(a,b-1)-H(a,b+1))/(2*G),l=1/Math.sqrt(dx*dx+dz*dz+1),wx=x0+x,wz=z0+z;lo=min(lo,h);hi=max(hi,h);P[k*3]=x;P[k*3+1]=h;P[k*3+2]=z;R[k*3]=dx*l;R[k*3+1]=l;R[k*3+2]=dz*l;U[k*2]=x/8;U[k*2+1]=z/8;
     const u=min(3,x/16|0),v=min(3,z/16|0),s=x/16-u,t=z/16-v,q=B[v*5+u].map((e,m)=>(e*(1-s)+B[v*5+u+1][m]*s)*(1-t)+(B[v*5+u+5][m]*(1-s)+B[v*5+u+6][m]*s)*t);
     const patch=1+.13*sin(wx*.071+sin(wz*.053)*2.1)+.07*jag(wx,1,wz),rock=smooth(.2,.42,1-l),shore=1-smooth(.7,1.9,h+jag(wz,2,wx)*.5),under_=smooth(0,-4,h),snow=q[2]*smooth(14,24,h);
-    for(let m=0;m<3;m++){let g=0,r=0;for(let b=0;b<4;b++){g+=GRASS[b][m]*q[b];r+=ROCK[b][m]*q[b]}g=g*patch;g+=(SAND[m]-g)*shore;g+=(r*(.86+.28*(jag(floor_(h*1.3),3,0)+.5))-g)*rock;g+=(SNOW[m]-g)*snow*(1-rock);g+=(DEEP[m]-g)*under_;C[k*3+m]=g}}
-  const S=W*W;[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n].forEach((f,e)=>{for(let i=0;i<W;i++){const a=f(i),k=S+e*W+i;for(const [A,w] of [[P,3],[R,3],[U,2],[C,3]])for(let m=0;m<w;m++)A[k*w+m]=A[a*w+m];P[k*3+1]-=step*1.6}});
-  const g=new THREE.BufferGeometry();for(const [k,A,w] of [['position',P,3],['normal',R,3],['uv',U,2],['color',C,3]])g.setAttribute(k,new THREE.BufferAttribute(A,w));g.setIndex(rowsIx(n));
+    const dip=clamp((H(a-2,b)+H(a+2,b)+H(a,b-2)+H(a,b+2))/4-h,0,1),shade_=1-dip*.38;C[k*4+3]=1-clamp(q[2]*1.15,0,1)*(1-shore)*(1-rock)*(1-under_);     // hollows get less of the sky; the fourth number says how little of this is snow
+    for(let m=0;m<3;m++){let g=0,r=0;for(let b=0;b<4;b++){g+=GRASS[b][m]*q[b];r+=ROCK[b][m]*q[b]}g=g*patch;g+=(SAND[m]-g)*shore;g+=(r*(.86+.28*(jag(floor_(h*1.3),3,0)+.5))-g)*rock;g+=(SNOW[m]-g)*snow*(1-rock);g+=(DEEP[m]-g)*under_;C[k*4+m]=g*shade_}}
+  const S=W*W;[i=>i,i=>n*W+i,i=>i*W,i=>i*W+n].forEach((f,e)=>{for(let i=0;i<W;i++){const a=f(i),k=S+e*W+i;for(const [A,w] of [[P,3],[R,3],[U,2],[C,4]])for(let m=0;m<w;m++)A[k*w+m]=A[a*w+m];P[k*3+1]-=step*1.6}});
+  const g=new THREE.BufferGeometry();for(const [k,A,w] of [['position',P,3],['normal',R,3],['uv',U,2],['color',C,4]])g.setAttribute(k,new THREE.BufferAttribute(A,w));g.setIndex(rowsIx(n));
   g.boundingSphere=new THREE.Sphere(new THREE.Vector3(32,(lo+hi)/2,32),hypot(46,(hi-lo)/2+4));return g}
 /* Walls, towers and hanging stones: the box that is solid, with its faces divided, roughened by noise and coloured course by course */
 function stonesG(c){
@@ -88,8 +103,10 @@ function stonesG(c){
 function showCell(c,lod){
   let o=drawn.get(c.key);if(!o){o={c,lod:-1,things:null};drawn.set(c.key,o);const by=a=>LEAVES[c.biome][floor_(abs(a*7919)%4)],K=[0,1,2,3].map(i=>rgb(LEAVES[c.biome][i]));
     o.trunk=rowsOf(c.trees.map(([x,y,z,s,a])=>[x,y,z,s,s,a,c.biome===2?[.35,.27,.24]:c.biome===1?[.3,.2,.17]:[.42,.29,.2]]));o.crown=rowsOf(c.trees.map(([x,y,z,s,a],i)=>[x,y,z,s*1.08,s,a,K[floor_(a*7919)%4]]));o.heart=rowsOf(c.trees.map(([x,y,z,s,a])=>[x,y,z,s,s,a,K[floor_(a*7919)%4].map(v=>v*.42)]));
-    o.rocks=rowsOf(c.rocks.map(([x,y,z,s,a])=>[x,y+s*.12,z,s,s,a,ROCK[c.biome].map((v,i)=>v*.62+SAND[i]*.34)]));const s=stonesG(c);if(s){o.stone=new THREE.Mesh(s,stoneL);o.stone.castShadow=o.stone.receiveShadow=true;o.stone.position.set(c.cx*64-32,0,c.cz*64-32);landG.add(o.stone)}}
-  if(o.lod===lod)return;const g=groundG(c,LODS[lod]);if(o.mesh){o.mesh.geometry.dispose();o.mesh.geometry=g}else{o.mesh=new THREE.Mesh(g,groundM);o.mesh.position.set(c.cx*64-32,0,c.cz*64-32);o.mesh.receiveShadow=true;landG.add(o.mesh)}o.mesh.castShadow=lod===0;o.lod=lod}
+    o.rocks=rowsOf(c.rocks.map(([x,y,z,s,a])=>[x,y+s*.12,z,s,s,a,ROCK[c.biome].map((v,i)=>v*.62+SAND[i]*.34)]));const hr=rng(Math.imul(c.cx,83492791)^Math.imul(c.cz,29349667)),heap=[];if(c.biome===1||c.biome===2)for(const [x,,z] of c.trees)if(hr()<.55){const a=hr()*6.28,d=1.5+hr()*1.6,X=x+cos(a)*d,Z=z+sin(a)*d,h=land.h(X,Z),[u,v]=land.slope(X,Z),k=.7+hr()*.8;if(h>1.8&&abs(u)+abs(v)<.5)heap.push([X,h-.04,Z,k,k*(.55+hr()*.4),hr()*6.28,rgb(LEAVES[1][hr()*4|0])])}
+    if(c.biome===1){o.litter=rowsOf(heap);o.mound=rowsOf(heap.map(q=>[...q.slice(0,6),q[6].map(v=>v*.5)]))}else o.drift=rowsOf(heap.map(q=>[...q.slice(0,6),[.8,.86,.94]]));
+    const s=stonesG(c);if(s){o.stone=new THREE.Mesh(s,stoneL);o.stone.castShadow=o.stone.receiveShadow=true;o.stone.position.set(c.cx*64-32,0,c.cz*64-32);landG.add(o.stone)}}
+  if(o.lod===lod)return;const g=groundG(c,LODS[lod]);if(o.mesh){o.mesh.geometry.dispose();o.mesh.geometry=g}else{o.mesh=new THREE.Mesh(g,groundM);o.mesh.position.set(c.cx*64-32,0,c.cz*64-32);o.mesh.receiveShadow=true;landG.add(o.mesh)}o.low=g.boundingSphere.center.y-Math.sqrt(max(0,(g.boundingSphere.radius)**2-46**2))+4;o.mesh.castShadow=lod===0;o.lod=lod}
 function hideCell(o){for(const m of [o.mesh,o.stone])if(m){m.geometry.dispose();landG.remove(m)}bareCell(o);drawn.delete(o.c.key)}
 function bareCell(o){for(const q of o.things||[]){q.tag?.remove();q.removeFromParent()}o.things=null}
 function fillCell(o){                               // what you can use: made only close by, and in the same lists as on the islands, so everything there works on them unchanged
@@ -126,9 +143,9 @@ function landFrame(now){
   // what stands in view
   for(const o of ALL_HERDS)o.n=0;let fire=null,fd=70;const lit_=[];
   for(const o of drawn.values()){const {c}=o,d=hypot(c.cx*64-e.x,c.cz*64-e.z),b=o.mesh.geometry.boundingSphere,seen=!unseen(c.cx*64,b.center.y+3,c.cz*64,b.radius+6,d<90);if(o.stone)o.stone.visible=seen&&d<390;
-    if(c.fire){const f=hypot(c.fire[0]-p.x,c.fire[1]-p.y,c.fire[2]-p.z);if(f<120)lit_.push([f,c.fire]);if(f<fd){fd=f;fire=c.fire}}if(!seen)continue;const h=HERDS[c.biome],near=d<74*min(1.15,quality+.2);
-    if(d<330)pour(h.trunk,o.trunk);if(near){pour(h.near,o.crown);pour(h.heart,o.heart)}else pour(h.far,o.crown);pour(stones[near?0:1],o.rocks)}
-  const R=5,a=floor_(e.x/PLOT_),b=floor_(e.z/PLOT_);let sow=all?1e9:3;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=(a+i+.5)*PLOT_,z=(b+j+.5)*PLOT_;if(hypot(x-e.x,z-e.z)>R*PLOT_)continue;const k=(a+i)+','+(b+j);if(!tiles.has(k)&&sow--<=0)continue;const q=sown(a+i,b+j);if(q.n&&!unseen(x,q.y,z,8,false))pour(tufts,q)}
+    if(c.fire){const f=hypot(c.fire[0]-p.x,c.fire[1]-p.y,c.fire[2]-p.z);if(f<120)lit_.push([f,c.fire]);if(f<fd){fd=f;fire=c.fire}}if(!seen)continue;const h=HERDS[c.biome],near=d<74*[.5,.85,1.15][gfx.detail];
+    if(d<330)pour(h.trunk,o.trunk);if(near){pour(h.near,o.crown);pour(h.heart,o.heart)}else pour(h.far,o.crown);pour(stones[near?0:1],o.rocks);if(d<130){pour(mounds,o.mound);pour(litter,o.litter);pour(drifts,o.drift)}}
+  const R=[2,4,5][gfx.detail],a=floor_(e.x/PLOT_),b=floor_(e.z/PLOT_);let sow=all?1e9:3;for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const x=(a+i+.5)*PLOT_,z=(b+j+.5)*PLOT_;if(hypot(x-e.x,z-e.z)>R*PLOT_)continue;const k=(a+i)+','+(b+j);if(!tiles.has(k)&&sow--<=0)continue;const q=sown(a+i,b+j);if(q.n&&!unseen(x,q.y,z,8,false))pour(tufts,q)}
   for(const o of ALL_HERDS){o.count=o.n;o.visible=o.n>0;if(o.n)for(const [q,w] of [[o.instanceMatrix,16],[o.instanceColor,3]]){q.clearUpdateRanges();q.addUpdateRange(0,o.n*w);q.needsUpdate=true}}
   // fires light what is round them, the mist above them and the sparks they throw
   if(fire){fireLight.position.set(fire[0],fire[1]+1.1,fire[2]);fireLight.intensity=(calm?26:26+sin(now/70)*4+sin(now/43)*3)*(1-smooth(45,70,fd));if(!calm&&Math.random()<.12&&fd<50)puff(fire[0],fire[1]+1,fire[2],1,SPARK,.6,2.4,.9)}else fireLight.intensity=0;

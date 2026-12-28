@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('assert');
   const noDraw=()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}};await pg.addInitScript(noDraw);pg.on('console',m=>/THREE.*(Shader|Program)/.test(m.text())&&errs.push(m.text().slice(0,300)));
   pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}});   // logic only, no pixels
-  await pg.goto('file://'+__dirname+'/../index.html');
+  await pg.addInitScript(()=>localStorage.setItem('ghost-route-graphics','{"auto":false,"at":2}'));await pg.goto('file://'+__dirname+'/../index.html');
   const r=await pg.evaluate(()=>{
     const G=window.game,out={},SEEDS=14;
     // ---- generator: every city, at every pace, has connected ports and three working routes per section, the shortcut being the fastest
@@ -118,7 +118,7 @@ o.tops=['car','van','bus'].map(k=>{const g=G.HI[k][0];g.computeBoundingBox();ret
     { // a point on the right-hand facade must land at the mirrored place in that wall's image
       const c=G.chunks.find(c=>c.type==='market');go(0,.1,-c.d0-30);G.aim(-.6,0);for(let i=0;i<9;i++)G.draw(1/60);o.mirror=Math.max(...[[2,-14],[5,-20],[8,-30]].map(([y,z])=>{const a=V.set(12.98,y,G.p.z+z).clone().project(G.cam),b=V.clone().applyMatrix4(G.live.vpR.value);return Math.hypot(a.x+b.x,a.y-b.y)}));o.glass=[G.live.mirL,G.live.mirR,G.live.probe].every(q=>q.value);G.aim(0,0);for(let i=0;i<9;i++)G.draw(1/60)}
     G.draw(1/60);o.blur=G.motionM.uniforms.amount.value;const q=G.motionM.uniforms;G.p.z=G.p.oz-=1;G.draw(1/60);o.carried=q.by.value[0].z;G.p.z=G.p.oz-=40;G.draw(1/60);o.cut=q.amount.value;return o};
-  const fresh=async o=>{const q=await b.newPage({viewport:{width:160,height:90},...o});await q.addInitScript(noDraw);await q.addInitScript(()=>{window.requestAnimationFrame=()=>0});await q.goto('file://'+__dirname+'/../index.html');await q.waitForFunction(()=>window.game,null,{timeout:20000,polling:50});const v=await q.evaluate(look);await q.close();return v};
+  const fresh=async o=>{const q=await b.newPage({viewport:{width:160,height:90},...o});await q.addInitScript(noDraw);await q.addInitScript(()=>{window.requestAnimationFrame=()=>0});await q.addInitScript(()=>localStorage.setItem('ghost-route-graphics','{"auto":false,"at":2}'));await q.goto('file://'+__dirname+'/../index.html');await q.waitForFunction(()=>window.game,null,{timeout:20000,polling:50});const v=await q.evaluate(look);await q.close();return v};
   const [ph,v,calm]=await Promise.all([phDone,fresh({}),fresh({reducedMotion:'reduce'})]);   // the slow parts, side by side
   console.log(JSON.stringify([v,calm.blur]));
   assert(v.kinds.every(k=>k[1]>2.5),'detailed meshes really are');assert(v.tops.every((y,i)=>Math.abs(y-[1.35,1.95,3][i])<.06),'you stand on detailed roofs, not in them');
