@@ -97,9 +97,9 @@ function drawLife(mv,now){
   const counts=`${life.hp} ${won.lights.length} ${won.embers}`;if(counts!==life.counts){life.counts=counts;$('hearts').replaceChildren(...[...Array(HEARTS)].map((_,i)=>el('i',{className:i<life.hp?'on':''})));$('hearts').setAttribute('aria-label',`${life.hp} of ${HEARTS} hearts`);
     $('finds').textContent=(R.lights.length?`${won.lights.filter(k=>k.startsWith(net.region+':')).length} of ${R.lights.length} lights, `:'')+`${won.embers} ember${won.embers===1?'':'s'}`}
 }
-/* What F can do here, closest first: a person, a chest you have not opened, a bell that is still */
+/* What F can do here: a chest you have not opened before anything else, then the closest: a person, a bell that is still, something to gather */
 function usable(){
-  if(!life||!life.hp)return null;if(casts.has(on_.race.id))return {d:0,say:biting?'F: pull!':'F: take the line in',go:()=>useIt('fish',0)};const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
+  if(!life||!life.hp)return null;if(casts.has(on_.race.id))return {d:0,say:biting?'F: pull!':'F: take the line in',go:()=>useIt('fish',0)};const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d:/chest/.test(say)?d-4:d,say,go})};
   for(const q of R.people||[])add(q,3.4,`F: talk to ${q.name}`,()=>talk(q));(R.chests||[]).forEach((c,i)=>{if(!mine().chests.includes(net.region+':'+i))add(c,3.4,'F: open the chest',()=>useIt('chest',i))});
   (R.bells||[]).forEach((c,i)=>{if(net.T>life.bells[i]&&net.T>life.span[1])add(c,3.4,'F: ring the bell',()=>useIt('bell',i))});
   if(land)for(const c of landCells(p.x,p.z)){const i=land.idOf(c,0);if(c.chest&&!life.lids.has(i))add(c.chest,3.4,'F: open the chest',()=>useIt('chest',i));c.nodes.forEach(([k,x,y,z],j)=>{if(nodeUp(i+j))add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i+j))})}
