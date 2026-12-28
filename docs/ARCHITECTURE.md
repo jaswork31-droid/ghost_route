@@ -31,6 +31,7 @@ Technical limits found:
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
 | Materials, recipes, building pieces and where they may stand | `src/items.js` | Data and pure rules, the same on both sides |
+| What weapons are and do | `src/weapons.js` | Data, and `wield()`, one tick of holding and swinging. Shared. Hits, shots and damage are in `src/life.js` |
 | World simulation | `world.js` | `World extends Room`: inputs, clock and reconnect are inherited |
 | Ghost Route sessions | `room.js` | Knows nothing about the world |
 | Identity | `names.js` (rules), `store.js` (uniqueness) | |
@@ -44,6 +45,7 @@ Technical limits found:
 | World presentation and menus | `src/world_page.js` | Packed into the page by `build.js` |
 | How creatures and things in flight look | `src/beast_page.js` | Fourteen creatures of 270 to 550 flat triangles, each with a 64 x 64 texture painted in code |
 | How life looks, and the singleplayer world | `src/life_page.js` | Models, hearts, dialogue, sounds, and a link object that stands in for the server |
+| How weapons look, the wheel, the transformation, keys and controller | `src/weapon_page.js` | Models, swings, effects, sounds, the wand's outfit. Nothing in it decides a hit |
 | Bag, making and building on the page | `src/craft_page.js` | The bag's three pages, build mode, how pieces and plants look, and the singleplayer versions of paying and storing |
 
 ## Decisions
@@ -78,6 +80,11 @@ Technical limits found:
 26. **A piece counts from a tick in the near future,** 0.3 s after the server agrees, like the bridge of light. So every page has it in time, and a replayed prediction finds the island as it was. Solid boxes from pieces carry their own reference (`p12.0`), because places in the list of boxes shift.
 27. **Home islands are copies of one region with a host,** opened when somebody goes there and closed when the last one leaves. The owner decides who visits (nobody, friends, everybody) and whether friends may build. A trusted friend may add pieces and take their own away, never the owner's. A visit does not change where you are saved.
 28. **The Commons is one shared island** (`one: true`): there is never a second copy, because what stands there belongs to everybody. Only whoever placed a piece, or a friend they trust, can take it away. 500 pieces in all, 60 for each player.
+29. **A weapon is part of the input.** The number of the weapon in hand and the attack buttons travel in the same bits as jump and dash, so `wield()` runs at once in the page and again on the server, and the two are compared like any movement. The server takes the weapon out of the input when the player does not own it. Cooldowns, charge, hits, shots and damage are worked out on the server; no message can claim one.
+30. **Weapons are earned, never sold, and colours are separate.** `need` uses the same words as clothes, so chests, lights, creatures and crafting unlock them without a new table. A set of colours is a slot in the wardrobe and changes no number. The chosen weapon is remembered in the browser; it is a preference, not a possession.
+31. **The transformation is a show, not a state.** `form` tells the others to play it. It protects from nothing, moving or attacking ends it, and the outfit is drawn over the player's own clothes on the same bones. The server lets it happen once each time the wand is taken up after two minutes without it.
+32. **The wheel stops nobody else.** Alone, time runs at 15% while it is open. Online the server goes on and only the attack keys are held back.
+33. **Ghost Route has no weapons.** `room.js` masks the weapon bits away, and `wield()` runs only where there are hearts.
 
 ## Messages added
 
@@ -89,6 +96,7 @@ Technical limits found:
 | `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
 | `save {n, at, fits, prefs}` | Outfits and settings |
 | `use {what, i}` | Open chest `i`, ring bell `i` or gather from plant or rock `i`. The server checks distance and state |
+| `form {show}` | The wand's transformation begins. Refused without the wand in hand |
 | `craft {id}`, `eat {id}` | Make a recipe, drink a tonic |
 | `build {kind, x, y, z, r}`, `unbuild {id}` | Place or take away a piece. The server checks place, cost, distance, limits and permission |
 | `visit {pid?}`, `homeset {visit, build}` | Go to a home island, your own without `pid`; who may come and help |
@@ -109,7 +117,7 @@ Technical limits found:
 | `myhome`, `claimed` | Your island's settings; it is now yours |
 | `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
-A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, ticks between updates]`. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`) plus 8 for each attack further on in its `moves`, the emote its hearts and the emote's start the moment the state began.
+A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, (hand, its start tick,) ticks between updates]`. `hand` is there for players: the weapon (0 to 10) + 16 x the attack's place in `ATTACKS` (0: none) + 256 while charging + 512 in the wand's outfit. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`) plus 8 for each attack further on in its `moves`, the emote its hearts and the emote's start the moment the state began.
 
 ## Adding a region
 
@@ -119,8 +127,13 @@ A material, a recipe or a building piece is a line in `src/items.js`; `test/test
 
 A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/beast_page.js`); its `move` picks one of the attacks there are (lunge, swoop, slam, shoot, laser, blink, burst). A new event is an entry in `EVENTS`. A new minigame gets a card in the Singleplayer page and in `PAGES.Minigames`.
 
+A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), a shape in `MODEL`, colours in `CLASSIC` and a way to hold it in `HOLD` (`src/weapon_page.js`). Its attacks name a swing from `SWINGS`. Add it at the end, because players' inputs carry its number. `test/test_weapons.js` checks its balance and tries every attack. At most 15 fit in the four bits.
+
 ## Known limits
 
+- Other players' weapons point level: how far up or down somebody aims is not sent. Their shots do fly where they were aimed.
+- Online, your own arrow or spell appears when the server answers; the swing and its sound come at once.
+- Only the weapon keys can be changed, not the keys for moving.
 - One process on one machine. If it stops, everybody waits for it to come back.
 - The word filter is a short English list. It will miss things and other languages. Reports are read by the owner with `moderate.js`; nobody is told automatically.
 - A banned player can come back as a new player, because identity is only a key in the browser. `NEW_PER_HOUR` slows that down.
@@ -144,4 +157,5 @@ A new creature is a line in `FOES` (`src/life.js`) and a shape in `LOOK` (`src/b
 | 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, fourteen creatures and a boss's island, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
 | 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
+| Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

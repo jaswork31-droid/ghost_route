@@ -5,7 +5,7 @@ let life=null;                                       // {hp, drops, bells, span,
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
 function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
-  beginRace(m);on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
+  beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
 /* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
 function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
@@ -21,7 +21,7 @@ function soloLink(){
     K.life=openLife(m.region,{...SOLO_ENV,say:(q,m)=>hear(m),tell:hear,near:(x,y,z,m)=>hear({...m,x,y,z}),more:(q,n)=>earn(w=>w.embers+=n),portal:(q,to)=>setTimeout(()=>{if(net?.solo)to==='race'?(pause(),show('solo')):enterSolo(to.slice(7))}),
       earn(q,kind,key,embers=0){if(wardrobe.won[kind].includes(key))return false;const was=structuredClone(wardrobe.won);earn(w=>{w[kind].push(key);w.embers+=embers});lit(was,wardrobe.won);return true}});m.life=K.life.state(K.q)};
   K.frame=(read,dt)=>{
-    if(playing)for(K.left+=dt;K.left>=DT&&K.on;K.left-=DT){
+    if(playing)for(K.left+=wheel_.on?dt*.15:dt;K.left>=DT&&K.on;K.left-=DT){
       worldStep();runStep(K.me,read());K.life.one(K.q);K.life.all([K.q]);const b=K.me.p;if(b.ground&&!K.q.out&&stands(b))K.safe={region:net.region,x:b.x,y:b.y,z:b.z,yaw:b.yaw};if(net.T%600===0)keepSolo()}
     p=K.me.p;return K.left/DT};
   K.others=()=>{const k=((K.life.T%2)+K.left/DT)*DT;return new Map(K.life.foes.map(f=>[f.id,{x:f.x+f.vx*k,y:f.y,z:f.z+f.vz*k,yaw:f.yaw,pose:K.life.look(f),act:f.hp,et:(K.life.T-f.at)/120,vx:f.vx,vy:f.vy,vz:f.vz}]))};
@@ -46,7 +46,7 @@ Object.assign(HEAR,{
   sealed(){toast('Sealed by three bells',2000)},
   found(m){sound('finish');toast('Secret found: '+m.name,3000)},
   pow(m){if(!net)return;const me_=m.by===on_.race.id;
-    if(m.w==='chip'){puff(m.x,m.y,m.z,12,DUST,4,2.5,.35);const o=things.children.find(o=>o.node===m.i);if(o)o.hitAt=performance.now();if(me_)sound('smack',.4)}else if(m.w==='hit'){puff(m.x,m.y,m.z,m.n>1?26:14,SPARK,4+m.n*2,2.5,.35);if(me_){sound('smack',m.n/2);shake=max(shake,.2+m.n*.12)}}else if(m.w==='boom'){puff(m.x,m.y,m.z,60,SPARK,9,5,.5);puff(m.x,m.y,m.z,30,DUST,6,3,.7);if(hypot(m.x-p.x,m.z-p.z)<14)shake=max(shake,.6)}else if(m.w==='blink')puff(m.x,m.y,m.z,26,ICE,3,2,.5);else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
+    if(m.w==='chip'){puff(m.x,m.y,m.z,12,DUST,4,2.5,.35);const o=things.children.find(o=>o.node===m.i);if(o)o.hitAt=performance.now();if(me_)sound('smack',.4)}else if(m.w==='hit'){const n=min(m.n,4),kind=ARMS[m.a];puff(m.x,m.y,m.z,n>1?26:14,kind==='wand'?MAGIC:SPARK,4+n*2,2.5,kind==='wand'?.7:.35);if(kind==='wand')puff(m.x,m.y,m.z,8,HEARTS_,3,3,.8);if(me_){sound('smack',min(1,n/3));shake=max(shake,.12+n*.09)}}else if(m.w==='boom'){puff(m.x,m.y,m.z,60,SPARK,9,5,.5);puff(m.x,m.y,m.z,30,DUST,6,3,.7);if(hypot(m.x-p.x,m.z-p.z)<14)shake=max(shake,.6)}else if(m.w==='blink')puff(m.x,m.y,m.z,26,ICE,3,2,.5);else if(m.w==='down')puff(m.x,m.y,m.z,40,DUST,5,4,.6);else if(m.to!==on_.race.id)puff(m.x,m.y,m.z,16,SPARK,4,2.5,.35)},
 });
 const useIt=(what,i)=>net.solo?on_.link.life.use(on_.link.q,what,i):send_({k:'use',what,i});
 

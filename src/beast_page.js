@@ -96,7 +96,7 @@ const discG=new THREE.CylinderGeometry(1.5,1.35,.2,12).translate(0,-.1,0), discM
 Object.assign(HEAR,{
   aim(m){life?.aims.set(m.id,{to:m.to,at:performance.now()})},
   shot(m){life?.shots.set(m.s.id,{...m.s,at:performance.now()})},
-  shotend(m){const s=life?.shots.get(m.id);if(!s)return;life.shots.delete(m.id);puff(m.x,m.y,m.z,(SHOT[s.kind].boom||16),SHOT[s.kind].c,5,3,.4)},
+  shotend(m){const s=life?.shots.get(m.id);if(!s)return;life.shots.delete(m.id);puff(m.x,m.y,m.z,(SHOT[s.kind].boom||16),SHOT[s.kind].c,5,3,.4);SHOT[s.kind].end?.(m)},
   disc(m){if(!life||!net)return;discAt(m.o);if(!life.discs.some(o=>o.id===m.o.id))life.discs.push(m.o);puff(m.o.x,m.o.y,m.o.z,24,SHOT.orb.c,4,1,.5)},
 });
 function drawShots(now){

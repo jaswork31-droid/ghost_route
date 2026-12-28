@@ -109,6 +109,15 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 #build{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:94vw;background:var(--ink);color:var(--cream);padding:10px 16px;border-radius:14px;text-align:center;font-weight:600}#build[hidden]{display:none}
 #kinds{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;font-size:14px;margin-bottom:6px}#kinds span{padding:2px 8px;border-radius:8px}#kinds .on{background:var(--hot)}#piece b{font:400 22px/1.2 "Lilita One",Rubik,sans-serif;margin-right:10px}#piece .short{color:#ffb9a5}#build small{display:block;font-weight:400}
 #hud:has(#build:not([hidden])) :is(#hint,#prompt){display:none}#hud:has(+#menu:not([hidden])) #build{display:none}
+#arm{position:absolute;right:20px;bottom:20px;display:flex;gap:10px;align-items:center;background:#10302fd9;color:var(--cream);padding:6px 14px 6px 8px;border-radius:12px;font-weight:600}#arm[hidden],#arm [hidden],#wheel[hidden]{display:none}#arm img{width:54px;height:54px}#arm b{display:block;font:400 20px/1.1 "Lilita One",Rubik,sans-serif}#arm small{font-weight:400;font-size:14px}
+#arm span{display:block;height:5px;margin-top:5px;border-radius:3px;background:#fff3d92e;overflow:hidden}#arm i{display:block;height:100%;background:#a9c9e9;transform-origin:left}#arm i.full{background:var(--hot)}#hud:has(+#menu:not([hidden])) :is(#arm,#wheel){display:none}#hud:has(#build:not([hidden])) #arm{display:none}
+@media(max-width:560px){#arm{padding:6px}#arm :is(b,small){display:none}#arm div{width:44px}#arm span{margin:0}#arm{right:8px;bottom:8px;flex-direction:column;gap:4px}}
+#hud.world #aim::before{content:'';position:absolute;inset:-11px;border-radius:50%;background:conic-gradient(var(--hot) calc(var(--pull,0)*360deg),#0000 0);mask:radial-gradient(circle,#0000 14px,#000 15px)}
+#wheel{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#10302f8c,#10302f40 62%);animation:fade .12s both}#wheel>*{grid-area:1/1}#wheel svg{width:min(560px,92vmin);height:min(560px,92vmin);animation:bloom .2s cubic-bezier(.2,1.5,.4,1) both}@keyframes bloom{from{transform:scale(.8) rotate(-9deg)}}
+.seg>path:first-child{fill:#10302fd4;stroke:#fff3d938;stroke-width:1.5;transition:fill .12s}.seg{transition:transform .14s}.seg .fist{fill:var(--cream)}.seg.held>path:first-child{stroke:var(--cream);stroke-width:4}.seg.on{transform:scale(1.05)}.seg.on>path:first-child{fill:var(--hot)}.seg.shut image{filter:brightness(.18);opacity:.75}.seg.shut.on>path:first-child{fill:#5a6a68}.seg .lock{fill:var(--cream)}#wheelDot{fill:var(--cream)}
+#wheelSay{width:min(218px,35vmin);max-height:min(230px,38vmin);display:grid;align-content:center;text-align:center;color:var(--cream);background:#10302fe6;border-radius:50%;aspect-ratio:1;padding:16px;gap:3px;font-size:clamp(11px,2.2vmin,14px);line-height:1.25}#wheelSay b{font:400 clamp(15px,3.4vmin,22px)/1.05 "Lilita One",Rubik,sans-serif}#wheelSay small{color:#ffd08a;font-size:clamp(10px,2vmin,12.5px)}#wheel svg{z-index:1}
+#hud.wheeling :is(#hint,#prompt,#talk,#arm,#toast,#chat,#aim,#tags,#racers){visibility:hidden}#hud.calm :is(#wheel,#wheel svg){animation:none}#hud.calm .seg{transition:none}
+#binds{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;font-weight:600}#bindNote{min-height:1.4em;margin:6px 0 10px!important}#magic{font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
 #bag{width:min(640px,100%)}#bag ol{list-style:none;margin:0;padding:0;border-top:2px solid #10302f26}#bag li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:5px 0;min-height:46px;border-bottom:1px solid #10302f26}#bag li .who{flex:1 1 150px;font-weight:600}#bag .small{font-size:14px}#bag .num{min-width:2.4em;text-align:right;font:400 22px "Lilita One",Rubik,sans-serif}#bag .none :is(.dot,.num){opacity:.35}#bag .dot{width:22px;height:22px;border-radius:7px;border:2px solid var(--ink)}#bag .item:disabled{opacity:.45;cursor:default}
 #bagNote{min-height:1.5em;margin:10px 0 4px!important;font-weight:600;color:#9a2712}#bagBody{margin-bottom:18px}#bagBody h3:first-child{margin-top:6px}
 #menu{animation:fade .4s both}
@@ -123,6 +132,8 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <div id="time">0.00</div><div id="sub"></div><div id="life" hidden><span id="hearts" role="img"></span><span id="finds"></span></div>
   <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
   <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="talk" role="status" hidden><b id="talkName"></b><span id="talkText"></span><small id="talkMore"></small></div>
+  <div id="arm" hidden><img id="armIcon" alt=""><div><b id="armName"></b><small id="armKeys"></small><span><i id="armBar"></i></span></div></div>
+  <div id="wheel" role="dialog" aria-label="Weapons" hidden><svg viewBox="-236 -236 472 472" aria-hidden="true"><g id="wheelRing"></g><circle id="wheelDot" r="7"/></svg><div id="wheelSay" role="status"><b id="wheelName"></b><small id="wheelKind"></small><span id="wheelText"></span><small id="wheelMoves"></small></div></div>
   <div id="build" role="group" aria-label="Building" hidden><div id="kinds"></div><div id="piece"></div><small id="buildSay"></small><small>1 to 9 choose. R turns, T and Y raise and lower, G ends</small></div>
   <div id="chat"><ol id="log" role="log" aria-label="Chat"></ol><form id="sayBox" hidden><label for="say" id="sayTo">Nearby</label><input id="say" maxlength="140" autocomplete="off" enterkeyhint="send"></form></div><div id="speed"></div>
   <div id="tags"></div><ol id="racers" aria-label="Standings"></ol><div id="count" role="status"></div><div id="flask" hidden><span id="flaskText"></span><i id="flaskBar"></i></div>
@@ -162,6 +173,9 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
   <section id="settings" class="card" aria-labelledby="settingsTop" hidden>
     <h2 id="settingsTop" tabindex="-1">Settings</h2>
     <div id="sliders"></div>
+    <h3>Weapons in the world</h3>
+    <div id="binds"></div><p id="bindNote" class="note" role="status"></p>
+    <p><label for="magic">Wand transformation, after the first time</label> <select id="magic"><option value="2">In full</option><option value="1">Short</option><option value="0">Skip</option></select></p>
     <button id="settingsBack">Done</button>
   </section>
   <section id="wardrobe" class="card" aria-labelledby="wardrobeTop" hidden>
@@ -201,6 +215,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
       <dt>In the world</dt><dd>Hold Space while falling to glide. Jump at a wall and keep pushing to climb. In water, Space swims up and leaps out, E swims down</dd>
       <dt>Q in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
+      <dt>Weapons in the world</dt><dd>Hold Tab or the middle mouse button (LB on a controller) for the weapon wheel, point at a weapon and let go. Left click or Q attacks, hold it to charge; right click or V is the second attack, R the special. Shift still dashes and E still slides. The wheel says how to get the weapons you do not have. Your keys are in the settings</dd>
       <dt>F in the world</dt><dd>Talk, open, ring, gather, use a workbench, sit by the fire, wave, or accept a party invitation</dd>
       <dt>I in the world</dt><dd>Your bag: what you have gathered, what you can make from it, and your own island. T drinks a berry tonic</dd>
       <dt>G in the world</dt><dd>Build, on your own island or in The Commons. 1 to 9 choose a kind of piece, and the same key again the next one. R turns it, T and Y raise and lower it, left click places, right click takes away and gives the materials back</dd>
@@ -649,6 +664,7 @@ function spawn(){
   return {x,y,z:-d,ox:x,oy:y,oz:-d,vx:0,vy:0,vz:0,h:TALL,yaw:0,ground:true,coyote:0,jbuf:0,dash:1,dashT:0,
     wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,slideT:0,dive:false,ride:null,down:0,punch:0};
 }
+const afresh=()=>{const {yaw,arm,cool,altT}=p;return Object.assign(spawn(),{yaw,...(arm!=null&&{arm,cool,altT,mv:0,mvT:0,combo:0,comboT:0,hold:0,was:1,queue:0,prep:0,pow:0})})};      // back at a checkpoint, with what was in your hands
 function newRun(){
   runNo++;makeCrowd();resetMovers();bumps=0;clearBodies();
   shelves=[];feat={};emote=null;
@@ -670,7 +686,7 @@ const PUNCHT=.42, SWIM=8.5;
 const waterAt=(x,y,z)=>ISLANDS[net.region]?.pools?.find(o=>abs(x-o.x)<o.w/2&&abs(z-o.z)<o.l/2&&y<o.y-.9&&y>o.y-o.d-1);
 function punchOrSwim(inp){
   const s=hypot(p.vx,p.vz),o=waterAt(p.x,p.y,p.z);p.punch=max(0,p.punch-DT);
-  if(inp.ghostP&&!p.punch&&p.down<=0&&!p.climb){p.punch=PUNCHT;fx('punch');if(s<8)setSpeed(inp.fx,inp.fz,o?5:8)}
+  if(inp.ghostP&&!p.punch&&!inp.arm&&p.down<=0&&!p.climb){p.punch=PUNCHT;fx('punch');if(s<8)setSpeed(inp.fx,inp.fz,o?5:8)}
   const was=p.swim;p.swim=!!o&&p.vy<=6.5;if(!p.swim)return;if(!was&&p.vy<-5)fx('splash');
   p.glide=p.climb=p.dive=p.wallrun=p.wslide=p.stuck=false;p.wallT=0;
   if(p.dashT>0)return;if(s>SWIM)setSpeed(p.vx,p.vz,max(SWIM,s-60*DT));if(p.dashT<-.7)p.dash=1;
@@ -815,7 +831,7 @@ function step(inp){
   }else if(!p.ground&&p.coyote>0&&p.vy<=0&&p.dashT<=0)p.vy=0;   // just past a ledge: hang for a moment, still able to jump
   else if(p.dashT<=0)p.vy-=GRAV*(p.vy>0&&!inp.jump&&!p.dive&&!p.sprung&&p.vy<11.6?1.5:1)*DT;   // let go early for a lower jump
   p.vy=max(p.vy,-45);
-  if(world){climbOrGlide(inp);punchOrSwim(inp)}
+  if(world){climbOrGlide(inp);punchOrSwim(inp);wield(inp)}
 
   // move one axis at a time against boxes and solid ghosts
   for(const [ax,v,lo,hi] of [['x','vx','x0','x1'],['z','vz','z0','z1']]){
@@ -860,14 +876,14 @@ function step(inp){
   if(net&&(on?.r||p.ride?.r))helped=true;
   track(on);
   const s=speed(); if(s>VCAP)setSpeed(p.vx,p.vz,VCAP);
-  if(s>1)p.yaw=Math.atan2(-p.vx,-p.vz);
+  if(s>1)p.yaw=Math.atan2(-p.vx,-p.vz);if(p.mv||p.hold)p.yaw=p.look;
 
   hitPeople();
   // checkpoints, falling, finish
   const c=checkpoints[cp+1];
   if(world){const i=p.ground?checkpoints.findIndex(([x,y,d])=>hypot(p.x-x,p.y-y,p.z+d)<4):-1;if(i>=0&&i!==cp){cp=i;toast('Shrine lit: a fall brings you back here',2200);fx('check')}}
   else if(c&&p.ground&&!p.ride&&-p.z>c[2]){cp++;toast('Checkpoint');fx('check')}
-  if(p.y<WATER+.4){falls++;puff(p.x,WATER+.3,p.z,60,[.7,.9,1],5,9,.9);fx('fall');const yaw=p.yaw;p=spawn();p.yaw=yaw}
+  if(p.y<WATER+.4){falls++;puff(p.x,WATER+.3,p.z,60,[.7,.9,1],5,9,.9);fx('fall');p=afresh()}
   else if(-p.z>=FINISH&&net?.mode!=='hunt'){finished=true;finish()}
 }
 
@@ -951,21 +967,21 @@ function setCars(t,l,gates){                          // the server's cars at ti
   while(net.T<head)worldStep();return true;
 }
 /* A runner: everything step() keeps in globals, so that many can take turns */
-const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'];
+const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'], PVW=[...PV,...ARMV], carried=()=>net?.region?PVW:PV;
 function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[],feat:{}}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
   const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
   step(inpOf(i));tick=t;o.p=p;o.cp=cp;o.falls=falls;o.finished=finished;o.bumps=bumps;o.helped=helped;o.springs=springs;
 }
 const refOf=o=>!o?0:o.ref||(o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o)), toRef=s=>!s?null:(s[0]==='p'?boxes.find(b=>b.ref===s):s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
-const wire=o=>{const q=o.p,w=q.wall;return [PV.map(k=>q[k]),w?[refOf(w.b),w.nx,w.nz]:0,refOf(q.lastWall),refOf(q.ride),o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]};
-function unwire(o,[v,w,last,ride,...s]){const q={};PV.forEach((k,i)=>q[k]=v[i]);const b=w&&toRef(w[0]);q.wall=b?{b,g:b.r||b.m?b:null,nx:w[1],nz:w[2]}:null;q.lastWall=toRef(last);q.ride=toRef(ride);o.p=q;[o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]=s}
+const wire=o=>{const q=o.p,w=q.wall;return [carried().map(k=>q[k]),w?[refOf(w.b),w.nx,w.nz]:0,refOf(q.lastWall),refOf(q.ride),o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]};
+function unwire(o,[v,w,last,ride,...s]){const q={};carried().forEach((k,i)=>q[k]=v[i]);const b=w&&toRef(w[0]);q.wall=b?{b,g:b.r||b.m?b:null,nx:w[1],nz:w[2]}:null;q.lastWall=toRef(last);q.ride=toRef(ride);o.p=q;[o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]=s}
 const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
 // what a player holds, as sent: bits, heading and pitch in whole steps. Both sides decode the same numbers, so both get the same input
-const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512}, HELD=63;
+const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096}, HELD=63, ARMAT=13;      // the last three and the number of the weapon, from bit 13, only count in the world
 function inpOf([b,yq,pq]){
   const y=yq/65536*Math.PI*2,q=pq/1e4,on=k=>(b&KEYBITS[k])>0,f=on('f')-on('b'),r=on('r')-on('l'),l=hypot(f,r)||1,fx=-sin(y),fz=-cos(y);
-  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP')};
+  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP'),atk:on('atk'),alt:on('altP'),spec:on('specP'),arm:b>>ARMAT&15};
 }
 const packIn=(bits,yaw,pitch)=>[bits,Math.round(yaw/(Math.PI*2)*65536)&65535,Math.round(clamp(pitch,-1.5,1.5)*1e4)];
 /* Recorded movement: runs, captured clips and the ghosts made from them are all the same flat list of [x,y,z,yaw,pose] */
@@ -1019,7 +1035,7 @@ function makeLink(send,clock=()=>performance.now()){
     openWorld({seed:m.seed,mode:m.mode,region:m.region,pieces:m.pieces,t:m.t});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.lead=K.rtt*.06+10;
     for(const g of m.rel)addGhost(g);for(const q of m.hits)K.hit(q);K.me=m.me?newRunner():null;if(m.t>0)setCars(m.t,m.cars,m.gates);K.T=max(0,m.t);if(K.me)unwire(K.me,m.me);p=K.me?.p||spawn();K.fresh=m.t>0};
   K.hit=([id,t,x,z,vx,vz])=>{const n=crowd[id];if(!n)return;const seen=n.k&&abs(n.k.t-t)<40;n.k={t,x,z};if(!seen&&net.T-t<120)onKnock(n,vx,vz,false)};
-  const sum=o=>[o.p.x,o.p.y,o.p.z,o.p.vx,o.p.vy,o.p.vz,o.cp+(o.p.ground?.5:0)+(o.finished?.25:0),o.p.dash+o.p.down], same=(a,b)=>a.every((v,i)=>abs(v-b[i])<2e-3);
+  const sum=o=>[o.p.x,o.p.y,o.p.z,o.p.vx,o.p.vy,o.p.vz,o.cp+(o.p.ground?.5:0)+(o.finished?.25:0),o.p.dash+o.p.down,(o.p.mv|0)*1e3+(o.p.mvT|0)+(o.p.arm|0)*1e5], same=(a,b)=>a.every((v,i)=>abs(v-b[i])<2e-3);
   K.snap=m=>{
     if(m.start!==undefined){K.start=m.start;net.T=K.T=m.t;keepTick(m.t);K.hist=[];K.out=[];K.fresh=true}       // the server stalled and moved its clock: start again from its tick
     if(net.mode==='world')K.track(m);
@@ -1049,14 +1065,14 @@ function makeLink(send,clock=()=>performance.now()){
      So each player has a timeline of their own. every: ticks between their updates; the slower they come, the further in the past they are shown */
   K.track=m=>{
     for(const id of m.gone||[])K.tracks.delete(id);
-    for(const [id,x,y,z,yaw,pose,act,at,every] of m.ps||[]){let o=K.tracks.get(id);if(!o)K.tracks.set(id,o={l:[],slow:every>SNAP_?12:0});o.every=every;
-      const a=o.l.at(-1),q={t:m.t,x:x/100,y:y/100,z:z/100,yaw:yaw/100,pose,act,at};if(a&&m.t-a.t>every)o.l.push({...a,t:m.t-every});       // they stood still until just now
+    for(const [id,x,y,z,yaw,pose,act,at,...more] of m.ps||[]){const every=more.pop(),[hand,handT]=more;let o=K.tracks.get(id);if(!o)K.tracks.set(id,o={l:[],slow:every>SNAP_?12:0});o.every=every;
+      const a=o.l.at(-1),q={t:m.t,x:x/100,y:y/100,z:z/100,yaw:yaw/100,pose,act,at,hand,handT};if(a&&m.t-a.t>every)o.l.push({...a,t:m.t-every});       // they stood still until just now
       o.l.push(q);if(o.l.length>200)o.l.splice(0,100)}};                    // a hidden tab draws nothing, so nothing else would clear these
   K.near=()=>{
     const out=new Map();for(const [id,o] of K.tracks){
       o.slow+=clamp((o.every>SNAP_?12:0)-o.slow,-.2,.2);const v=K.view()-o.slow,l=o.l;while(l.length>1&&l[1].t<=v)l.shift();
       const a=l[0],b=l[1]||a,dt=b.t-a.t,far=hypot(b.x-a.x,b.y-a.y,b.z-a.z)>max(4,dt*.5),k=dt&&!far?clamp((v-a.t)/dt,0,1):0,s=dt&&!far&&v>a.t?120/dt:0,m=e=>a[e]+(b[e]-a[e])*k,d=b.yaw-a.yaw,q=k<.5?a:b;
-      out.set(id,{x:m('x'),y:m('y'),z:m('z'),yaw:a.yaw+Math.atan2(sin(d),cos(d))*k,pose:q.pose,vx:(b.x-a.x)*s,vy:(b.y-a.y)*s,vz:(b.z-a.z)*s,act:q.act,et:(v-q.at)/120})}
+      out.set(id,{x:m('x'),y:m('y'),z:m('z'),yaw:a.yaw+Math.atan2(sin(d),cos(d))*k,pose:q.pose,vx:(b.x-a.x)*s,vy:(b.y-a.y)*s,vz:(b.z-a.z)*s,act:q.act,et:(v-q.at)/120,hand:q.hand,ht:(v-q.handT)/120})}
     return out};
   K.others=()=>{                                      // everyone else, between two snapshots, a moment in the past
     if(net.mode==='world')return K.near();
@@ -2039,7 +2055,7 @@ function animate(o,s,dt){
   if(vy>7&&o.low&&air){o.low=false;o.flip=0;o.turns=vy>14?2:1}     // take-off: one flip, two off a ghost bounce
   if(vy<2)o.low=true;
   o.flip=air?min(1,o.flip+dt/(.55*o.turns**.5)):1;
-  const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
+  const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let turn=0,a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
   if(pose===0||pose===4||pose===10){
     const run=smooth(2.5,7,speed),L=o.rig.leg;o.ph+=dt*min(speed/((run>.5?CLIP.run:CLIP.walk).stride*L),3.3);
     sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);for(const [j,z] of [[3,1.2],[4,1.35],[5,-1.2],[6,-1.35]])qmix(o.tq,j*4,rz(z),0,.6);   // stands square, arms loose
@@ -2058,7 +2074,7 @@ function animate(o,s,dt){
     o.ph+=dt*1.5;const w=sin(o.ph*6.283);sample(o,'jump',.6);for(const [j,q] of [[0,rx(0)],[3,rz(-.95+w*.4)],[4,rz(-.35)],[5,rz(.95+w*.4)],[6,rz(.35)],[7,rx(.95+w*.55)],[8,rx(-1.3)],[10,rx(.95-w*.55)],[11,rx(-1.3)]])qmix(o.tq,j*4,q,0,1)
   }else if(pose===11){                               // swimming: a crawl when moving, treading water when not
     const go=smooth(1,4,speed);o.ph+=dt*(.7+go*.7);const w=o.ph*6.283;sample(o,'jump',.6);a=-.15-1.1*go;for(const [j,q] of [[0,rx(0)],[3,rz(.35+sin(w)*(.25+go*.9))],[4,rz(.35)],[5,rz(-.35+sin(w)*(.25+go*.9))],[6,rz(-.35)],[7,rx(.15+sin(w*2)*.4)],[8,rx(-.35)],[10,rx(.15-sin(w*2)*.4)],[11,rx(-.35)]])qmix(o.tq,j*4,q,0,1)
-  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune)k*=.35
+  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift,turn=0]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune)k*=.35
   }else if(pose===5){sample(o,'getup',0);a=-1.2}     // only seen when physics is off, or on the ghost
   else{
     sample(o,'jump',.72);
@@ -2067,7 +2083,8 @@ function animate(o,s,dt){
   }
   o.tilt=(o.tilt??0)+((air?0:a)-(o.tilt??0))*k;o.roll=(o.roll??0)+((s.roll||0)-(o.roll??0))*k;o.lift+=(lift-o.lift)*k;
   o.step=(o.step||0);if(pose===0&&abs(s.y-(o.lastY??s.y))>.05&&abs(s.y-o.lastY)<.65)o.step+=o.lastY-s.y;o.lastY=s.y;o.step*=Math.exp(-dt*16);   // curbs are climbed, not teleported
-  giveWay(o);solve(o,s.x,s.y+o.step,s.z,s.yaw,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
+  if(s.arm)turn+=gearChest(o,s,dt);o.turn=turn;
+  giveWay(o);solve(o,s.x,s.y+o.step,s.z,s.yaw+turn,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
   if(pose===0||pose===10)plantFeet(o,s.y+o.step);if(pose===7)s.emote[2].hands?.(o,s.et);
   if(pose===2){                                      // slide IK: one leg stretched ahead, one folded under, a palm brushing the ground
     const f=[-sin(s.yaw),-cos(s.yaw)],r=[cos(s.yaw),-sin(s.yaw)],to=(a,b,c,F,R,h)=>reach(o,a,b,c,s.x+f[0]*F+r[0]*R,s.y+o.step+h,s.z+f[1]*F+r[1]*R,0,.2,0);
@@ -2083,6 +2100,7 @@ function animate(o,s,dt){
   }
   if(s.look&&pose!==2&&pose!==3&&pose!==7&&o.flip>=1)look(o,...s.look,.6);
   if(pose!==2&&pose!==6)armsGive(o);                  // braced hands stay where they are
+  if(s.arm||o.gear)gearHands(o,s,dt);
 }
 function clocks(o){place(o.rig,o.P,o.Q,13);qmul(u4,0,rx(-.5),0,ry(-tick*DT*1.6),0);qmul(o.Q,52,o.Q,PAR[13]*4,u4,0)}
 
@@ -2384,6 +2402,7 @@ const EMOTES={
   robot:['Robot','',dance_('robot',(o,t)=>{                    // moves in jerks, two to the beat
     const b=beatsAt('robot',t)*2,i=Math.floor(b);recorded(o,'robot',(i+smooth(0,.4,b-i))/2,16)})],
   griddy:['Griddy','',dance_('griddy')],
+  transform:['Transformation','made:wand',{hide:true}], transformS:['Transformation','made:wand',{hide:true}],      // only ever set off by taking up the wand: see weapon_page.js
 };
 const SLOTS={                                        // slot: [menu tab, heading, items, what a new runner wears]
   head:['Headwear','Headwear',HEAD,'hood'],
@@ -2399,10 +2418,11 @@ const SLOTS={                                        // slot: [menu tab, heading
   pal:['Companions','Companion',null,'none'],
   dash:['Movement effects','Dash trail',null,'plain'],jump:['Movement effects','Jumping',null,'plain'],land:['Movement effects','Landing',null,'plain'],wall:['Movement effects','Wall running',null,'plain'],check:['Movement effects','Checkpoints',null,'plain'],
   ghost:['Movement effects','Ghost',plain(['ice','Ice blue',''],['moon','Pale moon','levels:3'],['mint','Mint','stars:10'],['violet','Violet','chal:air'],['hollow','Hollow','chal:beat'],['rose','Sunset rose','golds:3']),'ice'],
-  finish:['Emotes','At the finish line',Object.fromEntries(Object.entries(EMOTES).map(([id,e])=>[id,[e[0],id==='celebrate'?'':e[1]]])),'celebrate'],
+  finish:['Emotes','At the finish line',Object.fromEntries(Object.entries(EMOTES).filter(([,e])=>!e[2].hide).map(([id,e])=>[id,[e[0],id==='celebrate'?'':e[1]]])),'celebrate'],
   main:['Colours','Main colour',PALETTE,'cream'],accent:['Colours','Accent colour',PALETTE,'plum'],
   sig:['Colours','Signature colour',{coral:['Coral red','#E85B3F'],gold:['Golden orange','#F5A64C']},'coral'],
   sigOn:['Colours','Wear the signature colour on',plain(['auto','Pick for me',''],['neck','Neck',''],['back','Back',''],['head','Headwear',''],['face','Face',''],['belt','Belt','']),'auto'],
+  arms:['Weapons','Weapon colours',plain(['classic','As they were made',''],['ember','Ember','embers:150'],['frost','Frost','chests:5'],['rose','Rose','finds:4'],['moon','Moonlit','lights:25'],['obsidian','Obsidian','beat:wyvern']),'classic'],
   hatIn:['Colours','Headwear colour',plain(['main','Main colour',''],['accent','Accent colour','']),'main'],
 };
 /* Companions: they fly or hop after you on a spring, so a dash leaves them behind for a moment */
@@ -2472,7 +2492,7 @@ function useSave(on){if(multi===on)return;multi=on;const {at,fits}=wardrobe;Obje
 function onlyOwned(){                                // the multiplayer outfits hold only what was earned in multiplayer
   for(const f of netCloset().fits)for(const k in f.wear)if(!meets(needOf(k,f.wear[k]),proven||NONE))f.wear[k]=DEFAULT[k]}
 function howTo(need,won){const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'||k==='made'||k==='beat'?HOW[k](a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
-const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>have(e[1],won)).map(e=>e[0])];
+const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>!e[2].hide&&have(e[1],won)).map(e=>e[0]),...Object.values(WEAPONS).filter(W=>have(W.need,won)).map(W=>W.name)];
 const writeWardrobe=()=>{const one=q=>({at:q.at,fits:q.fits});try{localStorage.setItem(CLOSET,JSON.stringify({...one(multi?wardrobe.away:wardrobe),won:wardrobe.won,dirty:wardrobe.dirty,online:one(netCloset())}))}catch{}},
   keepWardrobe=()=>{if(multi){wardrobe.dirty++;saveSoon()}writeWardrobe()};      // dirty: multiplayer changes the server has not confirmed yet
 let fresh=[];                                        // what has been unlocked since the last finish
@@ -2560,7 +2580,7 @@ function swing(l,s,dt){                              // springs in hats, ears an
 }
 const mood={t:0,speed:0,vy:0,air:false,lag:0,side:0};
 function wearOn(o,speed,vy,air,dash,yaw,dt){          // after the pose: move cloth, pins and springs
-  flows(o,yaw,speed,vy,dash,dt);o.kit.visible=true;Object.assign(mood,{t:performance.now()/1000,speed,vy,air});if(dt)swing(o.nodes,mood,min(dt,1/30));
+  yaw+=o.turn||0;flows(o,yaw,speed,vy,dash,dt);o.kit.visible=true;Object.assign(mood,{t:performance.now()/1000,speed,vy,air});if(dt)swing(o.nodes,mood,min(dt,1/30));
   for(const [b,j] of o.bones){b.position.set(o.P[j*3],o.P[j*3+1],o.P[j*3+2]);b.quaternion.set(o.Q[j*4],o.Q[j*4+1],o.Q[j*4+2],o.Q[j*4+3])}
 }
 function ghostWear(solid){if(shade.solidKit===solid&&shade.kit.done)return;shade.solidKit=solid;shade.kit.done=true;shade.kit.traverse(q=>{if(q.isMesh&&(q.material===firm||q.material===solidFaint)){q.material=solid?firm:solidFaint;q.castShadow=solid}})}
@@ -2929,6 +2949,7 @@ addEventListener('keydown',e=>{
   if(e.target.id==='say')return;                      // typing a message
   if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(e.code==='KeyR'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden&&!$('resume').hidden&&!net)play(true);return}
   if(laying&&!e.ctrlKey&&!e.metaKey&&buildKey(e))return e.preventDefault();
+  if(wheel_.on&&wheelInput(e)||!e.ctrlKey&&!e.metaKey&&armInput(e.code,true,e))return;
   if(ACT[e.code]){e.preventDefault();press(ACT[e.code],true)}
   else if(/^(Digit|Key)/.test(e.code)&&EMOTE_KEYS.includes(e.code.at(-1))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)doEmote(EMOTE_KEYS.indexOf(e.code.at(-1)));
   else if(e.repeat||e.ctrlKey||e.metaKey)return;
@@ -2941,11 +2962,11 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyM'){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')}
   else if(e.code==='Escape')pause();
 });
-addEventListener('keyup',e=>{if(ACT[e.code])press(ACT[e.code],false)});
-addEventListener('mousedown',e=>{if(playing)grabMouse();if(playing&&laying)return e.button===2?takeAway():place_();if(playing)press(e.button===2?'slide':'dash',true)});
-addEventListener('mouseup',e=>press(e.button===2?'slide':'dash',false));
+addEventListener('keyup',e=>{armInput(e.code,false);if(ACT[e.code])press(ACT[e.code],false)});
+addEventListener('mousedown',e=>{if(playing)grabMouse();if(playing&&laying)return e.button===2?takeAway():place_();if(playing&&wheel_.on)return closeWheel(e.button!==2);if(playing&&armInput('Mouse'+e.button,true,e))return;if(playing)press(e.button===2?'slide':'dash',true)});
+addEventListener('mouseup',e=>{armInput('Mouse'+e.button,false);press(e.button===2?'slide':'dash',false)});
 addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('mousemove',e=>{if(playing){yaw-=e.movementX*.0024;pitch=clamp(pitch+e.movementY*.002,-.85,1.2)}});
+addEventListener('mousemove',e=>{if(playing&&wheel_.on)return document.pointerLockElement?leanWheel(wheel_.x+e.movementX*.7,wheel_.y+e.movementY*.7):leanWheel((e.clientX-innerWidth/2)*.6,(e.clientY-innerHeight/2)*.6);if(playing){yaw-=e.movementX*.0024;pitch=clamp(pitch+e.movementY*.002,-.85,1.2)}});
 addEventListener('blur',()=>{if(playing)pause()});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&playing)pause()});
 
@@ -2957,7 +2978,7 @@ const fmt=t=>{const m=t/60|0,s=(t%60).toFixed(2);return m?m+':'+s.padStart(5,'0'
 /* ---------- Menus: title screen, settings, controls, and loading before a run ---------- */
 // at home the title screen shows the game's name; during a run the same screen says Paused or gives your time
 /* ---------- The wardrobe screen: the runner on a turning platform, dressed as you click ---------- */
-const TABS=['Headwear','Neck / Back','Face','Clothing','Companions','Movement effects','Colours','Emotes','Sets'], ACTS=[['stand','Stand'],['run','Run'],['jump','Jump'],['dash','Dash']];
+const TABS=['Headwear','Neck / Back','Face','Clothing','Companions','Movement effects','Colours','Weapons','Emotes','Sets'], ACTS=[['stand','Stand'],['run','Run'],['jump','Jump'],['dash','Dash']];
 const stage={on:false,tab:0,act:'stand',t:0,yaw:.4,spin:true,ghost:false,trying:null}, fit=()=>wardrobe.fits[wardrobe.at];
 let emote=null, emoteT=0;
 const podium=new THREE.Mesh(merge([new THREE.CylinderGeometry(.85,.93,.12,28).translate(0,-.08,0),new THREE.CylinderGeometry(.98,1.02,.1,28).translate(0,-.17,0)]),mat('#f2d6b9',{roughness:.6}));podium.visible=false;podium.receiveShadow=true;scene.add(podium);
@@ -2980,12 +3001,12 @@ function fill(){                                     // the panel for the open t
   document.querySelectorAll('#fits button').forEach((b,i)=>{b.setAttribute('aria-pressed',i===wardrobe.at);b.textContent=wardrobe.fits[i].name});if(document.activeElement!==$('fitName'))$('fitName').value=fit().name;
   const group=(name,buttons,note)=>{const h=document.createElement('h3'),d=document.createElement('div');h.textContent=name;d.className='items';d.setAttribute('role','group');d.setAttribute('aria-label',name);d.append(...buttons);box.append(h,d);if(note){const q=document.createElement('p');q.className='note';q.textContent=note;box.append(q)}};
   const name=TABS[stage.tab];
-  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).map(([id,e],i)=>button(`${EMOTE_KEYS[i]} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the key shown. Moving ends the emote, but the clock keeps running.'),
+  if(name==='Emotes'){group('Emotes',Object.entries(EMOTES).filter(([,e])=>!e[2].hide).map(([id,e],i)=>button(`${EMOTE_KEYS[i]} ${e[0]}`,stage.act==='emote:'+id,!have(e[1])&&e[1],()=>{stage.act='emote:'+id;stage.t=0;stage.ghost=false;$('lock').textContent=have(e[1])?'':`Preview only. ${e[0]}: ${howTo(e[1])}.`;fill()})),'In a run, stand still and press the key shown. Moving ends the emote, but the clock keeps running.'),
     group(SLOTS.finish[1],Object.entries(SLOTS.finish[2]).map(([id,e])=>button(e[0],w.finish===id,!have(e[1])&&e[1],()=>wear({finish:id}))),'What you do after crossing the line. Each outfit has its own, and online everyone sees it.')}
   else if(name==='Sets')for(const [title,patch] of Object.values(SETS)){const got=Object.entries(patch).filter(([s,id])=>have(needOf(s,id))).length;
     group(title,[button(`Whole set (${got} of 4)`,Object.entries(patch).every(([s,id])=>w[s]===id),got<4&&needOf(...Object.entries(patch).find(([s,id])=>!have(needOf(s,id)))),()=>wear(patch)),...Object.entries(patch).map(([s,id])=>button(SLOTS[s][2][id][0],w[s]===id,!have(needOf(s,id))&&needOf(s,id),()=>wear({[s]:id})))])}
   else for(const [slot,[tab,title,items]] of Object.entries(SLOTS))if(tab===name)group(title,Object.entries(items).map(([id,it])=>{const n=needOf(slot,id),b=button(it[0],w[slot]===id,!have(n)&&n,()=>wear({[slot]:id}));if(items===PALETTE||slot==='sig'){const c=document.createElement('i');c.style.background=it[1];b.prepend(c)}return b}),
-    slot==='sigOn'?`Every runner wears one red or orange item. Right now: ${({neck:'neck',back:'back',head:'headwear',face:'face',belt:'belt',boots:'boot soles'})[sigSlot(w)]}.`:'');
+    slot==='sigOn'?`Every runner wears one red or orange item. Right now: ${({neck:'neck',back:'back',head:'headwear',face:'face',belt:'belt',boots:'boot soles'})[sigSlot(w)]}.`:slot==='arms'?'Only the look: a weapon is as strong in any colour. They are used in the world, never in Ghost Route. Hold '+keyName(bind.wheel.keys[0])+' there to choose one.':'');
   if(keep>=0)document.querySelectorAll('#wardrobe button')[keep]?.focus({preventScroll:true});
 }
 function openCloset(on){                             // called whenever a menu page is shown
@@ -3013,7 +3034,7 @@ function trailing(name,x,y,z,vx,vz,dt,o=me){          // a steady stream of the 
   const st=STYLES[o.wear[name]][2];if(!st)return false;if((o.mist=(o.mist||0)-dt)<0){o.mist=.018;puff(x,y,z,2,st,1.1,.8,.75,vx,vz)}return true;
 }
 function doEmote(i){
-  const [id,e]=Object.entries(EMOTES)[i];if(!have(e[1])&&!(id==='sit'&&byFire())){toast('Locked: '+howTo(e[1]));return}
+  const [id,e]=Object.entries(EMOTES)[i];if(e[2].hide)return;if(!have(e[1])&&!(id==='sit'&&byFire())){toast('Locked: '+howTo(e[1]));return}
   if(!p.ground||p.slide||p.down>0||hypot(p.vx,p.vz)>1.5){toast('Stand still to do that');return}
   emote=id;emoteT=0;if(net&&!net.solo)send_({k:'emote',id});if(!net&&p.y>ROOF-1)mark('secrets','roof');
 }
@@ -3330,7 +3351,7 @@ function input(){
 function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-last)/1000,0,.1);last=now;if(loading)return;
-  if(party)partyStep(dt);
+  if(party)partyStep(dt);gearFrame(dt);
   if(playing){slow+=(dt-slow)*.03;if(slow>1/42&&quality>.6){quality=max(.6,quality*.8);slow=1/60;resize()}}   // too slow for this machine: draw fewer pixels
   if(playing){
     yaw+=((keys.tl?1:0)-(keys.tr?1:0))*2.4*dt;
@@ -3352,12 +3373,12 @@ function draw(dt,now=performance.now()){
   if(posing&&!net&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
   if(me.rag&&p.down<=0){me.rag.remove();me.rag=null}
   if(emote&&(!racing&&!posing||!p.ground||p.down>0||hypot(p.vx,p.vz)>1.5))emote=null;
-  emoteT+=mv;const doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);jigTo(doing?.[2].tune);
-  if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:jigTime(stage.t),look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z]};animate(me,s,mv)}
-  else if(me.rag){me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
-  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:jigTime(fin?party.t:emoteT),pose:doing?7:posing&&!fin?0:poseOf(p),speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead},mv);mixFrom(me,mv,.4)}
+  emoteT+=mv;const arm=myArm(k), doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);jigTo(doing?.[2].tune);
+  if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:jigTime(stage.t),look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z],arm};animate(me,s,mv)}
+  else if(me.rag){dropGear(me);me.turn=0;me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
+  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:jigTime(fin?party.t:emoteT),pose:doing?7:posing&&!fin?0:poseOf(p),speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead,arm},mv);mixFrom(me,mv,.4)}
   clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=p.yaw+(show?stage.yaw:0);
-  wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
+  wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);gearDraw(me,arm,{x,y,z,emote:doing,et:emoteT},formed_||stage.on,!stage.on,now);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
   for(const q in me.props)me.props[q].visible=doing?.[2].prop===q;
   const alone=!(dressing&&stage.ghost);meMesh.visible=me.kit.visible=alone;for(const f of me.flows)f.meshes[0].visible=alone;if(pal.g)pal.g.visible=alone;
   if(dressing){podium.position.set(x,y-.02,z);podium.rotation.y=facing}
@@ -3380,7 +3401,7 @@ function draw(dt,now=performance.now()){
   }
   // camera, pulled in when a box is in the way
   // The view tilts a little below the aim, so the runner stays in frame and a level aim puts the crosshair on the horizon
-  const g=fin?calm?1:smooth(.15,1.9,party.t):posing?1:0,mix=(a,b)=>a+(b-a)*g,round=p.yaw+(dressing?3.14:2.75)-yaw;            // g: from behind the runner (0) to in front (1)
+  const g=fin?calm?1:smooth(.15,1.9,party.t):posing?1:showView(),mix=(a,b)=>a+(b-a)*g,round=p.yaw+(dressing?3.14:2.75)-yaw;            // g: from behind the runner (0) to in front (1)
   const tilt=pitch+TILT,orbit=mix(tilt<0?tilt*.55:tilt,.12),turn=yaw+Math.atan2(sin(round),cos(round))*g;if(!fin||party.t>.4)aside=min(1,aside+dt*.7);
   const tall=dressing&&cam.aspect<=1,cp_=cos(orbit),dx=sin(turn)*cp_,dy=sin(orbit),dz=cos(turn)*cp_,ty=y+mix(2.2,1.1),rush=racing?clamp((sp-6)/24,0,1):0;
   zoom+=((calm?0:rush)-zoom)*min(1,dt*5);const back=dressing?(tall?5.4:4.1):mix(6.5-zoom*1.3,3.8);let dist=back;
@@ -3396,7 +3417,7 @@ function draw(dt,now=performance.now()){
   if(scraping&&(scuff-=mv)<0){scuff=.05;p.wallrun?decal(marks,14,x-p.wall.nx*(HW-.02),y+.35,z-p.wall.nz*(HW-.02),[p.wall.nz,0,-p.wall.nx],[p.wall.nx,0,p.wall.nz],.5,.8,DARK):decal(marks,14,x,groundAt(x,z,y+.3)+.02,z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.7,1.1,DARK)}
   if(scraping&&!(p.wallrun&&trailing('wall',x-p.wall.nx*.4,y+.2,z-p.wall.nz*.4,p.vx*.3,p.vz*.3,mv)))puff(x-(p.wallrun?p.wall.nx*.4:0),y+(p.wallrun?.2:0),z,p.wslide?5:2,rain&&!p.wallrun?ICE:SPARK,1.5,3,.35,p.vx*.3,p.vz*.3);
   if(ac){const gust=racing?clamp((hypot(sp,p.vy)-7)/25,0,1):0,at=ac.currentTime;wind.setTargetAtTime(gust**1.5*.9,at,.12);windF.setTargetAtTime(260+gust*1100,at,.12);scrape.setTargetAtTime(scraping?p.wslide?.34:.22:0,at,.03);ambience(dt,sp,racing)}
-  moveParticles(mv);at0=[x,y,z];
+  moveBlasts(dt);moveParticles(mv);at0=[x,y,z];
   sun.target.position.set(x,y,z-12);sun.position.set(x+38,y+92,z-104);
   if(net)drawOnline(mv);else{
   $('time').textContent=fmt(tick*DT);
@@ -3487,7 +3508,7 @@ function onlinePause(){                               // the race does not wait:
 const offline=()=>{if(net&&!net.solo)leaveRace()};
 function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?.blur();grabMouse()}
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
-  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k])b|=KEYBITS[k]}}for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
+  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k]||k==='atk'&&edge.atk)b|=KEYBITS[k]}if(wheel_.on)b&=~(KEYBITS.atk|KEYBITS.altP|KEYBITS.specP|KEYBITS.ghostP)}if(inWorld()&&!laying)b|=armed<<ARMAT;for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
 }
 const racing_=()=>[...on_.names.values()].filter(q=>q.pid&&q.id!==on_.race.id&&!on_.done.has(q.id));
 const NEXT=d=>{const l=racing_();if(!l.length)return;const i=l.findIndex(q=>q.id===on_.watch);on_.watch=l[(i+d+l.length)%l.length].id};
@@ -3511,13 +3532,13 @@ function whereIs(id){
 /* Drawing the others: each has a skeleton, clothes and cloth of their own, built the first time they are seen */
 const crew=new Map(), tagV=new THREE.Vector3();
 function actor(id,wear,ghost){let o=crew.get(id);if(o)return o;o=Object.assign(figure(HERO),{flows:[],nodes:[],kit:null,T:boneTex(1),live:!ghost,pal:newPal()});dress(o,lookFrom(wear));crew.set(id,o);return o}
-function dropActor(id){const o=crew.get(id);if(!o)return;for(const f of o.flows)for(const m of f.meshes)scrap(m);scrap(o.kit);scrap(o.mesh);if(o.pal.g)scrap(o.pal.g);o.T.dispose();o.tag?.remove();crew.delete(id)}
-function hideActor(o){o.mesh.visible=o.kit.visible=false;if(o.pal.g)o.pal.g.visible=false;hideFlows(o);if(o.tag)o.tag.hidden=true}
+function dropActor(id){const o=crew.get(id);if(!o)return;forgetGear(o);for(const f of o.flows)for(const m of f.meshes)scrap(m);scrap(o.kit);scrap(o.mesh);if(o.pal.g)scrap(o.pal.g);o.T.dispose();o.tag?.remove();crew.delete(id)}
+function hideActor(o){if(o.gear)forgetGear(o);o.mesh.visible=o.kit.visible=false;if(o.pal.g)o.pal.g.visible=false;hideFlows(o);if(o.tag)o.tag.hidden=true}
 function shrink(o,k,x,y,z){const D=o.T.image.data;for(let j=0;j<NB;j++)for(let e=0;e<3;e++){const w=(j*3+e)*4,c=e?e===1?y:z:x;for(let i=0;i<3;i++)D[w+i]*=k;D[w+3]=D[w+3]*k+c*(1-k)}}
 function drawActor(o,a,mv,size=1){
   if(net?.mode==='world'?hypot(a.x-cam.position.x,a.z-cam.position.z)>165:abs(a.z-cam.position.z)>130){hideActor(o);return false}
-  o.mesh.visible=true;const speed=hypot(a.vx||0,a.vz||0);animate(o,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.emote?7:a.pose===4?0:a.pose===6?2:a.pose,speed,vy:a.vy||0,emote:a.emote,et:a.et},mv);clocks(o);upload(o,o.T,0);
-  if(size<1){shrink(o,size,a.x,a.y+.8,a.z);hideFlows(o);o.kit.visible=false}else{wearOn(o,speed,a.vy||0,a.pose===1,a.pose===3,a.yaw,mv);for(const q in o.props)o.props[q].visible=a.emote?.[2].prop===q;if(o.pal.g){o.pal.g.visible=true;followPal(o.pal,a.x,a.y,a.z,a.yaw,speed,a.vy||0,mv)}}
+  o.mesh.visible=true;const speed=hypot(a.vx||0,a.vz||0);animate(o,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.emote?7:a.pose===4?0:a.pose===6?2:a.pose,speed,vy:a.vy||0,emote:a.emote,et:a.et,arm:a.arm=theirArm(a)},mv);clocks(o);upload(o,o.T,0);
+  if(a.arm||o.gear)gearDraw(o,a.arm,a,a.hand&512,false,performance.now());if(size<1){shrink(o,size,a.x,a.y+.8,a.z);hideFlows(o);o.kit.visible=false}else{wearOn(o,speed,a.vy||0,a.pose===1,a.pose===3,a.yaw,mv);for(const q in o.props)o.props[q].visible=a.emote?.[2].prop===q;if(o.pal.g){o.pal.g.visible=true;followPal(o.pal,a.x,a.y,a.z,a.yaw,speed,a.vy||0,mv)}}
   return true}
 function moves(o,a,mv){                               // the chosen effects of another player, worked out from how they move
   const was=o.was,cp=o.cp,sp=hypot(a.vx,a.vz),vx=-a.vx*.15,vz=-a.vz*.15,air=a.pose===1,dash=a.pose===3||air&&sp>21.5,wall=a.pose===4||a.pose===6;Object.assign(o,{was:a.pose,cp:a.cp});if(was===undefined||!mv||abs(a.z-cam.position.z)>60)return;
@@ -3532,7 +3553,7 @@ const huntPad=new THREE.Group();huntPad.add(new THREE.Mesh(rbox(6,.25,6,0,-.125,
 function drawOnline(mv){
   const K=on_.link,back=DT-acc,now=performance.now();cam.updateMatrixWorld();for(const q of glassPool)q.visible=false;for(const q of plates_)q.visible=false;let gl_=0,pl_=0;
   for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),e=a.act&&Object.hasOwn(EMOTES,a.act)?{e:EMOTES[a.act],t:now-a.et*1000}:on_.emotes.get(id);
-    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.emote=e.e;a.et=(now-e.t)/1000}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);bubble(o,who.pid,now);moves(o,a,mv)}}
+    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.et=(now-e.t)/1000;const D=SHOWS[showing_(e.e)];if(!D||a.et<D.len)a.emote=e.e}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);bubble(o,who.pid,now);moves(o,a,mv)}}
   for(const h of on_.phantoms){const o=actor(h.id,h.wear,true),a=phantomAt(h,net.T);if(!a){hideActor(o);continue}const b=phantomAt(h,max(0,net.T-3)),tp=!b||hypot(a.x-b.x,a.z-b.z)>3;Object.assign(a,tp?{vx:0,vy:0,vz:0}:{vx:(a.x-b.x)*40,vy:(a.y-b.y)*40,vz:(a.z-b.z)*40});
     a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,net.mode==='ghost'?`${h.name} ${fmt(h.t)}`:h.name,a.x,a.y,a.z,true)}
   for(const g of net.rel){const id='g'+g.id,left=g.t0+HOLDS+FADES-net.T;if(net.T<g.t0)continue;if(left<=0){dropActor(id);continue}
@@ -3624,7 +3645,7 @@ $('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(
 $('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">/*JOLT*/

@@ -4,6 +4,7 @@ const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=130, SNAP
 const STYLE={jump:1,slidejump:3,walljump:3,dash:2,dive:2,bounce:5};
 const cm=v=>Math.round(v*100);
 class Room{
+  get mask(){return 1023} get held(){return this.S.HELD}      // the buttons a race knows, and which of them are held rather than pressed
   constructor(hub,o){Object.assign(this,{hub,mode:o.mode,course:o.course,code:o.code||null,quick:!!o.quick,two:false,solo:!!o.solo,rival:o.rival||null,phantomsFrom:o.phantoms||[],seats:[],viewers:new Set(),state:'lobby',T:0,born:Date.now(),host:null})}
   get live(){return this.state==='race'}
   add(pl){                                            // a seat belongs to a player, not to a connection: they may drop and come back
@@ -41,8 +42,8 @@ class Room{
   ghostOf(g){return {id:g.id,by:g.by,of:g.of,name:g.name,kind:g.kind,t0:g.t0,r:g.r}}
   input(pl,m){
     const s=this.seat(pl),T=this.T;if(!this.live||!s||s.out||!Number.isInteger(m.t)||!Array.isArray(m.i)||m.i.length%3||m.i.length>360||!m.i.every(Number.isInteger))return;
-    const n=m.i.length/3,end=m.t+n-1;for(let j=0;j<n;j++){const t=m.t+j,i=[m.i[j*3]&1023,m.i[j*3+1]&65535,Math.max(-15e3,Math.min(15e3,m.i[j*3+2]))];
-      if(t>T){if(t<=T+BACKLOG)s.q.set(t,i)}else if(t>T-60)s.carry|=i[0]&~this.S.HELD}       // too late for its own tick: a press still counts, one tick later
+    const n=m.i.length/3,end=m.t+n-1;for(let j=0;j<n;j++){const t=m.t+j,i=[m.i[j*3]&this.mask,m.i[j*3+1]&65535,Math.max(-15e3,Math.min(15e3,m.i[j*3+2]))];
+      if(t>T){if(t<=T+BACKLOG)s.q.set(t,i)}else if(t>T-60)s.carry|=i[0]&~this.held}       // too late for its own tick: a press still counts, one tick later
     s.margin=Math.min(s.margin??999,m.t-T);if(Number.isInteger(m.v))s.lag=Math.max(0,Math.min(LAGMAX,end-m.v))}      // how far behind their own runner this player sees the others
   run(now){
     if(this.state==='load')return this.checkReady();if(!this.live)return;

@@ -50,23 +50,49 @@ function openLife(id,env){
   /* What a creature shows: its state, and for one with several attacks also which one comes next */
   L.look=f=>f.state+8*(f.F.moves?f.turn%f.F.moves.length:0);
   /* Things in flight, from creatures and from players: {kind, x,y,z, vx,vy,vz, g: how it falls, r, hit, from: a creature or a player, life: seconds, disc: leaves a platform for that many seconds} */
-  L.shoot=o=>{const s={g:0,...o,id:++n,until:L.T+(o.life||2.5)*120};L.shots.push(s);const r=v=>+v.toFixed(2);env.near(s.x,s.y,s.z,{k:'shot',s:{id:s.id,kind:s.kind,x:r(s.x),y:r(s.y),z:r(s.z),vx:r(s.vx),vy:r(s.vy),vz:r(s.vz),g:s.g,by:s.from.id}});return s};
+  L.shoot=o=>{const s={g:0,...o,id:++n,until:L.T+(o.life||2.5)*120};L.shots.push(s);const r=v=>+v.toFixed(2);env.near(s.x,s.y,s.z,{k:'shot',s:{id:s.id,kind:s.kind,x:r(s.x),y:r(s.y),z:r(s.z),vx:r(s.vx),vy:r(s.vy),vz:r(s.vz),g:s.g,by:s.from.id,back:s.back}});return s};
   const wallAt=(x,y,z)=>boxes.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1);
   const touches=(q,x,y,z,r)=>{const b=q.r.p;return hypot(b.x-x,b.z-z)<r+.42&&y>b.y-r&&y<b.y+b.h+r};
   function flying(s,players,d){
     const steps=Math.ceil(hypot(s.vx,s.vy,s.vz)*d/.28)||1,k=d/steps;s.vy-=s.g*d;
-    for(let i=0;i<steps;i++){s.x+=s.vx*k;s.y+=s.vy*k;s.z+=s.vz*k;if(wallAt(s.x,s.y,s.z))return landed(s);
+    if(s.back){const b=s.q.r.p;if(!s.home&&L.T>=s.until-300+s.back){s.home=true;s.hits.clear()}if(s.home){const dx=b.x-s.x,dy=b.y+1.1-s.y,dz=b.z-s.z,l=hypot(dx,dy,dz),v=min(40,hypot(s.vx,s.vy,s.vz)+30*d);if(l<1.2||!players.includes(s.q)||s.q.out)return landed(s);s.vx=dx/l*v;s.vy=dy/l*v;s.vz=dz/l*v}}
+    for(let i=0;i<steps;i++){s.x+=s.vx*k;s.y+=s.vy*k;s.z+=s.vz*k;if(!s.home&&wallAt(s.x,s.y,s.z)){if(!s.back)return landed(s);s.home=true;s.hits.clear();return}
+      if(s.q){for(const f of L.foes)if(f.state!==GONE&&!s.hits.has(f)&&hypot(f.x-s.x,f.z-s.z)<f.F.r+s.r&&s.y>f.y-s.r-.25&&s.y<f.y+f.F.h+s.r+.25){if(s.splash)return landed(s);s.hits.add(f);wound(f,s.q,s.hit,s.push,s.vx,s.vz,s.hit>=5);if(!s.back)return landed(s)}
+        for(const o of rivals(s.q))if(!s.hits.has(o)&&touches(o,s.x,s.y,s.z,s.r)){if(s.splash)return landed(s);s.hits.add(o);L.hurt(o,hearts(s.hit),s.vx,s.vz,min(14,s.push));if(!s.back)return landed(s)}continue}
       for(const q of players)if(well(q)&&touches(q,s.x,s.y,s.z,s.r)&&L.hurt(q,s.hit,s.vx,s.vz,s.push))return landed(s)}
     if(L.T>=s.until||s.y<WATER)landed(s)}
-  function landed(s){s.done=true;env.near(s.x,s.y,s.z,{k:'shotend',id:s.id,x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2)});
+  function landed(s){s.done=true;if(s.splash)blast(s.q,s.x-s.vx*.012,s.y-s.vy*.012,s.z-s.vz*.012,s.splash,s.hit,s.push);env.near(s.x,s.y,s.z,{k:'shotend',id:s.id,x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2)});
     if(s.disc&&s.y>WATER&&L.discs.length<12){const from=L.T+(env.lag||1),o={id:s.id,x:Math.round(s.x*2)/2,y:Math.round((max(s.y,groundAt(s.x,s.z,s.y+1))+.7)*4)/4,z:Math.round(s.z*2)/2,from,to:from+s.disc*120};L.discs.push(o);discAt(o);env.tell({k:'disc',o})}}
   function defeat(f,q){go(f,GONE);for(const q of L.players)if(f.hits.has(q.id)&&!q.won.beat.includes(f.type))env.earn(q,'beat',f.type);env.near(f.x,f.y+.6,f.z,{k:'pow',w:'down',by:q?.id});const y=groundAt(f.x,f.z,f.y+1);if(y<-8)return;let a=0;const all=(kind,k)=>{for(let i=0;i<k;i++,a++)drop(kind,f.x+cos(a*2.4)*(.9+a*.06),y,f.z+sin(a*2.4)*(.9+a*.06))};all('ember',f.F.embers);for(const [k,n] of Object.entries(f.F.loot))all(k,n);if(Math.random()<.4||f.F.heavy)drop('heart',f.x,y,f.z)}
+  /* Harm to a creature. push: how hard it is thrown; firm: enough to stop a heavy one. A creature that was just stopped is not stopped again at once, so nothing can be held still by a quick weapon */
+  function wound(f,q,n,push,dx,dz,firm,fist){
+    f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n,a:q.r.p.arm|0});if(f.hp<=0)return defeat(f,q);
+    if(f.F.heavy&&!firm||!fist&&L.T<(f.poise||0))return;f.poise=L.T+(f.F.heavy?400:95);const k=f.F.heavy?5:push,l=hypot(dx,dz)||1;Object.assign(f,{vx:dx/l*k,vz:dz/l*k,vy:f.F.fly?2:5,fixed:null});go(f,HURT)}
+  const sight=(a,b)=>{const l=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.ceil(l/.4);for(let i=1;i<n;i++)if(wallAt(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n,a[2]+(b[2]-a[2])*i/n))return false;return true}, mid=f=>[f.x,f.y+f.F.h/2,f.z], hearts=n=>n>=5?2:1;
+  const rivals=q=>inRing(q.r.p)?L.players.filter(o=>o!==q&&well(o)&&inRing(o.r.p)):[];      // players can only hit each other inside the ring
+  /* The moment an attack lands. The runner's own simulation says when; who is hit, and how hard, is only ever decided here */
+  function blow(q,M){
+    const b=q.r.p,fx=-sin(b.look),fz=-cos(b.look),eye=[b.x,b.y+1,b.z];if(M.shot)return fire(q,M);if(M.area)return blast(q,b.x,b.y+.6,b.z,M.area,M.hit,M.push);
+    const at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<M.reach&&o.y-b.y<2.6+(M.reach-2.7)*.4&&b.y-o.y<h+.8&&(d<1||(dx*fx+dz*fz)/d>M.cone)?[dx,dz]:null};
+    for(const f of [...L.foes])if(f.state!==GONE){const d=at(f,f.F.r,f.F.h);if(d&&sight(eye,mid(f)))wound(f,q,M.hit,M.push,...d,M.hit>=5)}
+    (R.nodes||[]).forEach(([,x,y,z],i)=>{if(at({x,y,z},.6,2))chip(q,i,min(2,M.hit))});
+    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,hearts(M.hit),...d,min(14,M.push))}}
+  function blast(q,x,y,z,r,n,push){                   // everything around a point, unless a wall is between
+    for(const f of [...L.foes])if(f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)-f.F.r<r&&sight([x,y+.3,z],mid(f)))wound(f,q,n,push,f.x-x,f.z-z,n>=4);
+    for(const o of rivals(q)){const p=o.r.p;if(hypot(p.x-x,p.y+.8-y,p.z-z)<r)L.hurt(o,hearts(n),p.x-x,p.z-z,min(14,push))}}
+  /* Where the crosshair of a player points: along the view from behind their shoulder, to the first wall, or to a creature close to that line */
+  function aimAt(q){const b=q.r.p,s=-b.fy,c=Math.sqrt(max(0,1-s*s)),t=Math.asin(clamp(s,-1,1))+.14,o=t<0?t*.55:t,X=b.x+sin(b.look)*cos(o)*6.5,Y=b.y+2.2+sin(o)*6.5,Z=b.z+cos(b.look)*cos(o)*6.5;let x,y,z;
+    for(let k=7;k<62;k+=.4){x=X-sin(b.look)*c*k;y=Y-s*k;z=Z-cos(b.look)*c*k;if(wallAt(x,y,z)||y<WATER)break;const f=L.foes.find(f=>f.state!==GONE&&hypot(f.x-x,f.y+f.F.h/2-y,f.z-z)<f.F.r+.55);if(f)return mid(f)}return [x,y,z]}
+  function fire(q,M){
+    const b=q.r.p,S=M.shot,k=M.grow?b.pow:0,hit=M.hit+Math.round((M.grow||0)*k),v=S.speed+(S.grow||0)*k,[tx,ty,tz]=aimAt(q),o={kind:S.kind,r:S.r,hit,push:M.push+k*8,from:q,q,hits:new Set(),splash:S.splash,back:S.back&&Math.round(S.back*120),g:S.g||0};
+    if(S.rain){for(let i=0;i<S.n;i++){const a=i*2.4,r=S.rain*Math.sqrt((i+.5)/S.n);L.shoot({...o,hits:new Set(),x:tx+cos(a)*r,y:ty+11+i*1.3,z:tz+sin(a)*r,vx:0,vy:-S.speed,vz:0})}return}
+    const x=b.x-sin(b.look)*.6,y=b.y+1.15,z=b.z-cos(b.look)*.6,dx=tx-x,dy=ty-y,dz=tz-z,l=hypot(dx,dy,dz)||1,h=hypot(dx,dz)/l*v,a0=Math.atan2(dx,dz),n=S.n||1;
+    for(let i=0;i<n;i++){const a=a0+(i-(n-1)/2)*(S.spread||0);L.shoot({...o,hits:new Set(),x,y,z,vx:sin(a)*h,vz:cos(a)*h,vy:dy/l*v+o.g*min(1,l/v)/2})}}
   function strike(q){                                 // shortcut: no rewind to what the player saw, the reach is generous instead; rewind if far-away players miss often
     const b=q.r.p,fx=-sin(b.yaw),fz=-cos(b.yaw),n=hypot(b.vx,b.vz)>14||b.dive||b.dashT>-.2?2:1,at=(o,r,h)=>{const dx=o.x-b.x,dz=o.z-b.z,d=hypot(dx,dz);return d-r<2.7&&o.y-b.y<2.6&&b.y-o.y<h+.6&&(d<1.2||(dx*fx+dz*fz)/d>.3)?[dx/(d||1),dz/(d||1)]:null};
-    for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;f.hp-=n;f.hits.set(q.id,(f.hits.get(q.id)||0)+n);env.near(f.x,f.y+f.F.h*.6,f.z,{k:'pow',w:'hit',by:q.id,n});
-      if(f.hp<=0){defeat(f,q);continue}if(f.F.heavy&&n<2)continue;const k=f.F.heavy?5:11+n*3;Object.assign(f,{vx:d[0]*k,vz:d[1]*k,vy:f.F.fly?2:5});go(f,HURT)}
+    for(const f of L.foes){if(f.state===GONE)continue;const d=at(f,f.F.r,f.F.h);if(!d)continue;wound(f,q,n,11+n*3,...d,n>1,true)}
     (R.nodes||[]).forEach(([,x,y,z],i)=>{if(at({x,y,z},.6,2))chip(q,i,n)});
-    if(inRing(b))for(const o of L.players)if(o!==q&&well(o)&&inRing(o.r.p)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}      // players can only hit each other inside the ring
+    for(const o of rivals(q)){const d=at(o.r.p,.4,1.7);if(d)L.hurt(o,n,...d,10)}
   }
   /* Materials: a few blows and what it holds lies on the ground, for whoever walks over it */
   function chip(q,i,n=1){
@@ -96,8 +122,9 @@ function openLife(id,env){
     else{if(L.T<L.bells[i]||L.T<L.span[1])return;L.bells[i]=L.T+BELLT*120;if(L.bells.every(t=>t>L.T)){L.span=[L.T+36,L.T+SPANT*120];if(net)net.span=L.span}env.tell({k:'bells',i,bells:L.bells,span:L.span})}};
   L.one=q=>{
     const T=L.T,b=q.r.p;q.hp??=HEARTS;
-    if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const yaw=b.yaw;q.r.p=spawn();q.r.p.yaw=yaw;env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
+    if(q.out){if(T>=q.out){q.out=0;q.hp=HEARTS;q.safeT=T+240;cp=q.r.cp;const {yaw,arm=0,cool=0,altT=0}=b;q.r.p=Object.assign(spawn(),{yaw,arm,cool,altT,prep:0,was:1});env.say(q,{k:'hp',hp:q.hp,why:'back'})}return}
     if(b.punch>(q.fist||0))q.swing=T+9;q.fist=b.punch;if(q.swing&&T>=q.swing){q.swing=0;strike(q)}
+    const M=b.arm&&b.mv&&ATTACKS[ARMS[b.arm]][b.mv];if(M&&(b.mvT!==q.mvT||b.mv!==q.mv)&&M.at.includes(b.mvT))blow(q,M);q.mvT=b.mvT;q.mv=b.mv;
     if(T%12)return;
     let got=null;const bag=q.won.bag;
     for(const d of L.drops)if(!d.gone&&hypot(d.x-b.x,d.z-b.z)<1.8&&abs(d.y-b.y)<2.2&&(d.kind==='heart'?q.hp<HEARTS:d.kind==='ember'||(bag[d.kind]||0)+(got?.[d.kind]||0)<STACK)){

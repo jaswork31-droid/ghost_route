@@ -17,6 +17,7 @@ const CRAFTS=[
   {id:'plank',name:'Planks',at:'bench',cost:{wood:2},item:['plank',2]}, {id:'cloth',name:'Cloth',at:'bench',cost:{plant:3},item:['cloth',1]}, {id:'tonic',name:'Berry tonic',at:'bench',cost:{plant:4},item:['tonic',1]},
   {id:'ingot',name:'Ingots',at:'forge',cost:{metal:2,wood:1},item:['ingot',1]}, {id:'dust',name:'Stardust',at:'altar',cost:{crystal:6,plant:4},item:['stardust',1]},
   {id:'crown',name:'Leaf crown (headwear)',at:'bench',cost:{plant:12,wood:4},made:'crown'}, {id:'lamp',name:'Lantern pack (back)',at:'forge',cost:{ingot:3,crystal:4,cloth:2},made:'lamp'}, {id:'halo',name:'Star halo (headwear)',at:'altar',cost:{stardust:4,crystal:8},made:'halo'},
+  {id:'spear',name:'Spear (weapon)',at:'bench',cost:{plank:3,stone:4,cloth:1},made:'spear'}, {id:'bow',name:'Bow (weapon)',at:'bench',cost:{plank:4,cloth:2,plant:6},made:'bow'}, {id:'katana',name:'Katana (weapon)',at:'forge',cost:{ingot:5,plank:1,cloth:1},made:'katana'}, {id:'wand',name:'Magical Girl Wand (weapon)',at:'altar',cost:{stardust:6,crystal:10,cloth:2},made:'wand'},
 ];
 const canPay=(bag,cost)=>Object.entries(cost).every(([k,n])=>(bag?.[k]||0)>=n);
 /* Building pieces, in nine kinds. parts: [x, bottom, z, width, height, depth, colour, shape], measured in metres from the middle of the piece's foot.

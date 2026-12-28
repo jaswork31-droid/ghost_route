@@ -64,6 +64,7 @@ node moderate.js backup
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
 - `src/items.js`: materials, recipes and building pieces.
+- `src/weapons.js`: what every weapon is and does. `src/weapon_page.js`: how weapons look, move and sound, the weapon wheel, the wand's transformation, keys and controller.
 - `src/world_page.js`, `src/life_page.js`, `src/beast_page.js`, `src/craft_page.js`: the page's side of the shared world, how life and creatures on it look, how it runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
 - `server.js`, `room.js`, `store.js`: website and matchmaking, one race, the database.
 - `world.js`, `party.js`, `names.js`, `config.js`: one copy of an island, parties, the rules for names, settings.
@@ -74,7 +75,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, fights and treasure, making and building, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`.
+`npm test` checks the world, fights and treasure, weapons, making and building, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`.
 
 ## Credits
 
