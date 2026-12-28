@@ -113,7 +113,8 @@ function landSide(ax,v,d){
   p[ax]-=d;const n=d>0?-1:1,was=p[v];p[v]=0;p.wall={b:CLIFF,g:null,nx:k?0:n,nz:k?n:0};p.wallT=.15;
   if((p.dashT>0||p.dive)&&!p.ground){const o=k?'vx':'vz';p[o]=clamp(hypot(was,p[o]),21,VCAP)*(Math.sign(p[o])||-1);p.vy=clamp(p.vy,-9,7);p.dashT=0;p.dive=false;p.stuck=p.wslide=true}}
 function landDown(on,wasGround,wasRide){
-  if(on)return on;const near_=wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0,g=land.h(p.x,p.z),t=p.vy<=0&&domeAt(p.x,p.z,max(p.oy,p.y)+(wasGround?.6:.05));
+  if(on)return on;const into=domeInto();if(into){p.y=into.y;if(p.vy>0)return null;return into.soft?BOUNCY:LEAFY}
+  const near_=wasGround&&!wasRide&&p.vy<=0&&p.vy>-1.5?.3:0,g=land.h(p.x,p.z),t=p.vy<=0&&domeAt(p.x,p.z,max(p.oy,p.y)+(wasGround?.6:.05));
   if(t&&t.y>g&&p.y<=t.y+near_){p.y=t.y;return t.soft?BOUNCY:LEAFY}if(p.y>g+near_)return null;
   const [a,b]=land.slope(p.x,p.z),l=hypot(a,b);if(p.vy>0&&p.y>=g)return null;p.y=max(p.y,g);
   if(l>STEEP){p.y=g;p.wall={b:CLIFF,g:null,nx:abs(a)>abs(b)?-Math.sign(a):0,nz:abs(a)>abs(b)?0:-Math.sign(b)};p.wallT=.15;const up=max(0,(p.vx*a+p.vz*b)/l);p.vx-=a/l*(up+18*DT);p.vz-=b/l*(up+18*DT);p.vy=max(p.vy,-6);p.skid=1;return null}      // too steep to stand on: you slide off, and may still jump away

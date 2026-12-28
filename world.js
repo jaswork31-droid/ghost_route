@@ -62,14 +62,14 @@ class World extends Room{
   /* Interest management: each player hears only of those in sight, the distant ones less often, and only of what changed.
      What was sent is written down only when the socket took it: a row lost to a clogged line is sent again */
   snapshot(){
-    const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT,s.hand|0,s.handT|0];return {id:s.id,s,p,v,key:v.join()}}),
+    const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT,s.hand|0,s.handT|0];return {id:s.id,s,p,v,held:Math.max(0,T-s.at),key:v.join()}}),
       foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),this.life.look(f),f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes],grid=new Map(),box=v=>Math.floor(v/LOSE);
     for(const b of all){const k=box(b.p.x)*4096+box(b.p.z);let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(b)}      // squares as wide as anybody can see, so whatever matters to a player is in the nine round them
     // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
     for(const a of rows){const {s,p}=a;if(s.lost)continue;const ps=[],gone=[],set=[],close=[],here=new Set();for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=grid.get((box(p.x)+i)*4096+box(p.z)+j);if(l)close.push(...l)}
       for(const b of close){if(b===a)continue;here.add(b.id);const id=b.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
         if(d>(was?LOSE:SIGHT)){if(was)gone.push(id);continue}
-        const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
+        const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key&&!b.held)continue;ps.push([...b.v,every+64*(b.held||0)]);set.push([id,b.key])}
       for(const id of s.seen.keys())if(!here.has(id))gone.push(id);      // far off, or gone for good like the guests of an event that is over
       const now=[p.x,p.y,p.z,p.vx,p.vy,p.vz,p.dash,p.down,p.arm,p.mv,s.r.cp].join(),mine=now!==s.mine||T%120===0||s.moved;if(!mine&&!ps.length&&!gone.length&&T%24)continue;
       const head=`{"k":"w","t":${T}`+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"mt":${s.at},"me":${JSON.stringify(S.wire(s.r))}`:'');

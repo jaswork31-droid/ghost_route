@@ -19,6 +19,7 @@ h1,#time,#toast,button{font-family:"Lilita One",Rubik,system-ui,sans-serif;font-
 #time{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
 #sub{font-weight:600}
 #time,#sub,#toast{text-shadow:0 0 3px var(--cream),0 0 6px var(--cream),0 0 12px var(--cream)}
+#meter{position:absolute;top:max(3px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);padding:1px 8px;border-radius:8px;background:#0f2f2fb3;color:var(--cream);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:none}
 #track{position:absolute;top:28px;left:32%;right:5%;height:6px;border-radius:3px;background:var(--ink)}
 #track i{position:absolute;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:transparent;border:3px solid var(--cream)}
 #track i.solid{background:var(--ice);border-color:var(--ink)}
@@ -137,9 +138,9 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 .touch #arm{right:auto;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);flex-direction:row;padding:4px 10px 4px 6px}.touch #arm img{width:42px;height:42px}.touch #arm b{display:block;font-size:16px}.touch #arm div{width:auto}.touch #arm small{display:none}.touch #flask{right:auto;left:max(14px,env(safe-area-inset-left));bottom:auto;top:200px;width:170px;font-size:14px}
 .touch #build{bottom:max(8px,env(safe-area-inset-bottom));max-width:46vw;font-size:13px;padding:8px}.touch #build small{display:none}.touch #kinds span{padding:9px 10px;background:#fff3d91f}.touch #chat{bottom:auto;top:118px;width:min(300px,42vw);font-size:13px}.touch #chat:has(#sayBox:not([hidden])){top:60px;width:min(460px,70vw);z-index:2}
 .touch #sub{font-size:14px;max-width:calc(100vw - 380px)}.touch #hearts i{zoom:.75}.touch #controls dl{display:none}#touchHelp{display:none}.touch #touchHelp{display:block}.touch #toKeys{display:none}.touch .home h1{font-size:clamp(40px,min(12vw,15vh),110px)}
-@media(max-aspect-ratio:1/1){.touch #sub{max-width:none;margin-top:52px}.touch.touch #time{margin-top:0}.touch #hint{top:170px;max-width:86vw}.touch #talk{width:88vw;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 250px)}.touch #prompt{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 250px)}.touch #arm{left:14px;transform:none}.touch #track{top:72px;left:5%;right:5%}.touch #hud:not(.world) #sub{margin-top:0}.touch #chat{top:210px;width:70vw}.touch #build{bottom:auto;top:110px;max-width:92vw}}
+@media(max-aspect-ratio:1/1){#meter{top:env(safe-area-inset-top);padding:0 8px;font-size:11px}.touch #sub{max-width:none;margin-top:52px}.touch.touch #time{margin-top:0}.touch #hint{top:170px;max-width:86vw}.touch #talk{width:88vw;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 250px)}.touch #prompt{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 250px)}.touch #arm{left:14px;transform:none}.touch #track{top:72px;left:5%;right:5%}.touch #hud:not(.world) #sub{margin-top:0}.touch #chat{top:210px;width:70vw}.touch #build{bottom:auto;top:110px;max-width:92vw}}
 @media(max-height:480px){.touch #menu{padding-block:10px}.touch .card{padding:16px 18px}.touch .card h2{font-size:28px;margin-bottom:10px}.touch #main{gap:6px}.touch #main .big{font-size:22px;min-height:48px}.touch #toast{font-size:22px}.touch #finale b{font-size:44px}}
-#levelNote{min-height:1.4em;margin:8px 0 0!important}#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;align-items:center;font-weight:600;margin-bottom:10px}.notips #hint{display:none}:is(#magic,#tips,#looks select){font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+#levelNote{min-height:1.4em;margin:8px 0 0!important}#looks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;align-items:center;font-weight:600;margin-bottom:10px}.notips #hint{display:none}:is(#magic,#tips,#meterOn,#looks select){font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
 #bag{width:min(640px,100%)}#bag ol{list-style:none;margin:0;padding:0;border-top:2px solid #10302f26}#bag li{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;padding:5px 0;min-height:46px;border-bottom:1px solid #10302f26}#bag li .who{flex:1 1 150px;font-weight:600}#bag .small{font-size:14px}#bag .num{min-width:2.4em;text-align:right;font:400 22px "Lilita One",Rubik,sans-serif}#bag .none :is(.dot,.num){opacity:.35}#bag .dot{width:22px;height:22px;border-radius:7px;border:2px solid var(--ink)}#bag .item:disabled{opacity:.45;cursor:default}
 #bagNote{min-height:1.5em;margin:10px 0 4px!important;font-weight:600;color:#9a2712}#bagBody{margin-bottom:18px}#bagBody h3:first-child{margin-top:6px}
 #menu{animation:fade .4s both}
@@ -155,7 +156,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 <div id="hud">
   <div id="time">0.00</div><div id="sub"></div><div id="life" hidden><span id="hearts" role="img"></span><span id="finds"></span></div>
   <div id="boss" hidden><b></b><i><span></span></i></div>
-  <div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
+  <div id="meter" hidden></div><div id="track"></div><div id="aim"></div><div id="toast" role="status"></div>
   <div id="hint"></div><div id="prompt" role="status" hidden></div><div id="talk" role="status" hidden><b id="talkName"></b><span id="talkText"></span><small id="talkMore"></small></div>
   <div id="arm" hidden><img id="armIcon" alt=""><div><b id="armName"></b><small id="armKeys"></small><span><i id="armBar"></i></span></div></div>
   <div id="wheel" role="dialog" aria-label="Weapons" hidden><svg viewBox="-236 -236 472 472" aria-hidden="true"><g id="wheelRing"></g><circle id="wheelDot" r="7"/></svg><div id="wheelSay" role="status"><b id="wheelName"></b><small id="wheelKind"></small><span id="wheelText"></span><small id="wheelMoves"></small></div></div>
@@ -206,7 +207,8 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <div id="setTabs" class="items" role="group" aria-label="Settings pages"><button class="item" type="button" data-for="setMain" aria-pressed="true">Sound and view</button><button class="item" type="button" data-for="setLook" aria-pressed="false">Graphics</button></div>
     <div id="setMain"><div id="sliders"></div>
     <p><label for="magic">Wand transformation, after the first time</label> <select id="magic"><option value="2">In full</option><option value="1">Short</option><option value="0">Skip</option></select></p>
-    <p><label for="tips">Tips while you play</label> <select id="tips"><option value="1">Shown</option><option value="0">Hidden</option></select></p></div>
+    <p><label for="tips">Tips while you play</label> <select id="tips"><option value="1">Shown</option><option value="0">Hidden</option></select></p>
+    <p><label for="meterOn">FPS and ping counter</label> <select id="meterOn"><option value="0">Hidden</option><option value="1">Shown</option></select></p></div>
     <div id="setLook" hidden><h3>Quality</h3><div id="levels" class="items" role="group" aria-label="Quality"></div><p id="levelNote" class="note" role="status"></p><h3>Fine tuning</h3><div id="looks"></div><p class="note">Kept on this device only.</p></div>
     <button id="settingsBack">Done</button>
   </section>
@@ -1082,25 +1084,24 @@ function openCourse(c){
 function courseSum(){let h=0;const add=v=>{h=Math.imul(h^Math.round((v||0)*1e4),16777619)>>>0};if(land)for(const [a,b] of [[0,0],[1,0],[-3,5],[20,-7],[-161,240]]){const o=land.make(a,b);o.H.forEach(add);for(const q of o.boxes)[q.x0,q.x1,q.y0,q.y1,q.z0,q.z1].forEach(add)}for(const l of [boxes.filter(b=>!b.plat&&!b.built),awnings.filter(b=>!b.built)])for(const b of l)for(const k of ['x0','x1','y0','y1','z0','z1'])add(b[k]);for(const m of movers)for(const k of ['cx','cz','w0','u0','top','by1'])add(m[k]);for(const w of walkers)for(const k of ['x0','z0','x1','z1','speed','phase'])add(w[k]);add(FINISH);return h}
 
 /* ---------- The player's side of the wire: clock sync, prediction, replay after a correction, and smooth motion for everyone else ---------- */
-const SNAP_=6;                                      // ticks between two snapshots
+const SNAP_=6, GUESS=30;                                      // ticks between two snapshots
 function makeLink(send,clock=()=>performance.now()){
-  const K={send,off:0,rtt:80,best:[],synced:false,lead:14,want:14,snaps:[],late:6,behind:14,on:false,me:null,T:0,fixes:0,err:[0,0,0],start:0,hist:[],tracks:new Map()};
+  const K={send,off:0,rtt:80,best:[],synced:false,lead:14,want:14,late:6,newest:0,behind:14,on:false,me:null,T:0,fixes:0,err:[0,0,0],start:0,hist:[],tracks:new Map()};
   K.ping=()=>send({k:'ping',c:clock()});
   K.pong=m=>{                                         // NTP-style: the quickest of the last replies says best how far the server's clock is from ours
     const now=clock(),rtt=now-m.c;K.best.push({rtt,off:m.s-(m.c+now)/2});if(K.best.length>12)K.best.shift();const b=K.best.reduce((a,q)=>q.rtt<a.rtt?q:a);
-    K.rtt=b.rtt;K.off=K.synced&&abs(b.off-K.off)<200?K.off+(b.off-K.off)*.25:b.off;K.synced=true};
+    K.rtt=b.rtt;K.now=rtt;K.aim=b.off;if(!K.synced||!K.on||abs(b.off-K.off)>200)K.off=b.off;K.synced=true};      // while playing, frame() bends the clock there: a step would throw you and everybody else
   K.server=()=>(clock()+K.off-K.start)*.12;           // the server's tick right now, as a fraction
   K.view=()=>K.server()-K.behind;                     // the moment at which the others are shown
   K.begin=m=>{                                        // a race, or one already under way
-    openWorld({seed:m.seed,mode:m.mode,region:m.region,pieces:m.pieces,t:m.t});K.start=m.start;K.on=true;K.snaps=[];K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.want=K.lead=K.rtt*.06+10;
+    openWorld({seed:m.seed,mode:m.mode,region:m.region,pieces:m.pieces,t:m.t});K.start=m.start;K.on=true;K.newest=0;K.hist=[];K.tracks.clear();K.fixes=0;K.err=[0,0,0];K.late=6;K.last=null;K.out=[];K.outT=0;K.viewer=!m.me;K.want=K.lead=K.rtt*.06+10;
     for(const g of m.rel)addGhost(g);for(const q of m.hits)K.hit(q);K.me=m.me?newRunner():null;if(m.t>0)setCars(m.t,m.cars,m.gates);K.T=max(0,m.t);if(K.me)unwire(K.me,m.me);p=K.me?.p||spawn();K.fresh=m.t>0};
   K.hit=([id,t,x,z,vx,vz])=>{const n=crowd[id];if(!n)return;const seen=n.k&&abs(n.k.t-t)<40;n.k={t,x,z};if(!seen&&net.T-t<120)onKnock(n,vx,vz,false)};
   const sum=o=>[o.p.x,o.p.y,o.p.z,o.p.vx,o.p.vy,o.p.vz,o.cp+(o.p.ground?.5:0)+(o.finished?.25:0),o.p.dash+o.p.down,(o.p.mv|0)*1e3+(o.p.mvT|0)+(o.p.arm|0)*1e5], same=(a,b)=>a.every((v,i)=>abs(v-b[i])<2e-3);
   K.snap=m=>{
-    if(m.start!==undefined){K.start=m.start;net.T=K.T=m.t;keepTick(m.t);K.hist=[];K.out=[];K.snaps=[];K.late=6;K.fresh=true}       // the server stalled and moved its clock: start again from its tick
-    if(net.mode==='world')K.track(m);
-    const lateNow=K.server()-m.t;K.late=max(lateNow,K.late+(lateNow-K.late)*.02);
-    if(net.mode!=='world')K.snaps.push(m);while(K.snaps.length>2&&K.snaps[1].t<K.view()-30)K.snaps.shift();
+    if(m.start!==undefined){K.start=m.start;net.T=K.T=m.t;keepTick(m.t);K.hist=[];K.out=[];K.late=6;K.fresh=true}       // the server stalled and moved its clock: start again from its tick
+    if(net.mode==='world')K.track(m);else K.field(m);K.newest=m.t;
+    const lateNow=K.server()-m.t;K.late=max(lateNow,K.late+(lateNow-K.late)*.01);
     if(m.cars)setCars(m.t,m.cars,m.gates);
     if(!K.me||!m.me)return;
     if(m.m!==null)K.want=clamp(K.want+clamp((4-m.m)*.2,-.05,4),6,min(120,K.lead+10));          // inputs should reach the server a few ticks before it needs them, and no earlier
@@ -1113,8 +1114,8 @@ function makeLink(send,clock=()=>performance.now()){
     worldAt(net.T);quiet=false;K.fresh=false;
     const a=K.me.p,d=[at[0]-a.x,at[1]-a.y,at[2]-a.z];if(hypot(...d)<4)K.err=K.err.map((v,i)=>v+d[i]);else K.err=[0,0,0]};       // small corrections are glided over, never shown as a jump
   K.frame=(read,dt=0)=>{                              // run our own runner ahead of the server by just enough. Both clocks are bent, never moved at once: a step in either shows as a jump
-    K.lead+=clamp(K.want-K.lead,-6*dt,24*dt);K.behind+=clamp(clamp(K.late+8,8,140)-K.behind,-12*dt,24*dt);
-    const to=K.viewer?K.view():K.server()+K.lead;let n=floor_(to);for(let i=0;i<3;i++)K.err[i]*=Math.exp(-dt*12);
+    if(K.synced)K.off+=clamp(K.aim-K.off,-30*dt,30*dt);K.lead+=clamp(K.want-K.lead,-6*dt,24*dt);K.behind+=clamp(clamp(K.late+8,8,140)-K.behind,-12*dt,24*dt);
+    const to=K.viewer?K.view():K.server()+K.lead;let n=floor_(to);for(let i=0;i<3;i++)K.err[i]*=Math.exp(-dt*8);
     if(n-K.T>240&&n>240){quiet=true;while(net.T<n)worldStep();quiet=false;K.T=n;K.fresh=!!K.me}            // the tab was asleep
     while(K.T<n){
       K.T++;if(K.T<1)continue;while(net.T<K.T)worldStep();if(!K.me)continue;
@@ -1126,21 +1127,26 @@ function makeLink(send,clock=()=>performance.now()){
      So each player has a timeline of their own. every: ticks between their updates; the slower they come, the further in the past they are shown */
   K.track=m=>{
     for(const id of m.gone||[])K.tracks.delete(id);
-    for(const [id,x,y,z,yaw,pose,act,at,...more] of m.ps||[]){const every=more.pop(),[hand,handT]=more;let o=K.tracks.get(id);if(!o)K.tracks.set(id,o={l:[],slow:every>SNAP_?12:0});o.every=every;
-      const a=o.l.at(-1),q={t:m.t,x:x/100,y:y/100,z:z/100,yaw:yaw/100,pose,act,at,hand,handT};if(a&&m.t-a.t>every)o.l.push({...a,t:m.t-every});       // they stood still until just now
-      o.l.push(q);if(o.l.length>200)o.l.splice(0,100)}};                    // a hidden tab draws nothing, so nothing else would clear these
-  K.near=()=>{
-    const out=new Map();for(const [id,o] of K.tracks){
-      o.slow+=clamp((o.every>SNAP_?12:0)-o.slow,-.2,.2);const v=K.view()-o.slow,l=o.l;while(l.length>1&&l[1].t<=v)l.shift();
-      const a=l[0],b=l[1]||a,dt=b.t-a.t,far=hypot(b.x-a.x,b.y-a.y,b.z-a.z)>max(4,dt*.5),k=dt&&!far?clamp((v-a.t)/dt,0,1):0,s=dt&&!far&&v>a.t?120/dt:0,m=e=>a[e]+(b[e]-a[e])*k,d=b.yaw-a.yaw,q=k<.5?a:b;
-      out.set(id,{x:m('x'),y:m('y'),z:m('z'),yaw:a.yaw+Math.atan2(sin(d),cos(d))*k,pose:q.pose,vx:(b.x-a.x)*s,vy:(b.y-a.y)*s,vz:(b.z-a.z)*s,act:q.act,et:(v-q.at)/120,hand:q.hand,ht:(v-q.handT)/120})}
+    for(const [id,x,y,z,yaw,pose,act,at,...more] of m.ps||[]){const last=more.pop(),every=last%64,[hand,handT]=more,o=K.track_(id,every>SNAP_?12:0),a=o.l.at(-1);o.every=every;
+      const q={t:m.t-floor_(last/64),x:x/100,y:y/100,z:z/100,yaw:yaw/100,pose,act,at,hand,handT};if(a&&q.t-a.t>every&&!o.held)o.l.push({...a,t:q.t-every});       // they stood still until just now
+      o.held=last>63;K.keep(o,q)}};
+  // a race sends everybody in every snapshot
+  K.field=m=>{for(const id of K.tracks.keys())if(!m.ps.some(q=>q[0]===id))K.tracks.delete(id);
+    for(const [id,x,y,z,yaw,pose,cp,bottle,frags,fin,ly,lp,held=0] of m.ps)K.keep(K.track_(id,0),{t:m.t-held,x:x/100,y:y/100,z:z/100,yaw:yaw/100,pose,cp,bottle,frags,fin,ly,lp})};
+  K.track_=(id,slow)=>{let o=K.tracks.get(id);if(!o)K.tracks.set(id,o={l:[],slow,err:[0,0,0]});return o};
+  K.keep=(o,q)=>{if(o.l.at(-1)?.t>=q.t)o.l.pop();o.l.push(q);if(o.l.length>200)o.l.splice(0,100)};      // still waiting for their keys: the same moment again. A hidden tab draws nothing, so nothing else would clear these
+  /* Everyone else, a moment in the past. If the next news of somebody is late they run on for up to GUESS ticks, and whatever was wrong about that is glided over:
+     standing still until it arrives and then leaping there is what looks like a slingshot */
+  K.others=()=>{
+    const out=new Map(),world=net.mode==='world';for(const [id,o] of K.tracks){
+      o.slow+=clamp((o.every>SNAP_?12:0)-o.slow,-.2,.2);const v=K.view()-o.slow,l=o.l;while(l.length>1&&l[1].t<=v)o.was=l.shift();
+      let a=l[0],b=l[1]||a,on=0;if(!l[1]&&o.was&&v>a.t&&(!world||o.held||K.newest<a.t+o.every)){on=min(v-a.t,GUESS);a=o.was}
+      const dt=b.t-a.t,far=hypot(b.x-a.x,b.y-a.y,b.z-a.z)>max(4,dt*.5),k=dt&&!far?clamp((v-a.t)/dt,0,1):on?1:0,s=dt&&!far&&v>a.t&&on<GUESS?120/dt:0,m=e=>a[e]+(b[e]-a[e])*k,d=b.yaw-a.yaw,q=k<.5?a:b,go=dt&&!far?on/dt:0,flat=b.pose===0||b.pose===2;
+      const r={x:m('x')+(b.x-a.x)*go,y:m('y')+(flat?(b.y-a.y)*go:0),z:m('z')+(b.z-a.z)*go,yaw:a.yaw+Math.atan2(sin(d),cos(d))*k,pose:q.pose,vx:(b.x-a.x)*s,vy:(b.y-a.y)*s,vz:(b.z-a.z)*s};
+      Object.assign(r,world?{act:q.act,et:(v-q.at)/120,hand:q.hand,ht:(v-q.handT)/120}:{cp:q.cp,bottle:q.bottle,frags:q.frags,fin:q.fin,look:[(a.ly+((b.ly-a.ly+98304)%65536-32768)*k)/65536*Math.PI*2,m('lp')/1e4]});
+      const at=[r.x,r.y,r.z],gap=(v-o.v)/120;if(gap>=0&&gap<.5){const j=[r.vx,r.vy,r.vz].map((w,i)=>at[i]-o.at[i]-w*gap),n=hypot(...j);if(n>=8)o.err=[0,0,0];else if(n>.25+gap*12)o.err=o.err.map((e,i)=>e-j[i]);o.err=o.err.map(e=>e*Math.exp(-gap*6))}else o.err=[0,0,0];
+      o.v=v;o.at=at;r.x+=o.err[0];r.y+=o.err[1];r.z+=o.err[2];out.set(id,r)}
     return out};
-  K.others=()=>{                                      // everyone else, between two snapshots, a moment in the past
-    if(net.mode==='world')return K.near();
-    const v=K.view(),l=K.snaps;let i=l.length-1;while(i>0&&l[i].t>v)i--;const a=l[i],b=l[i+1]||a,o=new Map();if(!a)return o;const k=b===a?0:clamp((v-a.t)/(b.t-a.t),0,1);
-    for(const q of a.ps){const w=b.ps.find(e=>e[0]===q[0])||q,far=hypot(w[1]-q[1],w[2]-q[2],w[3]-q[3])>400,m=e=>far?q[e]/100:(q[e]+(w[e]-q[e])*k)/100,s=b.t>a.t&&!far?1.2/(b.t-a.t):0,d=(w[4]-q[4])/100;
-      o.set(q[0],{x:m(1),y:m(2),z:m(3),yaw:q[4]/100+Math.atan2(sin(d),cos(d))*k,pose:k<.5?q[5]:w[5],vx:(w[1]-q[1])*s,vy:(w[2]-q[2])*s,vz:(w[3]-q[3])*s,cp:q[6],bottle:q[7],frags:q[8],fin:q[9],look:[(q[10]+((w[10]-q[10]+98304)%65536-32768)*k)/65536*Math.PI*2,(q[11]+(w[11]-q[11])*k)/1e4]})}
-    return o};
   return K;
 }
 const floor_=Math.floor;
@@ -3411,7 +3417,7 @@ function input(){
 }
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=clamp((now-last)/1000,0,.1);last=now;if(loading)return;
+  const dt=clamp((now-last)/1000,0,.1);last=now;if(loading)return;meter(now);
   if(party)partyStep(dt);gearFrame(dt);
   if(playing){slow+=(dt-slow)*.03;if(slow>1/42){slow=1/60;tooSlow()}}   // too slow for this machine: draw fewer pixels
   if(playing){

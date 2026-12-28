@@ -78,8 +78,8 @@ class Room{
         if(!touch){if(d>1.6||Math.abs(y-p.y)>2.2)a.apart.add(b.id);continue}
         if(!a.apart.has(b.id))continue;
         const mine=(p.vx*dx+p.vz*dz)/(d||1),theirs=-(vx*dx+vz*dz)/(d||1);if(!ph&&(mine<=theirs||mine+theirs<1))continue;
-        if(!ph)this.bump(a,b);if(!full)this.capture(a,b);break}}}
-  bump(a,b){                                          // a small push apart along the line between them: you feel it, but nobody loses the race to it
+        if(!ph&&hypot(b.r.p.x-p.x,b.r.p.z-p.z)<2.5)this.bump(a,b);if(!full)this.capture(a,b);break}}}
+  bump(a,b){                                          // a small push apart along the line between them, if they really are beside each other and not only looked it: you feel it, but nobody loses the race to it
     const p=a.r.p,q=b.r.p,dx=q.x-p.x,dz=q.z-p.z,d=hypot(dx,dz),x=d>.01?dx/d:0,z=d>.01?dz/d:-1;p.vx-=x*BUMP;p.vz-=z*BUMP;q.vx+=x*BUMP;q.vz+=z*BUMP;
     a.apart.delete(b.id);b.apart.delete(a.id);this.all({k:'bump',a:a.id,b:b.id})}
   capture(a,b){
@@ -97,7 +97,7 @@ class Room{
     s.t=+((s.end||this.T)/120).toFixed(3);this.finishers.push(s);if(!this.first)this.first=this.T;
     s.won=this.hub.saveRun(this,s);this.all({k:'fin',id:s.id,t:s.t,place:1+this.finishers.filter(q=>q.t<s.t).length})}                 // no snapshot here: the others have not taken this tick yet
   snapshot(){
-    const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1,s.last[1],s.last[2]]});
+    const {S,T}=this,ps=this.seats.filter(s=>!s.out).map(s=>{const p=s.r.p;return [s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.r.cp,s.bottle?1:0,s.frags,s.t===null?0:1,s.last[1],s.last[2],Math.max(0,T-s.at)]});
     const cars=T%120===0?`,"cars":${JSON.stringify(S.carState())},"gates":${JSON.stringify(S.gateState())}`:'',head=`{"k":"s","t":${T},"ps":${JSON.stringify(ps)}${cars}`;
     for(const s of this.seats)if(!s.out&&!s.lost){if(s.pl.send(head+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin},"mt":${s.at},"me":${JSON.stringify(S.wire(s.r))}}`,true)!==false)s.moved=false;s.margin=null}
     for(const v of this.viewers)if(v.send(head+(v.moved?`,"start":${this.start}}`:'}'),true)!==false)v.moved=false}

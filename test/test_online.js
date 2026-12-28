@@ -50,6 +50,16 @@ function rules(){
   // a line that drops holds the seat; the world put back after a drift is the server's
   R=room(1);R.go(200);const X=openSim(0),K=X.makeLink(()=>{},()=>0);X.openWorld({seed:COURSES[0].seed,mode:'race'});K.pong({c:0,s:0});R.P[0].got.length=0;R.sync(R.P[0],R.seats[0]);const m=JSON.parse(JSON.stringify(R.P[0].got[0]));m.start=-R.T/.12;K.begin(m);assert.deepEqual(X.carState(),R.S.carState(),'joining halfway gives the same traffic');assert.deepEqual(X.wire(K.me),R.S.wire(R.seats[0].r));
   R.go(100);for(let i=0;i<100;i++)X.worldStep();assert.deepEqual(X.carState(),R.S.carState(),'and it stays the same');
+  // another player seen over a bad line: news that comes in clumps, and one whose keys the server waits for. Nobody stands still and then shoots forward, in a race or in the world; who really stops, stops
+  for(const mode of ['race','world']){let now=0;const Y=openSim(mode==='race'?0:'haven'),V=Y.makeLink(()=>{},()=>now);V.pong({c:0,s:0});V.begin({seed:1,mode,region:mode==='race'?undefined:'haven',start:0,t:0,me:null,rel:[],hits:[]});V.pong({c:0,s:0});
+    const line=[],stop=2400,z=t=>-Math.min(t,stop)*24/120;let said='',last=null,fast=0,slow=0,n=0;for(let t=6;t<=3000;t+=6){const held=t%600>200&&t%600<=236?t%600-200:0,at=t-held,row=mode==='race'?[2,0,0,Math.round(z(at)*100),0,0,0,0,0,0,0,0,held]:[2,0,0,Math.round(z(at)*100),0,0,'',0,0,0,6+64*held],key=row.join(),m={t,m:null,ps:mode==='race'||key!==said||held?[row]:undefined};said=key;
+      line.push([Math.max(t/.12+30,t%480>=240&&t%480<270?Math.ceil(t/480)*4000-1750+30:0),m])}
+    for(let f=0;f<1500;f++){now=f*1000/60;while(line.length&&line[0][0]<=now)V.snap(line.shift()[1]);V.frame(()=>[0,0,0],1/60);const o=V.others().get(2);if(!o)continue;const v=last===null?0:(last-o.z)*60;last=o.z;if(now>3000&&now<19000){n++;fast=Math.max(fast,v);if(v<8)slow++}}
+    assert(fast<45&&slow<n*.02,`${mode}: ${fast.toFixed(0)} m/s at most, ${slow} of ${n} frames nearly still`);near(last,z(1e9),.05,'and stands where they stopped')}
+  // the clock is bent and never put forward at once
+  {let now=0;const V=openSim(0).makeLink(()=>{},()=>now);V.pong({c:-10,s:0});V.on=true;V.viewer=true;V.pong({c:0,s:150});assert.equal(V.off,5);V.frame(()=>[0,0,0],1/60);assert(V.off>5&&V.off<6)}
+  // caught by what was seen, but shoved only if they really are beside each other
+  R=room(2);R.go(400);R.S.crowd.length=0;{const [A,B]=R.seats;A.apart.add(B.id);R.put(0,{x:0,y:20,z:-40,vz:-16});R.put(1,{x:0,y:20,z:-47,vz:-10});B.past.fill([0,20,-40.6,0,-10,1.7]);R.clashes();assert(A.bottle);assert.deepEqual([A.r.p.vz,B.r.p.vz],[-16,-10]);assert.equal(heard(R,'bump').length,0)}
 }
 
 async function live(){

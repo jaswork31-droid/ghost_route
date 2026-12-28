@@ -110,3 +110,5 @@ function makeWonders(){
 const WONDERS=makeWonders(), wonderName=k=>WONDERS.KINDS[k][0];
 /* The highest dome under a point that is not above y */
 const domeAt=(x,z,y)=>{let best=null,h=-1e3;for(const t of land.cellAt(x,z).wonder?.tops||[]){const d=((x-t[0])*(x-t[0])+(z-t[2])*(z-t[2]))/(t[3]*t[3]);if(d<1){const g=t[1]-t[4]*d;if(g<=y&&g>h){h=g;best=t}}}return best&&{y:h,soft:best[5]}};
+/* The dome you went into from outside in this tick, however fast and whether you fell or rose. From below you still come up through it */
+const domeInto=()=>{let best=null;for(const t of land.cellAt(p.x,p.z).wonder?.tops||[]){const at=(x,z)=>t[1]-t[4]*min(1,((x-t[0])*(x-t[0])+(z-t[2])*(z-t[2]))/(t[3]*t[3])),y=at(p.x,p.z);if(y>t[1]-t[4]&&p.y<y&&p.oy>=at(p.ox,p.oz)-.05&&y>(best?.y??-1e3))best={y,soft:t[5]}}return best};

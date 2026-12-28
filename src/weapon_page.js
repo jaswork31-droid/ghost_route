@@ -307,5 +307,11 @@ function transform(show){formed_=true;if(show){try{localStorage.setItem('ghost-r
 const showTips=()=>{$('tips').value=set.tips;document.body.classList.toggle('notips',!set.tips)};
 try{set.tips=JSON.parse(localStorage.getItem('ghost-route-settings'))?.tips===0?0:1}catch{set.tips=1}showTips();
 $('tips').onchange=()=>{set.tips=+$('tips').value;showTips();keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}};
+/* Frames drawn in the last half second, and how long the last message took to the server and back. Kept on this device only */
+let frames_=0,framesAt=0;const showMeter=on=>{$('meterOn').value=+on;$('meter').hidden=!on;frames_=framesAt=0};
+function meter(now){if($('meter').hidden)return;if(framesAt)frames_++;else framesAt=now;if(now-framesAt<500)return;
+  const ms=net&&!net.solo?on_.wire?.now:null;$('meter').textContent=`${Math.round(frames_*1000/(now-framesAt))} fps`+(ms==null?'':`, ping ${Math.round(ms)} ms`);frames_=0;framesAt=now}
+try{showMeter(localStorage.getItem('ghost-route-meter')==='1')}catch{showMeter(false)}
+$('meterOn').onchange=()=>{const v=$('meterOn').value;showMeter(v==='1');try{localStorage.setItem('ghost-route-meter',v)}catch{}};
 if($('magic')){try{const n=JSON.parse(localStorage.getItem('ghost-route-settings'))?.magic;set.magic=[0,1,2].includes(n)?n:2}catch{set.magic=2}$('magic').value=set.magic;$('magic').onchange=()=>{set.magic=+$('magic').value;keepWardrobe();try{localStorage.setItem('ghost-route-settings',JSON.stringify(set))}catch{}}}
 const showView=()=>emote&&SHOWS[emote]&&!calm&&!stage.on?smooth(0,.45,emoteT)*(1-smooth(SHOWS[emote].len-.45,SHOWS[emote].len,emoteT)):0;       // how far the camera has come round
