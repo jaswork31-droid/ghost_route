@@ -29,6 +29,8 @@ Technical limits found:
 | --- | --- | --- |
 | Shared rules (client and server) | `src/game.html` between `City generator` and `Scene`, plus `src/regions.js` | No DOM in here. Cut out by `sim.js` |
 | World content | `src/regions.js` | Data: islands, portals, shrines, spawn. A new region is a new entry |
+| The endless land: heights, countries, what stands where | `src/land.js` | Shared rules. `makeLand(seed)` is one self-contained function, so a worker thread can run its text |
+| How the endless land looks | `src/land_page.js` | Ground at three finenesses, instanced trees, rocks and grass, sea, fire, the worker. Decides nothing |
 | Hearts, punches, creatures, loot, chests, bells, events | `src/life.js` | Shared rules. `openLife(region, env)` runs one island: in `world.js` for everybody, in the page for singleplayer. Never opened for a race |
 | Materials, recipes, building pieces and where they may stand | `src/items.js` | Data and pure rules, the same on both sides |
 | What weapons are and do | `src/weapons.js` | Data, and `wield()`, one tick of holding and swinging. Shared. Hits, shots and damage are in `src/life.js` |
@@ -87,6 +89,10 @@ Technical limits found:
 32. **The wheel stops nobody else.** Alone, time runs at 15% while it is open. Online the server goes on and only the attack keys are held back.
 33. **Ghost Route has no weapons.** `room.js` masks the weapon bits away, and `wield()` runs only where there are hearts.
 34. **A key has layers.** Actions belong to the ground, a weapon in hand, or building. Within a layer a key does one thing, and a key that is taken changes places. The upper two may cover only dash, slide, punch, tonic, restart and the emotes, so nobody can lose running or the bag. Keys stay in the browser (`ghost-route-keys`), because they belong to the keyboard and not to the player.
+35. **The endless land is a function, not a file.** A cell of 64 m is worked out from the seed and its place, the same on the server and in every browser, so nothing about the land is ever sent. Heights come from a grid of 2 m; the triangles you see are the ones you stand on. It reaches 30 km each way from the start. Online there is one land for everybody (`land` in `src/regions.js`); alone the player picks the seed, and the place is saved with it.
+36. **Not drawn is not gone.** Culling decides what is worth drawing this frame. It never touches the lists the rules use: a creature behind you still walks, a chest behind you is still shut. Deleting is something only the rules do, such as when a creature is beaten. In between is sleep: creatures more than 250 m from everybody are put away, with their wounds, and stand there again when somebody comes back.
+37. **Chests in the endless land belong to everybody.** There are too many to remember for each player, so what is inside falls out for whoever is there, and the chest fills again after 10 minutes. Nothing that is counted once per player lies in the land.
+38. **Snapshots look in a grid.** The world sorts everybody into squares as wide as the distance at which players lose sight of each other, and compares each player only with the nine squares round them.
 
 ## Messages added
 
@@ -114,6 +120,7 @@ Technical limits found:
 | `won`, `saves`, `kept {n}` | What you have earned; the server's copy of outfits; a save arrived |
 | `hp {hp, why}`, `dodge`, `pow {w, x, y, z}` | Your hearts; a dodge; a hit somewhere near |
 | `drop`, `took`, `opened`, `sealed`, `found`, `bells`, `event` | Loot, chests, secrets, the bridge, world events |
+| `lid {i, up}` | A chest in the endless land was emptied or is full again |
 | `node`, `got`, `crafted`, `nocraft` | A plant was used up or is back; what you picked up; how making went |
 | `built {p, from}`, `unbuilt {id, to}`, `nobuild {why}` | A piece from this tick on, or until it; why not |
 | `myhome`, `claimed` | Your island's settings; it is now yours |
@@ -135,7 +142,6 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 
 - Other players' weapons point level: how far up or down somebody aims is not sent. Their shots do fly where they were aimed.
 - Online, your own arrow or spell appears when the server answers; the swing and its sound come at once.
-- Only the weapon keys can be changed, not the keys for moving.
 - One process on one machine. If it stops, everybody waits for it to come back.
 - The word filter is a short English list. It will miss things and other languages. Reports are read by the owner with `moderate.js`; nobody is told automatically.
 - A banned player can come back as a new player, because identity is only a key in the browser. `NEW_PER_HOUR` slows that down.
@@ -144,7 +150,7 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 - The limit on new players per address does nothing behind a proxy unless `TRUST_PROXY` is set.
 - A punch is judged where things are on the server now, not where the puncher saw them. The reach is generous to make up for it; players with a slow line will still miss fast targets sometimes.
 - A piece cannot be placed where a player stands, so somebody can be in the way on purpose. The owner can close the island to visitors; in The Commons, blocking does not help.
-- Whole islands load one at a time, with a loading screen. There is no loading while you walk; that is worth building when a region outgrows 300 m.
+- Islands load whole, with a loading screen. Only the endless land is made while you walk. It cannot be built on, and what was gathered or opened there is forgotten when the server restarts.
 - Singleplayer progress lives in the browser only. Clearing its storage deletes it, and it can be edited by whoever owns the browser, which is why it never counts online.
 - Parties live in memory: they survive a dropped line for 5 minutes, but not a restart.
 - 38 other players within 20 m cost the browser about 10 ms of script time a frame on the test machine. Weak computers will feel a full island gathered in one spot.
@@ -158,6 +164,6 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 2 | Unlocks and outfits owned by the server, saves, backups, wardrobe and settings in the world, chat, friends' visits, blocking, reports, a fire to meet at | Done, covered by `test/test_players.js` and `test/test_social.js`. Inventory, housing, building and quests get their tables with the phases that use them |
 | 3 | Title menu with Singleplayer and Multiplayer, separate saves, hearts, punching, fourteen creatures and a boss's island, swimming, lights, chests, secrets, people, a puzzle, two world events, a sparring ring | Done, covered by `test/test_life.js` and `test/test_solo.js` |
 | 4 | Bag, gathering, making, home islands, The Commons | Done, covered by `test/test_craft.js` and `test/test_build.js`. Terrain cannot be dug or shaped |
-| 5 | Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
+| 5 | The endless land, covered by `test/test_land.js` and `test/test_wilds.js`. Ghost Route is already playable from the world, without health or combat. Left: racing as a party in one step, quests, fishing, bosses | Partly there |
 | Weapons | Ten weapons, the wheel, the wand's transformation, keys and controller | Done, covered by `test/test_weapons.js` and `test/test_arms.js` |
 | 6 | Load tests, backups off the machine, metrics, more moderation, CI | Not started |

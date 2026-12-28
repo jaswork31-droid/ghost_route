@@ -5,13 +5,16 @@ let life=null;                                       // {hp, drops, bells, span,
 const SOLO_KEY='maworld-solo'+(AS&&':'+AS);
 function clearLife(){life=null;building(false);for(const o of wild.children)o.tag?.remove();wild.clear();$('life').hidden=$('talk').hidden=true;talking=null;$('hud').classList.remove('under','hurt')}
 function arrive(m){                                  // we are on the island, alone or on the server
-  beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
+  beginRace(m);recallArm();on_.arrived=performance.now();$('hud').classList.add('world');$('life').hidden=false;const l=m.life;life={...l,lids:new Set(l.lids),drops:new Map(),shots:new Map(),aims:new Map(),discs:[],counts:''};net.span=l.span;for(const d of l.drops)life.drops.set(d.id,{...d,t0:-1e9});for(const o of l.discs)hear({k:'disc',o});toast(ISLANDS[m.region].name,2200)}
 
 /* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
+/* Alone you choose which endless land there is. The last one is remembered, and the gate in First Light leads there */
+const LAND_KEY='maworld-land'+(AS&&':'+AS), okSeed=n=>Number.isInteger(+n)&&+n>0&&+n<1e6, landSeed=()=>{try{const n=localStorage.getItem(LAND_KEY);if(okSeed(n))return +n}catch{}return ISLANDS.wilds.land}, keepLand=n=>{try{localStorage.setItem(LAND_KEY,n)}catch{}};
+function toLand(n){n=okSeed(n)?+n:landSeed();keepLand(n);const s=soloSave();net?.solo&&land?.seed===n?backToRace():s.region==='wilds'&&s.seed===n?enterSolo():enterSolo('wilds')}
 function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
   const R=Object.hasOwn(ISLANDS,s?.region)?s.region:'haven',ok=s&&s.region===R&&[s.x,s.y,s.z,s.yaw].every(Number.isFinite);
-  return ok?{region:R,x:s.x,y:s.y,z:s.z,yaw:s.yaw,cp:clamp(num_(s.cp),0,ISLANDS[R].shrines.length-1),hp:clamp(num_(s.hp),1,HEARTS)}:{region:R}}
-function keepSolo(){const K=on_.link,s=K?.safe;if(s)try{localStorage.setItem(SOLO_KEY,JSON.stringify({...s,cp:K.me.cp,hp:K.q.hp||HEARTS}))}catch{}}
+  return ok?{region:R,x:s.x,y:s.y,z:s.z,yaw:s.yaw,cp:clamp(num_(s.cp),0,ISLANDS[R].land?65535:ISLANDS[R].shrines.length-1),seed:ISLANDS[R].land&&num_(s.seed)||landSeed(),hp:clamp(num_(s.hp),1,HEARTS)}:{region:R}}
+function keepSolo(){const K=on_.link,s=K?.safe;if(s)try{localStorage.setItem(SOLO_KEY,JSON.stringify({...s,seed:land?.seed,cp:K.me.cp,hp:K.q.hp||HEARTS}))}catch{}}
 function soloLink(){
   const K={on:false,me:null,err:[0,0,0],tracks:new Map(),left:0,server:()=>net.T};
   K.begin=m=>{
@@ -28,8 +31,8 @@ function soloLink(){
   return K}
 function enterSolo(to){                              // to: another island, through a portal
   if(loading)return;if(!on_.solo){offline();stayHome(false);send_({k:'away'});send_({k:'leave'});on_.room=on_.wait=on_.results=null}
-  on_.solo=true;if(net)leaveRace();playing=false;const s=to?{region:to,hp:soloSave().hp}:soloSave();
-  toIsland(s.region,()=>{loaded();on_.link=soloLink();arrive({mode:'world',region:s.region,id:1,from:s,players:[{id:1,pid:0,name:'You'}],phantoms:[],done:[],bottles:[]});keepSolo()})}
+  on_.solo=true;if(net)leaveRace();playing=false;const s=to?{region:to,hp:soloSave().hp,seed:landSeed()}:soloSave();
+  toIsland(s.region,()=>{loaded();on_.link=soloLink();arrive({mode:'world',region:s.region,id:1,from:s,players:[{id:1,pid:0,name:'You'}],phantoms:[],done:[],bottles:[]});keepSolo()},null,s.seed)}
 
 /* What the rules say happened. Sounds are for what you do yourself */
 const lit=(was,now)=>{if(!island||now.lights.length<=was.lights.length)return;const n=ISLANDS[island].lights.length;fx('star');puff(p.x,p.y+1,p.z,26,STYLES.stars[2],5,3,.7);toast(`Light found: ${now.lights.filter(k=>k.startsWith(island+':')).length} of ${n} here`,1800)};
@@ -42,7 +45,7 @@ Object.assign(HEAR,{
   event(m){if(!life)return;life.event=m.id&&{id:m.id,until:m.until};if(m.id)toast(EVENTS[m.id].text,4000)},
   bells(m){if(!life)return;life.bells=m.bells;life.span=net.span=m.span;const b=ISLANDS[net.region].bells[m.i];if(hypot(b.x-p.x,b.z-p.z)<6)sound('bell');puff(b.x,b.y+2,b.z,20,ICE,4,2,.6);
     const n=m.bells.filter(t=>t>net.T).length;toast(m.span[1]>net.T?'All the bells ring: a bridge of light stands in the west':`${n} of ${m.bells.length} bells ringing. Ring them all within ${BELLT} seconds`,3500)},
-  opened(m){sound('chest');const c=ISLANDS[net.region].chests[m.i];puff(c.x,c.y+1,c.z,34,STYLES.stars[2],4,5,.9);toast(`Chest opened: ${c.embers||10} embers`,2200)},
+  opened(m){sound('chest');const c=chestAt_(m.i);puff(c.x,c.y+1,c.z,34,STYLES.stars[2],4,5,.9);toast(land?'Chest opened. Whoever is here may take what falls out':`Chest opened: ${c.embers||10} embers`,2200)},
   sealed(){toast('Sealed by three bells',2000)},
   found(m){sound('finish');toast('Secret found: '+m.name,3000)},
   pow(m){if(!net)return;const me_=m.by===on_.race.id;
@@ -73,7 +76,7 @@ function drawLife(mv,now){
   if(!life)return;const R=ISLANDS[net.region],won=mine(),t=calm?0:now/1000;drawBeasts(now);drawShots(now);poolM.normalMap.offset.set(t*.02,t*.013);
   for(const o of things.children){
     if(o.light){o.visible=!won.lights.includes(o.light);o.position.y=o.y0+sin(t*1.6+o.position.x)*.12}
-    else if(o.lid){const c=R.chests[o.chest],open=won.chests.includes(net.region+':'+o.chest),to=open?1.9:0;o.lid.rotation.x+=(to-o.lid.rotation.x)*min(1,mv*6);if(o.seal)o.seal.visible=!open&&net.T>=life.span[1]}
+    else if(o.lid){const open=land?life.lids.has(o.chest):won.chests.includes(net.region+':'+o.chest),to=open?1.9:0;o.lid.rotation.x+=(to-o.lid.rotation.x)*min(1,mv*6);if(o.seal)o.seal.visible=!open&&net.T>=life.span[1]}
     else if(o.bellMesh){const on=life.bells[o.bell]>net.T||life.span[1]>net.T;o.bellMesh.material=on?bellOn:bellM;o.bellMesh.rotation.z=on?sin(t*7)*.35:0}
     else if(o.bridge)o.visible=net.T>=life.span[0]&&net.T<life.span[1]&&(life.span[1]-net.T>600||calm||sin(t*12)>-.3);      // it flickers for its last five seconds
     else if(o.sign)tag(o,o.sign,o.position.x,o.position.y+.5,o.position.z)}
@@ -84,7 +87,7 @@ function drawLife(mv,now){
   (R.people||[]).forEach((q,i)=>{const o=actor('n'+i,q.wear),d=hypot(q.x-p.x,q.z-p.z),a={x:q.x,y:q.y,z:q.z,yaw:d<9?Math.atan2(q.x-p.x,q.z-p.z):q.yaw,pose:0,vx:0,vy:0,vz:0};a.yaw=o.yawNow=(o.yawNow??q.yaw)+Math.atan2(sin(a.yaw-(o.yawNow??q.yaw)),cos(a.yaw-(o.yawNow??q.yaw)))*min(1,mv*5);
     if(d<70&&drawActor(o,a,mv))tag(o,q.name,q.x,q.y,q.z);else hideActor(o)});
   if(talking&&hypot(talking.who.x-p.x,talking.who.z-p.z)>6)talk(null);
-  $('hud').classList.toggle('under',(R.pools||[]).some(o=>abs(cam.position.x-o.x)<o.w/2&&abs(cam.position.z-o.z)<o.l/2&&cam.position.y<o.y&&cam.position.y>o.y-o.d-1));
+  $('hud').classList.toggle('under',land?cam.position.y<0&&land.h(cam.position.x,cam.position.z)<0:(R.pools||[]).some(o=>abs(cam.position.x-o.x)<o.w/2&&abs(cam.position.z-o.z)<o.l/2&&cam.position.y<o.y&&cam.position.y>o.y-o.d-1));
   const counts=`${life.hp} ${won.lights.length} ${won.embers}`;if(counts!==life.counts){life.counts=counts;$('hearts').replaceChildren(...[...Array(HEARTS)].map((_,i)=>el('i',{className:i<life.hp?'on':''})));$('hearts').setAttribute('aria-label',`${life.hp} of ${HEARTS} hearts`);
     $('finds').textContent=(R.lights.length?`${won.lights.filter(k=>k.startsWith(net.region+':')).length} of ${R.lights.length} lights, `:'')+`${won.embers} ember${won.embers===1?'':'s'}`}
 }
@@ -93,6 +96,7 @@ function usable(){
   if(!life||!life.hp)return null;const R=ISLANDS[net.region],l=[],add=(o,far,say,go)=>{const d=hypot(o.x-p.x,o.y-p.y,o.z-p.z);if(d<far)l.push({d,say,go})};
   for(const q of R.people||[])add(q,3.4,`F: talk to ${q.name}`,()=>talk(q));(R.chests||[]).forEach((c,i)=>{if(!mine().chests.includes(net.region+':'+i))add(c,3.4,'F: open the chest',()=>useIt('chest',i))});
   (R.bells||[]).forEach((c,i)=>{if(net.T>life.bells[i]&&net.T>life.span[1])add(c,3.4,'F: ring the bell',()=>useIt('bell',i))});
+  if(land)for(const c of landCells(p.x,p.z)){const i=land.idOf(c,0);if(c.chest&&!life.lids.has(i))add(c.chest,3.4,'F: open the chest',()=>useIt('chest',i));c.nodes.forEach(([k,x,y,z],j)=>{if(nodeUp(i+j))add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i+j))})}
   (R.nodes||[]).forEach(([k,x,y,z],i)=>{if(life.nodes[i])add({x,y,z},3.2,`F: gather from the ${NODES[k].name}`,()=>useIt('node',i))});
   if(!l.length)for(const k of stationsNear())return {d:0,say:`F: use the ${STATIONS[k]}`,go:()=>openBag('Make')};return l.sort((a,b)=>a.d-b.d)[0]}
 function talk(q){                                    // open, turn the page, or close

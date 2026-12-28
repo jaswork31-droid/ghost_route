@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "start": "node --no-warnings server.js",
-    "test": "node --no-warnings test/test_life.js && node --no-warnings test/test_weapons.js && node --no-warnings test/test_craft.js && node --no-warnings test/test_world.js && node --no-warnings test/test_players.js && node --no-warnings test/test_online.js",
+    "test": "node --no-warnings test/test_life.js && node --no-warnings test/test_land.js && node --no-warnings test/test_weapons.js && node --no-warnings test/test_craft.js && node --no-warnings test/test_world.js && node --no-warnings test/test_players.js && node --no-warnings test/test_online.js",
     "dev": "node build.js && node --no-warnings --watch server.js"
   },
   "dependencies": { "ws": "^8.18.0" }

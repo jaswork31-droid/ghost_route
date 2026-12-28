@@ -100,7 +100,7 @@ function serve({port,data,html:source=page,...more}={}){
     visit(pl,m){if(pl.room?.live||!pl.named||stopping||Date.now()-(pl.jumped||0)<1000)return;pl.jumped=Date.now();const id=m.pid===undefined?pl.id:m.pid;if(int(id,1,1e12))visit(pl,id)},
     homeset(pl,m){                                    // who may come and who may help. Whoever is no longer welcome is sent back to First Light
       if(!int(m.visit,0,2)||!int(m.build,0,1))return;D.claimHome(pl.id);D.openHome(pl.id,m.visit,m.build);home(pl);const w=[...worlds].find(w=>w.host?.pid===pl.id);if(w)for(const s of [...w.seats])if(!welcome(s.pl,pl.id)){travel(s.pl,'haven',null);s.pl.send({k:'no',why:'This island was closed to visitors.'})}},
-    use(pl,m){if(['chest','bell','node'].includes(m.what)&&int(m.i,0,99))pl.world?.use(pl,m.what,m.i)},
+    use(pl,m){if(['chest','bell','node'].includes(m.what)&&int(m.i,0,268435455))pl.world?.use(pl,m.what,m.i)},
     form(pl,m){pl.world?.form(pl,m.show)},
     greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
     invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});

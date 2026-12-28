@@ -1,6 +1,6 @@
 # Maworld and Ghost Route
 
-Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
+Maworld is a world of floating islands for the browser: run, climb, glide and swim, find lights, chests and secret places, talk to the people there and fend off its creatures. One gate leads to a land without an end; alone you choose its seed. Explore it alone, or with whoever is there on the website. Ghost Route, the race, is its first minigame.
 
 The title screen has two sides. **Singleplayer** holds the world and the minigames for you alone, saved in your browser. **Multiplayer** holds the shared world, the minigames against others, and friends, saved on the server. Neither changes the other.
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how it is built, what is done and what comes next.
@@ -63,6 +63,7 @@ node moderate.js backup
 
 - `src/game.html`: the game itself. Run `npm run build` after changing it, which writes `index.html`.
 - `src/regions.js`, `src/life.js`: the islands and what is on them, and the rules for hearts, punches, creatures, treasure and events.
+- `src/land.js`: the endless land, worked out from its seed. `src/land_page.js`: how it looks.
 - `src/items.js`: materials, recipes and building pieces.
 - `src/weapons.js`: what every weapon is and does. `src/weapon_page.js`: how weapons look, move and sound, the weapon wheel, the wand's transformation. `src/keys_page.js`: every control, its default and the page that changes it.
 - `src/world_page.js`, `src/life_page.js`, `src/beast_page.js`, `src/craft_page.js`: the page's side of the shared world, how life and creatures on it look, how it runs in singleplayer, and the bag and building. All of them are packed into `index.html`.
@@ -75,7 +76,7 @@ node moderate.js backup
 
 ## Tests
 
-`npm test` checks the world, fights and treasure, weapons, making and building, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`.
+`npm test` checks the world, the endless land, fights and treasure, weapons, making and building, what players own and say, and the online rules, without a browser. The other files in `test/` need Playwright and are run one at a time, such as `node test/test_page.js`. `test/test_arms.js` takes a part to run alone: `solo`, `arms`, `wand`, `keep` or `online`.
 
 ## Credits
 

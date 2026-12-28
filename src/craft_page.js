@@ -12,7 +12,7 @@ const SOLO_ENV={lag:1,may:()=>true,
   drop(q,o){if(keepBuilt(l=>l.splice(l.findIndex(k=>k.id===o.id),1)))this.trade(q,{},PIECES[o.kind].cost)}};
 const listOf=cost=>Object.entries(cost).map(([k,n])=>`${n} ${ITEMS[k].name.toLowerCase()}`).join(', ');
 Object.assign(HEAR,{
-  node(m){if(!life)return;life.nodes[m.i]=m.up;const [,x,y,z]=ISLANDS[net.region].nodes[m.i];puff(x,y+1,z,m.up?10:22,m.up?ICE:DUST,3,3,.5)},
+  node(m){if(!life)return;life.nodes[m.i]=m.up;const [,x,y,z]=nodeAt_(m.i);if(hypot(x-p.x,z-p.z)<90)puff(x,y+1,z,m.up?10:22,m.up?ICE:DUST,3,3,.5)},
   got(m){sound('ember',1,.8);toast(Object.entries(m.got).map(([k,n])=>`+${n} ${ITEMS[k].name}`).join('  '),1100)},
   crafted(m){const C=CRAFTS.find(c=>c.id===m.id);sound('chest');bagNote(C.made?`${C.name.replace(/ \(.*/,'')} is yours. ${WEAPONS[C.made]?`Hold ${K('wheel')} to take it in hand.`:'Put it on in the wardrobe.'}`:`Made ${C.item[1]} ${ITEMS[C.item[0]].name.toLowerCase()}.`);fillBag()},
   nocraft(m){bagNote(m.why+'.')},
@@ -42,7 +42,7 @@ function drawBuilt(now){                             // called every frame; does
   const R=island&&ISLANDS[island],l=net?.region?net.pieces.filter(q=>net.built.every(b=>b.built!==q.id||b.from<=net.T)):[],is=(island||'')+':'+l.map(q=>q.id).join();
   if(is!==builtFor){builtFor=is;for(const o of builtG.children)o.dispose();builtG.clear();const by={};for(const [k,x,y,z,r=0] of R?.stations||[])(by[k]??=[]).push({x:x*2,y:y*4,z:z*2,r});for(const q of l)(by[q.kind]??=[]).push(q);
     for(const [k,l] of Object.entries(by)){const [a,b]=pieceG(k);if(a)stackOf(a,wildM,l);if(b)stackOf(b,glowV,l)}}
-  if(net&&life)for(const o of things.children)if(o.node!==undefined){const up=life.nodes?.[o.node]?1:0,hit=max(0,1-(now-(o.hitAt||-1e9))/220);o.k=(o.k??up)+(up-(o.k??up))*.12;o.visible=o.k>.02;o.scale.set(o.k*(1+hit*.12),o.k*(1-hit*.18),o.k*(1+hit*.12))}
+  if(net&&life)for(const o of things.children)if(o.node!==undefined){const up=+nodeUp(o.node),hit=max(0,1-(now-(o.hitAt||-1e9))/220);o.k=(o.k??up)+(up-(o.k??up))*.12;o.visible=o.k>.02;o.scale.set(o.k*(1+hit*.12),o.k*(1-hit*.18),o.k*(1+hit*.12))}
 }
 /* Building. G starts and ends it. A see-through piece shows where the next one goes, green when it may */
 const okM=ghostM('#5fe08a'), badM=ghostM('#ff5a43'), preview=new THREE.Mesh(new THREE.BufferGeometry(),okM);preview.visible=false;preview.renderOrder=4;scene.add(preview);

@@ -3,15 +3,15 @@
 const inWorld=()=>net?.mode==='world', HOME_KEY='ghost-route-home', party_={list:[],lead:0}, asks=[];      // asks: party invitations waiting for an answer
 const stayHome=on=>{on_.home=on;try{on?sessionStorage.setItem(HOME_KEY,'1'):sessionStorage.removeItem(HOME_KEY)}catch{}};             // also remembered through a reload
 let lastCity=null;                                   // the solo city to put back after a visit to the world
-function loadIsland(id){
-  if(!island)lastCity=[seed,level];island=id;seed=0;level='sky';openCourse(regionCourse(id));streets=[];hints=[];skyStars=[];
-  chunks=[{type:'start',d0:-WIDE,L:WIDE*2,s:1,h:0,from:0,to:0,boxes,movers,plates,walkers,roads:[],open:[],drive:[],plans:{street:[],high:[],cut:[]}}];
+function loadIsland(id,seed_){                        // seed_: which endless land
+  if(!island)lastCity=[seed,level];island=id;seed=0;level='sky';openCourse(regionCourse(id,seed_));streets=[];hints=[];skyStars=[];
+  chunks=[{type:'start',d0:land?-8:-WIDE,L:WIDE*2,s:1,h:0,from:0,to:0,boxes,movers,plates,walkers,roads:[],open:[],drive:[],plans:{street:[],high:[],cut:[]}}];
   clearBodies();buildCity(11);populateTown(0);weather();if(phys){phys.free();phys=null;try{phys=startPhysics(Jolt)}catch{}}save.best=null;save.runs=[];arch.position.z=-FINISH;markPortals();markThings();newRun();
 }
-function toIsland(id,go,wrong){                      // build it unless it is still standing, then go. wrong() may call it off once it is built
-  if(island===id&&warm===chunks)return go();
+function toIsland(id,go,wrong,seed_){                      // build it unless it is still standing, then go. wrong() may call it off once it is built
+  if(island===id&&warm===chunks&&(!land||land.seed===(seed_??ISLANDS[id].land)))return go();
   $('load').hidden=false;$('loadName').textContent='Maworld';$('loadCity').textContent=ISLANDS[id].name;$('loadStep').textContent='Raising the islands';$('loadBar').value=0;
-  setTimeout(()=>{loadIsland(id);if(!wrong?.())play(true,go)},40)}
+  setTimeout(()=>{loadIsland(id,seed_);if(!wrong?.())play(true,go)},40)}
 /* Portals and shrines: a turning veil of light in each gate, a lantern on each shrine */
 const signs=new THREE.Group();scene.add(signs);
 const logsG=merge([0,1,2].map(i=>new THREE.CylinderGeometry(.13,.15,1.3,7).rotateZ(1.25).rotateY(i*2.1).translate(0,.2,0)));
@@ -23,7 +23,7 @@ const stoneM=mat('#e6d3b8'), litM=new THREE.MeshBasicMaterial({color:new THREE.C
 function markPortals(){
   for(const o of signs.children)o.tagged?.tag?.remove();signs.clear();if(!island)return;const R=ISLANDS[island];
   for(const q of R.portals){const o=new THREE.Mesh(veilG,VEIL[q.to==='race'?'race':'region']);o.position.set(q.x,q.y+2.7,q.z);o.rotation.y=q.yaw;o.layers.set(1);o.tagged={q};signs.add(o)}
-  if(R.hearth){const o=new THREE.Group(),l=new THREE.Mesh(logsG,mat('#6b4529'));l.castShadow=true;o.add(l);o.fire=[[0,.45,0,2.1],[.2,.32,.1,1.4],[-.18,.3,-.12,1.3]].map(([x,y,z,s])=>{const f=new THREE.Mesh(flameG,litM);f.position.set(x,y-1.65*s,z);f.scale.setScalar(s);f.s=s;o.add(f);return f});o.position.set(...R.hearth);signs.add(o)}
+  if(R.hearth){const o=new THREE.Group(),l=new THREE.Mesh(logsG,mat('#6b4529'));l.castShadow=true;o.add(l);o.fire=[[0,.45,0,2.1],[.2,.32,.1,1.4],[-.18,.3,-.12,1.3]].map(([x,y,z,s])=>{const f=new THREE.Mesh(blazeG,blazeM);f.position.set(x,y,z);f.scale.setScalar(f.s=s*.27);o.add(f);return f});o.position.set(...R.hearth);signs.add(o)}
   R.shrines.forEach(([x,y,z],i)=>{const o=new THREE.Group(),s=new THREE.Mesh(shrineG,stoneM),f=new THREE.Mesh(flameG,unlitM);s.castShadow=true;o.add(s,f);o.position.set(x+1.6,y,z);o.flame=f;o.shrine=i;signs.add(o)});
 }
 function drawSigns(now){
@@ -88,10 +88,10 @@ function interact(){
   const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
-const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','{ghost} is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. {use} talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','Trees, rocks and bushes give materials: hit them or press {use}. {bag} opens your bag.','Make things at a workbench. On your own island and in The Commons, {build} builds.','Hold {wheel} for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press {say} to talk to people near you.'];
+const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you fall to glide.','Jump at a wall and keep pushing to climb it. Your grip lasts about 8 metres.','Touch a shrine and a fall brings you back there. Shrines and the fire mend your hearts.','{ghost} is a punch. Dash, slide or dive through an attack to dodge it.','Small lights hang about the islands. {use} talks, opens and rings.','Walk into a gate of light to travel. The orange one leads to the Ghost Route races.','There is a fire to sit by, east of where you start, and a lake to the south.','The green gate in the east of the meadow opens on The Endless Land, which has no end anybody has found.','Trees, rocks and bushes give materials: hit them or press {use}. {bag} opens your bag.','Make things at a workbench. On your own island and in The Commons, {build} builds.','Hold {wheel} for the weapon wheel. Each weapon is earned in the world, and none can be bought.','Press {say} to talk to people near you.'];
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
-  const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where:`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
+  const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where+(land?` (seed ${land.seed})`:''):`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(land?`. ${landWhere()}`:'')+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
   const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
   const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));

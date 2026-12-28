@@ -27,7 +27,7 @@ const ISLANDS={
       {name:'Wick',x:13,y:0,z:-9.4,yaw:-.9,wear:{head:'mushroom',main:'sage',neck:'short'},talk:[['lights:5',['Welcome to First Light. Sit down whenever you like: the fire mends you, and so do the shrines.','Small lights hang about these islands. Some are high, some are under water. Bring back five and I will have more to say.']],['finds:1',['Five lights! They suit you.','Look at the lake in the south some time. I do not mean the top of it.']],['',['You know these islands better than I do now. Come and sit.']]]},
       {name:'Pim',x:-10.6,y:0,z:-12,yaw:-1.6,wear:{head:'cat',main:'sky',back:'none'},talk:[['chests:1',['See the cliff? Jump at it and keep pushing. You get about eight metres before your hands give up, so rest on the ledge.','There are three bells: one up here, one on the small islands in the east, one just west of us. Ring all three within forty seconds and look west.']],['',['You found a chest! There is one more for every place that looks too far to reach.']]]},
       {name:'Sable',x:23.6,y:0,z:76,yaw:2.4,wear:{head:'fox',main:'plum',back:'none'},talk:[['embers:10',['Crabs, drones and leeches live over there. {ghost} is a punch. At a full run, or out of a dash or a dive, it hits twice as hard.','They draw back before they strike. Dash, slide or dive at that moment and they go straight past you.','And keep away from the round ones with spikes. When they swell up, run.']],['',['Ten embers. Good hands. Harder ones live in High Reach, through the blue gate, and the worst of all beyond that.']]]}],
-    portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2},{to:'region:home',name:'Your island',x:29,y:0,z:26,yaw:Math.PI/2},{to:'region:commons',name:'The Commons',x:-29,y:0,z:26,yaw:Math.PI/2}],
+    portals:[{to:'race',name:'Ghost Route',x:0,y:0,z:-80,yaw:0},{to:'region:reach',name:'High Reach',x:-84,y:-2,z:-20,yaw:Math.PI/2},{to:'region:home',name:'Your island',x:29,y:0,z:26,yaw:Math.PI/2},{to:'region:commons',name:'The Commons',x:-29,y:0,z:26,yaw:Math.PI/2},{to:'region:wilds',name:'The Endless Land',x:30,y:0,z:12,yaw:Math.PI/2}],
     build({isle,cliff,ruin,put}){
       isle(0,4,64,64,0);                             // the meadow, with a cliff to climb and a tower to glide from
       cliff(-23,-16,18,24,-.4,6);cliff(-25,-21,10,10,5.6,13);
@@ -68,6 +68,10 @@ const ISLANDS={
       isle(0,44,26,20,0);isle(0,8,22,30,0);isle(0,28,6,8,-.5);isle(0,-42,56,56,0);isle(-52,-20,24,24,1);isle(52,-20,24,24,1);isle(-34,-10,8,6,0);isle(34,-10,8,6,0);isle(0,-10,8,6,-.4);isle(0,-72,16,12,0);
       for(let i=0;i<8;i++){const a=i*Math.PI/4+.39;ruin(Math.cos(a)*19,-42+Math.sin(a)*19,2.2,2.2,0,i%3?9:5)}
       cliff(-20,-52,7,7,-.4,7);cliff(20,-52,7,7,-.4,7);ruin(-52,-31,10,1.2,.6,6);ruin(-46,-24,1.2,6,1,3.4);ruin(58,-20,1.2,7,1,3.6);ruin(50,-28,5,1.2,1,3);ruin(-4,-76.5,1,1,0,5);ruin(4,-76.5,1,1,0,5);ruin(0,-77,5,1,0,3)}},
+  wilds:{name:'The Endless Land',one:true,land:48,   // made by makeLand as somebody comes near. Everybody online shares this one seed; alone you choose your own
+    shrines:[[0,4,0]],lights:[],chests:[],secrets:[],people:[],events:[],
+    portals:[{to:'region:haven',name:'First Light',x:0,y:4,z:21,yaw:0}],
+    build(){}},
   commons:{name:'The Commons',one:true,plot:{x0:-32,x1:32,z0:-34,z1:24,y:0,h:30,limit:500,each:60},
     shrines:[[0,0,28]],lights:[[0,4,-52],[-56,2,-8],[56,2,8],[-30,1,30],[30,1,30],[0,1,-34.5]],
     stations:[['bench',11,0,30,2],['forge',18,0,30,2],['altar',25,0,30,0]],nodes:[['tree',-46,1,-6],['tree',-54,1,-2],['tree',-46,1,6],['tree',-55,1,8],['bush',-50,1,-9],['bush',-50,1,3],['bush',-57,1,3],['rock',44,1,-8],['rock',52,1,-3],['rock',45,1,4],['ore',56,1,-8],['ore',56,1,2],['geode',50,1,9],['flower',2,3,-54]],
@@ -79,12 +83,13 @@ const ISLANDS={
     portals:[{to:'region:haven',name:'First Light',x:0,y:0,z:22.5,yaw:0}],
     build({isle}){isle(0,0,52,52,0);isle(36,-8,14,14,1)}},
 };
-function regionCourse(id){
+function regionCourse(id,seed){                       // seed: which land, for a region that is endless
   const R=ISLANDS[id],boxes=[],put=(kind,x,z,w,l,y0,y1,o)=>boxes.push({x0:x-w/2,x1:x+w/2,y0,y1,z0:z-l/2,z1:z+l/2,kind,...o});
   const ruin=(x,z,w,l,y0,y1)=>put('ruin',x,z,w,l,y0,y1);
   R.build({put,ruin,isle:(x,z,w,l,y)=>put('isle',x,z,w,l,y-1.6,y),cliff:(x,z,w,l,y0,y1,on=true)=>put('isle',x,z,w,l,y0,y1,{on})});
   for(const q of R.portals){const c=Math.abs(Math.cos(q.yaw))>.5,at=(o,w,y0,y1)=>c?ruin(q.x+o,q.z,w,1.2,y0,y1):ruin(q.x,q.z+o,1.2,w,y0,y1);at(-3.2,1.2,q.y,q.y+5.4);at(3.2,1.2,q.y,q.y+5.4);at(0,8.6,q.y+5.4,q.y+6.6)}
   for(const [k,x,y,z,r=0] of R.stations||[])for(const b of boxesOf({kind:k,x:x*2,y:y*4,z:z*2,r}))boxes.push({...b,kind:'set'});
+  if(R.land)return {boxes:[],land:makeLand(seed??R.land,boxes),paths:[],movers:[],drives:[],plates:[],walkers:[],checkpoints:R.shrines.map(([x,y,z])=>[x,y,-z]),FINISH:1e9,rain:false,awnings:[]};
   return {boxes,paths:[],movers:[],drives:[],plates:[],walkers:[],checkpoints:R.shrines.map(([x,y,z])=>[x,y,-z]),FINISH:1e9,rain:false,awnings:[]};
 }
-const stands=q=>[q.x,q.y,q.z].every(Number.isFinite)&&abs(q.x)<WIDE&&abs(q.z)<WIDE&&free(q.x,q.y+.05,q.z,TALL)&&abs(groundAt(q.x,q.z,q.y+.3)-q.y)<.4;   // can somebody be put back here?
+const stands=q=>[q.x,q.y,q.z].every(Number.isFinite)&&max(abs(q.x),abs(q.z))<(land?land.EDGE:WIDE)&&(boxesNear(q.x,q.z),true)&&free(q.x,q.y+.05,q.z,TALL)&&abs(groundAt(q.x,q.z,q.y+.3)-q.y)<.4;   // can somebody be put back here?

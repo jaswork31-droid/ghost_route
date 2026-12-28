@@ -160,6 +160,10 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <h3>World</h3>
     <p id="soloAt"></p>
     <div class="items"><button id="soloWorld">Enter the world</button><button id="soloWear" class="item">Wardrobe</button></div>
+    <div class="game"><h4>The Endless Land</h4>
+      <p>Hills, woods, ice and red cliffs that go on for as long as you do. Each seed is another land, and the same seed is always the same one.</p>
+      <p id="landset"><label>Seed <input id="landSeed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label> <button id="landNew" class="quiet">Random seed</button></p>
+      <button id="landGo">Go there</button></div>
     <h3>Minigames</h3>
     <div class="game"><h4>Ghost Route</h4>
       <p>Race the ghost of your best run through a city that never looks the same twice.</p>
@@ -565,7 +569,7 @@ function generate(seed,level='busy'){
    A leaf reads the world, and if it applies it sets where to go (gx, gz, speed), what to face and which clip to play */
 const MAXN=192, NR=.3;
 let crowd=[], bumps;
-function groundAt(x,z,y){let h=-99;for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<=y&&b.y1>h)h=b.y1;return h}
+function groundAt(x,z,y){let h=-99;for(const b of boxes)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<=y&&b.y1>h)h=b.y1;if(land){const g=land.h(x,z);if(g<=y&&g>h)h=g}return h}
 const spot=[0,0,0], next=[0,0,0];
 function makeCrowd(){
   crowd=walkers.map((w,id)=>{const q=rng(id*131+7);pathAt(w,0,spot);const [x,z]=spot;return {w,id,x,z,ox:x,oz:z,vx:0,vz:0,y:abs(x)>7?.15:0,clock:0,t:0,part:0,ph:id*.37%1,
@@ -652,7 +656,7 @@ const save={best:null,runs:[]};                      // runs holds the best run 
 let seed=1, level='busy', island=null;                 // island: the region of the shared world that is built right now, if any
 const cityKey=()=>island?'island:'+island:level+':'+seed+(rain?':rain':'');   // a dry run is no match for a wet city
 function loadCity(s,l){                              // generate, build and enter a city; the same number and pace always give the same one
-  seed=s;level=l;island=null;generate(seed,level);clearBodies();buildCity(seed);populateTown(seed);weather();if(phys){phys.free();phys=null;try{phys=startPhysics(Jolt)}catch{}}
+  seed=s;level=l;island=land=null;generate(seed,level);clearBodies();buildCity(seed);populateTown(seed);weather();if(phys){phys.free();phys=null;try{phys=startPhysics(Jolt)}catch{}}
   const old=store.all[cityKey()],ok=Array.isArray(old?.runs?.[0])&&old.runs[0].length>=10&&old.runs[0].every(Number.isFinite)&&old.best>0;save.best=ok?old.best:null;save.runs=ok?[old.runs[0]]:[];
   arch.position.z=-FINISH;newRun();
 }
@@ -668,7 +672,7 @@ function ghostAt(r,tk){
   return {x:L(0),y:L(1),z:L(2),yaw:r[a+3]+dy*k,pose:r[a+4]};
 }
 function spawn(){
-  const [x,y,d]=checkpoints[cp];
+  const [x,y,d]=spotOf(cp);
   return {x,y,z:-d,ox:x,oy:y,oz:-d,vx:0,vy:0,vz:0,h:TALL,yaw:0,ground:true,coyote:0,jbuf:0,dash:1,dashT:0,
     wall:null,wallT:0,lastWall:null,wrT:WALLTIME,wallrun:false,wslide:false,stuck:false,sprung:false,slide:false,slideCD:0,slideT:0,dive:false,ride:null,down:0,punch:0};
 }
@@ -691,7 +695,7 @@ function climbOrGlide(inp){
 /* Punching and swimming, in the shared world only as well. A punch is a short step toward where you look; what it hits is decided in life.js.
    Water: you float by yourself, Space swims up and, at the surface, jumps out; E swims down */
 const PUNCHT=.42, SWIM=8.5;
-const waterAt=(x,y,z)=>ISLANDS[net.region]?.pools?.find(o=>abs(x-o.x)<o.w/2&&abs(z-o.z)<o.l/2&&y<o.y-.9&&y>o.y-o.d-1);
+const SEA={y:0,d:99}, waterAt=(x,y,z)=>land?y<-.9&&land.h(x,z)<-.9?SEA:null:ISLANDS[net.region]?.pools?.find(o=>abs(x-o.x)<o.w/2&&abs(z-o.z)<o.l/2&&y<o.y-.9&&y>o.y-o.d-1);
 function punchOrSwim(inp){
   const s=hypot(p.vx,p.vz),o=waterAt(p.x,p.y,p.z);p.punch=max(0,p.punch-DT);
   if(inp.ghostP&&!p.punch&&!inp.arm&&p.down<=0&&!p.climb){p.punch=PUNCHT;fx('punch');if(s<8)setSpeed(inp.fx,inp.fz,o?5:8)}
@@ -702,7 +706,7 @@ function punchOrSwim(inp){
   if(inp.jumpP&&top){p.vy=11;p.swim=p.ground=false;fx('jump')}else p.vy+=(up-p.vy)*(abs(p.vy)<8?.25:.05);
 }
 const overlap=(b,x=p.x,y=p.y,z=p.z,h=p.h)=>x+HW>b.x0&&x-HW<b.x1&&z+HW>b.z0&&z-HW<b.z1&&y+h>b.y0&&y<b.y1;
-const free=(x,y,z,h)=>!boxes.some(b=>overlap(b,x,y,z,h));
+const free=(x,y,z,h)=>!boxes.some(b=>overlap(b,x,y,z,h))&&!(land&&land.h(x,z)>y+.5);
 function steer(wx,wz,top,acc,drag){                  // push velocity toward the held direction; speed above top bleeds off slowly
   const s=max(top,hypot(p.vx,p.vz)-drag*DT), dx=wx*s-p.vx, dz=wz*s-p.vz, l=hypot(dx,dz), k=l?min(1,acc*DT/l):0;
   p.vx+=dx*k;p.vz+=dz*k;
@@ -856,9 +860,10 @@ function step(inp){
         p[o]=s*(abs(p[o])>1?Math.sign(p[o]):Math.sign(aim)||-1);p.vy=clamp(p.vy,-9,7);p.dashT=0;p.dive=false;p.stuck=p.wslide=true;
       }
     }
+    if(land)landSide(ax,v,d);
   }
   // the edge of the map, at any height: the side roofs are scenery
-  const side_=(world?WIDE:EDGE)-HW-E;if(abs(p.x)>side_){p.x=clamp(p.x,-side_,side_);if(p.vx*p.x>0)p.vx=0}
+  const side_=(land?land.EDGE:world?WIDE:EDGE)-HW-E;if(abs(p.x)>side_){p.x=clamp(p.x,-side_,side_);if(p.vx*p.x>0)p.vx=0}
   if(world&&abs(p.z)>side_){p.z=clamp(p.z,-side_,side_);p.vz=0}else if(!world&&p.z>BACK-HW){p.z=BACK-HW;p.vz=min(p.vz,0)}
   const oldY=p.y, wasRide=p.ride, wasGround=p.ground, fall=-p.vy; p.y+=p.vy*DT; p.ground=false; p.ride=null; let on=null;
   for(const b of near)if(overlap(b)){
@@ -867,6 +872,7 @@ function step(inp){
   }
   if(!on&&p.vy<=0)for(const b of awnings)if(oldY>=b.y1-.35&&p.y<=b.y1&&p.x+HW>b.x0&&p.x-HW<b.x1&&p.z+HW>b.z0&&p.z-HW<b.z1){p.y=b.y1;on=b.kind==='disc'?b:{kind:'canopy'};break}   // shop awnings are open from below
   if(!on&&wasGround&&!wasRide&&p.vy<=0&&p.vy>-1)for(const b of near)if(!b.r&&!b.m&&b.y1<p.y&&b.y1>p.y-.25&&p.x+HW>b.x0&&p.x-HW<b.x1&&p.z+HW>b.z0&&p.z-HW<b.z1){p.y=b.y1;on=b}   // step down curbs without leaving the ground
+  if(land)on=landDown(on,wasGround,wasRide);
   if(on){
     const g=on.r||on.m?on:null;
     if(on.kind==='canopy'||on.pad||on.shelf&&(inp.jump||p.jbuf>0||p.dive)){                 // fabric and ghost platforms: a spring that keeps your speed as it is
@@ -889,7 +895,7 @@ function step(inp){
   hitPeople();
   // checkpoints, falling, finish
   const c=checkpoints[cp+1];
-  if(world){const i=p.ground?checkpoints.findIndex(([x,y,d])=>hypot(p.x-x,p.y-y,p.z+d)<4):-1;if(i>=0&&i!==cp){cp=i;toast('Shrine lit: a fall brings you back here',2200);fx('check')}}
+  if(world){const near_=([x,y,d])=>hypot(p.x-x,p.y-y,p.z+d)<4,i=!p.ground?-1:land?near_(spotOf(land.shrineAt(p.x,p.z).code))?land.shrineAt(p.x,p.z).code:-1:checkpoints.findIndex(near_);if(i>=0&&i!==cp){cp=i;toast('Shrine lit: a fall brings you back here',2200);fx('check')}}
   else if(c&&p.ground&&!p.ride&&-p.z>c[2]){cp++;toast('Checkpoint');fx('check')}
   if(p.y<WATER+.4){falls++;puff(p.x,WATER+.3,p.z,60,[.7,.9,1],5,9,.9);fx('fall');p=afresh()}
   else if(-p.z>=FINISH&&net?.mode!=='hunt'){finished=true;finish()}
@@ -916,6 +922,7 @@ function feats(on,G){
   G.stars.forEach((s,i)=>{if(!(G.got>>i&1)&&abs(s[2]-p.z)<1.7&&hypot(s[0]-p.x,s[1]-p.y-.9,s[2]-p.z)<1.7)G.star(i,s)});
 }
 /*ITEMS*/
+/*LAND*/
 /*REGIONS*/
 /*LIFE*/
 /* ---------- Online: one world, stepped by the server and by every player's own machine ----------
@@ -978,10 +985,10 @@ function setCars(t,l,gates){                          // the server's cars at ti
 const PV=['x','y','z','ox','oy','oz','vx','vy','vz','h','yaw','ground','coyote','jbuf','dash','dashT','wallT','wrT','wallrun','wslide','stuck','sprung','slide','slideCD','slideT','dive','down','punch'], PVW=[...PV,...ARMV], carried=()=>net?.region?PVW:PV;
 function newRunner(x=0){cp=0;const q=spawn();q.x=q.ox=x;return {p:q,cp:0,falls:0,finished:false,bumps:0,helped:false,springs:0,rec:[],feat:{}}}
 function runStep(o,i){                                // one tick of one runner, in the world as it stands at this tick
-  const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
+  boxesNear(o.p.x,o.p.z);  const t=tick;p=o.p;cp=o.cp;falls=o.falls;finished=o.finished;bumps=o.bumps;helped=o.helped;springs=o.springs;rec=o.rec;feat=o.feat;moved=true;tick=t-1;
   step(inpOf(i));tick=t;o.p=p;o.cp=cp;o.falls=falls;o.finished=finished;o.bumps=bumps;o.helped=helped;o.springs=springs;
 }
-const refOf=o=>!o?0:o.ref||(o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o)), toRef=s=>!s?null:(s[0]==='p'?boxes.find(b=>b.ref===s):s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
+const refOf=o=>!o?0:o.ref||(o.r?'g'+o.id:o.m?'m'+movers.indexOf(o):'b'+boxes.indexOf(o)), toRef=s=>!s?null:(s==='pland'?CLIFF:s[0]==='p'?boxes.find(b=>b.ref===s):s[0]==='g'?net.rel.find(g=>g.id==s.slice(1)):s[0]==='m'?movers[s.slice(1)]:boxes[s.slice(1)])||null;
 const wire=o=>{const q=o.p,w=q.wall;return [carried().map(k=>q[k]),w?[refOf(w.b),w.nx,w.nz]:0,refOf(q.lastWall),refOf(q.ride),o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]};
 function unwire(o,[v,w,last,ride,...s]){const q={};carried().forEach((k,i)=>q[k]=v[i]);const b=w&&toRef(w[0]);q.wall=b?{b,g:b.r||b.m?b:null,nx:w[1],nz:w[2]}:null;q.lastWall=toRef(last);q.ride=toRef(ride);o.p=q;[o.cp,o.falls,o.finished,o.bumps,o.helped,o.springs]=s}
 const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
@@ -1024,10 +1031,10 @@ function packCourse(){
 }
 function openCourse(c){
   const at=i=>i<0?undefined:c.paths[i];boxes=c.boxes;movers=c.movers.map(m=>({...m,path:at(m.path)}));drives=c.drives.map(q=>({...q,path:at(q.path)}));plates=c.plates.map(q=>({...q,gate:movers[q.gate]}));walkers=c.walkers;
-  checkpoints=c.checkpoints;FINISH=c.FINISH;rain=c.rain;awnings.splice(0,1e9,...c.awnings);
+  checkpoints=c.checkpoints;land=c.land||null;FINISH=c.FINISH;rain=c.rain;awnings.splice(0,1e9,...c.awnings);
 }
 // a fingerprint of everything you can touch: a browser that builds even one box differently must not race on it
-function courseSum(){let h=0;const add=v=>{h=Math.imul(h^Math.round((v||0)*1e4),16777619)>>>0};for(const l of [boxes.filter(b=>!b.plat&&!b.built),awnings.filter(b=>!b.built)])for(const b of l)for(const k of ['x0','x1','y0','y1','z0','z1'])add(b[k]);for(const m of movers)for(const k of ['cx','cz','w0','u0','top','by1'])add(m[k]);for(const w of walkers)for(const k of ['x0','z0','x1','z1','speed','phase'])add(w[k]);add(FINISH);return h}
+function courseSum(){let h=0;const add=v=>{h=Math.imul(h^Math.round((v||0)*1e4),16777619)>>>0};if(land)for(const [a,b] of [[0,0],[1,0],[-3,5],[20,-7],[-161,240]]){const o=land.make(a,b);o.H.forEach(add);for(const q of o.boxes)[q.x0,q.x1,q.y0,q.y1,q.z0,q.z1].forEach(add)}for(const l of [boxes.filter(b=>!b.plat&&!b.built),awnings.filter(b=>!b.built)])for(const b of l)for(const k of ['x0','x1','y0','y1','z0','z1'])add(b[k]);for(const m of movers)for(const k of ['cx','cz','w0','u0','top','by1'])add(m[k]);for(const w of walkers)for(const k of ['x0','z0','x1','z1','speed','phase'])add(w[k]);add(FINISH);return h}
 
 /* ---------- The player's side of the wire: clock sync, prediction, replay after a correction, and smooth motion for everyone else ---------- */
 const SNAP_=6;                                      // ticks between two snapshots
@@ -1608,14 +1615,14 @@ function buildCity(seed){
   for(const b of boxes)dressBox(b,r);
   for(const C of chunks)dressChunk(C,r);
   for(const e of edges)e.visible=!island;
-  if(island)for(let i=0;i<70;i++){const a=i*2.4,d=WIDE+30+r()*190,w=5+r()*18,l=5+r()*18,x=cos(a)*d,y=-6+r()*r()*70,z=sin(a)*d;grow({x0:x-w,x1:x+w,y0:y-1.6,y1:y,z0:z-l,z1:z+l},r)}    // far islands nobody can reach
+  if(land);else if(island)for(let i=0;i<70;i++){const a=i*2.4,d=WIDE+30+r()*190,w=5+r()*18,l=5+r()*18,x=cos(a)*d,y=-6+r()*r()*70,z=sin(a)*d;grow({x0:x-w,x1:x+w,y0:y-1.6,y1:y,z0:z-l,z1:z+l},r)}    // far islands nobody can reach
   else if(level==='sky')for(let i=0;i<80;i++){const s=i%2?1:-1,w=4+r()*16,l=4+r()*16,x=s*(26+w+r()*130),y=-5+r()*r()*60,z=40-r()*(FINISH+400);grow({x0:x-w,x1:x+w,y0:y-1.6,y1:y,z0:z-l,z1:z+l},r)}
   else for(let i=0;i<150;i++){const s=i%2?1:-1,x=s*(40+r()*120),z=60-r()*(FINISH+440),w=8+r()*12,h=22+r()*r()*85;block('tower',{x0:x-w,x1:x+w,y0:-12,y1:h,z0:z-w,z1:z+w},16,['#b8d4e0','#f2c0b0','#cdbfe6','#f7dba8'][r()*4|0],'xXzZY')}
   for(const b of boxes)if(b.kind==='walk'){const x=b.x0+b.x1>0?b.x0+.1:b.x1-.1;for(let z=b.z0+.75;z<b.z1-.6;z+=1.5)put('kerb',at(x,0,z),(z|0)%2?'#fff':'#e6ddd0')}
   for(const C of chunks)for(const [d0,d1] of C.roads){
     for(let d=d0+6,i=0;d<d1-2;d+=13,i++){const s=i%2?1:-1;if(C.drive.some(q=>inside(q,s*7.4,-d,1))||C.boxes.some(b=>b.y1>1&&s*7.4>b.x0-.6&&s*7.4<b.x1+.6&&-d>b.z0-1&&-d<b.z1+1))continue;put('lamp',at(s*7.4,.15,-d,s>0?-Math.PI/2:Math.PI/2));put('bulb',at(s*6.4,4.6,-d,0,.17),'#ffc36a',4);lamps.push([s*6.4,4.5,-d])}
     if(C.type==='market'||C.type==='start'||C.type==='finish')for(let d=d0+8;d<d1-4;d+=13)for(let i=0;i<=22;i++){const u=i/11-1;put('bulb',at(u*EDGE,7+u*u*2.4,-d+sin(d)*u*3,0,.08),SIGN[(i+d|0)%3],3)}}   // strings of lights across the street
-  while(lamps.length<8)lamps.push([0,-500,0]);
+  if(island&&ISLANDS[island].hearth)lamps.push(ISLANDS[island].hearth.map((v,i)=>v+(i===1?1:0)));while(lamps.length<8)lamps.push([0,-500,0]);
   for(const q of plates){const o=new THREE.Mesh(plateGeo,plateOff);o.position.set(q.x,.2,q.z);city.add(o);q.mesh=o}
   moving=movers.map(moverMesh);
   signals=[...new Set(movers.filter(m=>m.path?.stop).map(m=>m.path))].map(path=>{             // a traffic light for the cars at each stop line
@@ -2922,7 +2929,7 @@ function jigStep(){                                   // write one sixteenth of 
 const WOOD=['span','crate','scaffold','deck','counter'],METAL=['car','van','bus','high','platform','shelter','sign'],SOFT=['canopy','tunnel','laundry'];
 function underfoot(){                                 // what is underfoot
   if(p.ride?.r)return 'cloud';const k=p.ride?.kind||[...boxes,...shelves].reduce((a,b)=>p.x>b.x0-HW&&p.x<b.x1+HW&&p.z>b.z0-HW&&p.z<b.z1+HW&&abs(b.y1-p.y)<.12&&(!a||b.y1>a.y1)?b:a,null);
-  const kind=k?.kind||k;return kind==='isle'||kind==='raft'?'grass':WOOD.includes(kind)?'wood':METAL.includes(kind)?'metal':SOFT.includes(kind)?'cloth':k?.cloud||k?.shelf?'cloud':'stone';
+  const kind=k?.kind||k;return kind==='isle'||kind==='raft'||kind==='slab'||land&&!kind?'grass':WOOD.includes(kind)?'wood':METAL.includes(kind)?'metal':SOFT.includes(kind)?'cloth':k?.cloud||k?.shelf?'cloud':'stone';
 }
 // a step: hiss from, to, length, loudness; thud pitch, loudness
 const STEPS={stone:[1300,420,.05,.22,120,.2],wood:[700,260,.05,.16,205,.34],grass:[3300,1500,.085,.17,90,.1],metal:[2100,900,.04,.13,330,.13],cloth:[600,240,.08,.24,80,.14],cloud:[1700,700,.12,.12,260,.06]};
@@ -3109,11 +3116,11 @@ async function play(restart,go=start){
 $('resume').onclick=()=>net?backToRace():finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
 $('play').onclick=()=>island?leaveIsland(()=>play(false)):play(false);
 $('quit').onclick=()=>{if(island)return leaveIsland();const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Maworld',go):go()};
-$('toSolo').onclick=()=>show('solo');$('soloWorld').onclick=()=>net?backToRace():enterSolo();$('soloBack').onclick=()=>show('main');
+$('toSolo').onclick=()=>show('solo');$('soloWorld').onclick=()=>net?backToRace():enterSolo();$('landGo').onclick=()=>toLand($('landSeed').value);$('landNew').onclick=()=>{$('landSeed').value=1+Math.random()*999998|0};$('soloBack').onclick=()=>show('main');
 $('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=$('soloWear').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>back_();
 const back_=()=>{show(base);if(base==='online')drawPage()};
 const describe=()=>{
-  const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
+  const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('landSeed').value=landSeed();$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${s}, ${$('level').selectedOptions[0].text.toLowerCase()}`+(island?'.':`, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`);$('clear').hidden=!!island||!save.runs.length;
   $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings
@@ -3310,7 +3317,7 @@ const resize=()=>{
 function render(now){
   const t=now/1000%3600;overhead.material.uniforms.t.value=calm?0:t;edgeM.uniforms.t.value=t;edgeM.uniforms.me.value.set(p.x,p.y+1,p.z);water.material.uniforms.t.value=airM.uniforms.t.value=mixM.uniforms.t.value=t;
   for(const [lo,hi,z] of lods){hi.visible=abs(z-cam.position.z)<45*min(1,quality);lo.visible=!hi.visible}
-  cam.updateMatrixWorld();cull();water.material.uniforms.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+  cam.updateMatrixWorld();cull();landFrame(now);water.material.uniforms.sunDir.value.copy(sun.position).sub(sun.target.position).normalize();
   // reflection: same view seen from under the lake; the image comes out upside down, which the water shader undoes
   // one mirror, two uses: the wet street where there is one, the canal where the ground opens up
   const here=chunks[max(0,chunks.findLastIndex(C=>-p.z+6>=C.d0))],street=here&&here.type!=='rooftops',road=city.userData.road;
@@ -3320,7 +3327,7 @@ function render(now){
   mirrorCam.position.set(cam.position.x,2*plane-cam.position.y,cam.position.z);
   const f=cam.getWorldDirection(new THREE.Vector3());mirrorCam.lookAt(mirrorCam.position.x+f.x,mirrorCam.position.y-f.y,mirrorCam.position.z+f.z);
   mirrorCam.projectionMatrix.copy(cam.projectionMatrix);mirrorCam.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
-  const sky=level==='sky';clouds.visible=sky;water.visible=false;
+  const sky=level==='sky';clouds.visible=sky&&!land;water.visible=false;
   if(!sky){if(road)road.visible=false;gl.shadowMap.autoUpdate=false;gl.clippingPlanes=aboveWater;live.boxed.value=+street;gl.setRenderTarget(mirrorRT);wet.mirror.value=null;plainly(()=>gl.render(scene,mirrorCam));wet.mirror.value=mirrorRT.texture;
   if(road)road.visible=true;water.visible=true;gl.shadowMap.autoUpdate=true;gl.clippingPlanes=[];mirrors()}
   drizzle.material.uniforms.rush.value.set(p.vx,p.vy,p.vz);gl.setRenderTarget(sceneRT);gl.render(scene,cam);
@@ -3329,7 +3336,7 @@ function render(now){
   [...lamps].sort((a,b)=>abs(a[2]-p.z+9)-abs(b[2]-p.z+9)).slice(0,8).forEach((l,i)=>airM.uniforms.lamp.value[i].set(...l));
   { const c=movers.map((m,i)=>[m,moving[i]]).filter(([m])=>m.path&&m.mode==='drive').sort((a,b)=>abs(a[0].pz-p.z+8)-abs(b[0].pz-p.z+8));   // headlights cut through the mist
     for(let i=0;i<4;i++){const e=c[i],B=airM.uniforms.beam.value[i];if(!e||abs(e[0].pz-p.z)>90){B.set(0,-500,0,0);continue}const [m,G]=e;B.set(G.position.x+m.hx*2.2,.68,G.position.z+m.hz*2.2,min(3,G.head.color.r));airM.uniforms.beamTo.value[i].set(m.hx,-.04,m.hz).normalize()} }
-  grade(-p.z);
+  if(land)landLook();else grade(-p.z);
   airM.uniforms.sh.value=sun.shadow.map.texture;airM.uniforms.fl.value=cam.projectionMatrix.elements[5]*.5;run2d(airM,airRT);
   moveShift();run2d(motionM,motionRT);lastVP.copy(thisVP);
   run2d(brightM,bloom[0]);
@@ -3404,7 +3411,7 @@ function draw(dt,now=performance.now()){
   const tilt=pitch+TILT,orbit=mix(tilt<0?tilt*.55:tilt,.12),turn=yaw+Math.atan2(sin(round),cos(round))*g;if(!fin||party.t>.4)aside=min(1,aside+dt*.7);
   const tall=dressing&&cam.aspect<=1,cp_=cos(orbit),dx=sin(turn)*cp_,dy=sin(orbit),dz=cos(turn)*cp_,ty=y+mix(2.2,1.1),rush=racing?clamp((sp-6)/24,0,1):0;
   zoom+=((calm?0:rush)-zoom)*min(1,dt*5);const back=dressing?(tall?5.4:4.1):mix(6.5-zoom*1.3,3.8);let dist=back;
-  for(let s=.5;s<=back;s+=.25)if(boxes.some(b=>b.y1-b.y0>1.4&&b.kind!=='gate'&&b.kind!=='car'&&b.kind!=='van'&&b.kind!=='counter'&&b.kind!=='tunnel'&&b.kind!=='bus'&&x+dx*s>b.x0-.2&&x+dx*s<b.x1+.2&&ty+dy*s>b.y0-.2&&ty+dy*s<b.y1+.2&&z+dz*s>b.z0-.2&&z+dz*s<b.z1+.2)){dist=max(.8,s-.3);break}
+  for(let s=.5;s<=back;s+=.25)if(land&&ty+dy*s<land.h(x+dx*s,z+dz*s)+.35||boxes.some(b=>b.y1-b.y0>1.4&&b.kind!=='gate'&&b.kind!=='car'&&b.kind!=='van'&&b.kind!=='counter'&&b.kind!=='tunnel'&&b.kind!=='bus'&&x+dx*s>b.x0-.2&&x+dx*s<b.x1+.2&&ty+dy*s>b.y0-.2&&ty+dy*s<b.y1+.2&&z+dz*s>b.z0-.2&&z+dz*s<b.z1+.2)){dist=max(.8,s-.3);break}
   shake=max(0,shake-dt*1.6);const jolt_=calm?0:shake*shake*.35;cam.position.set(x+dx*dist+(Math.random()-.5)*jolt_,ty+dy*dist+(Math.random()-.5)*jolt_,z+dz*dist);cam.rotation.set(-(mix(tilt,.12)+(tall?.3:0)),turn+(posing?(dressing?(tall?0:Math.atan($('wardrobe').getBoundingClientRect().right/innerWidth*Math.tan(cam.fov*Math.PI/360)*cam.aspect)):clamp((cam.aspect-1)*.42,0,.4)*smooth(0,1,aside)):0),0,'YXZ');
   cam.fov=min(125,set.fov+zoom*56);cam.updateProjectionMatrix();
   lines+=((racing&&!calm?clamp((hypot(sp,p.vy)-6)/16,0,1):0)-lines)*min(1,dt*8);mixM.uniforms.rush.value=lines;
@@ -3573,7 +3580,7 @@ function hudOnline(now){
   const mine=on_.done.get(R.id),all=[...on_.names.values()].filter(q=>q.pid).map(q=>{const a=q.id===R.id&&K.me?{z:K.me.p.z,frags:on_.at?.get(q.id)?.frags}:on_.at?.get(q.id);return {...q,z:a?.z??0,frags:a?.frags||0,t:on_.done.get(q.id)?.t}}).sort((a,b)=>(a.t??1e9)-(b.t??1e9)||(net.mode==='hunt'?b.frags-a.frags:0)||a.z-b.z);
   $('time').textContent=fmt(mine?mine.t:max(0,net.T)*DT);const at_=all.findIndex(q=>q.id===R.id),b=on_.bottles.get(on_.watch||R.id);
   $('sub').textContent=on_.watch?`Watching ${nameOf(on_.watch)}`:net.mode==='hunt'?`${min(R.goal,all[at_]?.frags||0)} of ${R.goal} fragments`:`${ordinal(at_+1)} of ${all.length}`;
-  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':`: ${K('ghost')} to throw`}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
+  $('flask').hidden=!b;if(b){$('flaskText').textContent=`${KINDS[b.kind][0]} ghost of ${b.name}${on_.watch?'':tell(': {ghost} to throw')}`+(on_.spares.has(b.by)?`. Next: ${KINDS[on_.spares.get(b.by).kind][0]} ghost`:'');$('flaskBar').style.transform=`scaleX(${clamp((b.until-net.T)/3000,0,1)})`}net.jar=b?1:0;
   $('spect').hidden=!on_.watch;if(on_.watch){const n=racing_().length;$('spectName').textContent=(n>1?'◀ ':'')+nameOf(on_.watch)+(n>1?' ▶':'');$('spectHow').textContent=n>1?'Left and right: next player':'Watching'}
   $('speed').textContent=on_.watch?'':`${hypot(p.vx,p.vz).toFixed(0)} m/s, dash ${p.dash?'ready':'used'}`;
   $('hint').textContent=net.mode==='hunt'?((all[at_]?.frags||0)>=R.goal?'You have the fragments. Get a ghost to the light beam at the end and bounce up onto the platform.':tell('Run into ghosts to bottle them. Each gives a fragment, rare ones two. Your bottle holds one ghost, so throw it ({ghost}) before you catch the next.')):tell(hints.findLast(h=>-p.z>=h[0])?.[1].replace(/Your ghost can open its gate: step/,'A thrown ghost can open its gate: aim it')||'');
@@ -3644,7 +3651,7 @@ $('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(
 $('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={landFrame:n=>landFrame(n),toLand:n=>toLand(n),get land(){return land},landG,drawn,ALL_HERDS,seaM,get info(){return gl.info},keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">/*JOLT*/

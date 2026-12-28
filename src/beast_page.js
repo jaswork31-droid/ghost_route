@@ -107,7 +107,7 @@ function beast(id,type){
   let o=wild.children.find(o=>o.foe===id);if(o)return o;const G=skinOf(type),dress_=(o,e)=>{if(e.g){const b=new THREE.Mesh(e.g,G.m);b.castShadow=b.receiveShadow=true;o.add(b)}if(e.glow)o.add(new THREE.Mesh(e.glow,eyeM));return o};
   o=dress_(new THREE.Group(),G.body);o.foe=id;o.parts=G.parts.map(e=>{const w=dress_(new THREE.Group(),e);w.position.set(...e.at);w.kind=e.kind;w.side=e.side||1;w.ph=e.ph||0;o.add(w);return w});
   const F=FOES[type];if(['slam','burst'].includes(F.move)){o.ring=new THREE.Mesh(slamG,slamM);wild.add(o.ring)}if(F.move==='laser'){o.beam=new THREE.Mesh(beamG,beamM);wild.add(o.beam)}wild.add(o);return o}
-const typeOf=id=>{const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'drone'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
+const typeOf=id=>{if(land)return land.foe(+id.slice(1))?.[0]||'drone';const l=ISLANDS[net.region].foes||[];return l[id.slice(1)-1]?.[0]||'drone'};       // numbered in the order they are listed; whatever comes later are guests of a swarm
 function drawBeasts(now){
   const here=new Set();
   for(const [id,a] of on_.at||[]){

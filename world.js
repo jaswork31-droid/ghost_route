@@ -19,7 +19,7 @@ class World extends Room{
     let id=1;while(this.seats.some(s=>s.id===id))id++;const s={id,pl,r:this.S.newRunner(),q:new Map(),last:[0,0,0],carry:0,margin:null,lag:0,lost:0,out:false,here:false,seen:new Map(),heard:0,act:'',actT:0,mine:'',moved:false,armed:false,spoke:0,hp:pl.hp||this.S.HEARTS,get won(){return this.pl.won},get pid(){return this.pl.id}};
     if(at&&this.S.stands(at))this.put(s,at);else{const p=s.r.p,a=Math.random()*6.283,q={x:p.x+Math.cos(a)*3,y:p.y,z:p.z+Math.sin(a)*3,yaw:0};if(this.S.stands(q))this.put(s,q)}
     s.safe=this.whereOf(s);this.seats.push(s);pl.world=this;return s}
-  put(s,q){const p=s.r.p;Object.assign(p,{x:q.x,y:q.y,z:q.z,ox:q.x,oy:q.y,oz:q.z,vx:0,vy:0,vz:0,yaw:q.yaw||0,ground:true});if(Number.isInteger(q.cp)&&q.cp>=0&&q.cp<this.S.checkpoints.length)s.r.cp=q.cp}
+  put(s,q){const p=s.r.p;Object.assign(p,{x:q.x,y:q.y,z:q.z,ox:q.x,oy:q.y,oz:q.z,vx:0,vy:0,vz:0,yaw:q.yaw||0,ground:true});if(this.S.goodCp(q.cp))s.r.cp=q.cp}
   whereOf(s){const p=s.r.p;return {region:this.region,x:+p.x.toFixed(2),y:+p.y.toFixed(2),z:+p.z.toFixed(2),yaw:+p.yaw.toFixed(2),cp:s.r.cp,hp:s.hp}}
   placeOf(s){return this.host&&this.host.pid!==s.pl.id?null:s.safe}      // a visit is not where you live
   who(s){return {id:s.id,pid:s.pl.id,name:s.pl.name,wear:s.pl.wear}}
@@ -64,14 +64,16 @@ class World extends Room{
      What was sent is written down only when the socket took it: a row lost to a clogged line is sent again */
   snapshot(){
     const {S,T}=this,rows=this.seats.filter(s=>s.here).map(s=>{const p=s.r.p,v=[s.id,cm(p.x),cm(p.y),cm(p.z),cm(p.yaw),S.poseOf(p),s.act,s.actT,s.hand|0,s.handT|0];return {id:s.id,s,p,v,key:v.join()}}),
-      foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),this.life.look(f),f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes];      // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
-    for(const a of rows){const {s,p}=a;if(s.lost)continue;const ps=[],gone=[],set=[];
-      for(const b of all){if(b===a)continue;const id=b.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
+      foes=this.life.foes.map(f=>{const v=[f.id,cm(f.x),cm(f.y),cm(f.z),cm(f.yaw),this.life.look(f),f.hp,f.at];return {id:f.id,p:f,v,key:v.join()}}),all=[...rows,...foes],grid=new Map(),box=v=>Math.floor(v/LOSE);
+    for(const b of all){const k=box(b.p.x)*4096+box(b.p.z);let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(b)}      // squares as wide as anybody can see, so whatever matters to a player is in the nine round them
+    // creatures travel exactly like players: what they do in the place of the pose, their hearts in the place of the emote
+    for(const a of rows){const {s,p}=a;if(s.lost)continue;const ps=[],gone=[],set=[],close=[],here=new Set();for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const l=grid.get((box(p.x)+i)*4096+box(p.z)+j);if(l)close.push(...l)}
+      for(const b of close){if(b===a)continue;here.add(b.id);const id=b.id,was=s.seen.get(id),d=hypot(b.p.x-p.x,b.p.y-p.y,b.p.z-p.z);
         if(d>(was?LOSE:SIGHT)){if(was)gone.push(id);continue}
         const every=d<NEAR?SNAP:FAR;if(was&&every===FAR&&(T/SNAP+(b.s?id:0))%3)continue;if(was===b.key)continue;ps.push([...b.v,every]);set.push([id,b.key])}
+      for(const id of s.seen.keys())if(!here.has(id))gone.push(id);      // far off, or gone for good like the guests of an event that is over
       const now=[p.x,p.y,p.z,p.vx,p.vy,p.vz,p.dash,p.down,p.arm,p.mv,s.r.cp].join(),mine=now!==s.mine||T%120===0||s.moved;if(!mine&&!ps.length&&!gone.length&&T%24)continue;
       const o=`{"k":"w","t":${T}`+(ps.length?`,"ps":${JSON.stringify(ps)}`:'')+(gone.length?`,"gone":${JSON.stringify(gone)}`:'')+(s.moved?`,"start":${this.start}`:'')+`,"m":${s.margin}`+(mine?`,"me":${JSON.stringify(S.wire(s.r))}`:'')+'}';
-      if(!s.pl.send(o,true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}
-    for(const s of this.seats)for(const id of s.seen.keys())if(typeof id==='string'&&!this.life.foes.some(f=>f.id===id)){s.seen.delete(id);s.pl.send({k:'w',t:T,gone:[id],m:null})}}      // guests of an event that is over
+      if(!s.pl.send(o,true))continue;for(const [id,key] of set)s.seen.set(id,key);for(const id of gone)s.seen.delete(id);if(mine){s.mine=now;s.margin=null}s.moved=false}}
 }
 module.exports={World};
