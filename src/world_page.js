@@ -86,6 +86,7 @@ function nearest(){let best=null,d0=7;for(const [id,a] of on_.at||[]){const q=on
 const byFire=()=>{const h=inWorld()&&ISLANDS[on_.race.region].hearth;return !!h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<6.5}, maySit=()=>byFire()&&emote!=='sit'&&p.ground&&hypot(p.vx,p.vz)<=1.5;
 function interact(){
   if(!inWorld())return;const a=waiting_();if(a){asks.shift();send_({k:'accept',pid:a.pid});return}
+  if(on_.duo)return send_({k:'part'});const o=offered();if(o)return send_({k:'duo',pid:o.pid});
   const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
@@ -93,7 +94,7 @@ const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
   const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where+(land?` (seed ${land.seed})`:''):`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(land?`. ${landWhere()}`:'')+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
-  const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
+  const a=waiting_(),q=nearest(),u=usable(),o=offered(),D=on_.duo,say=a?`F: join ${a.name}'s party`:D?D.id!=='piggy'?'F: let go':D.lead?'F: put them down':'F: get down':o?'F: '+o.say:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
   const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }

@@ -1,5 +1,5 @@
 // One copy of a region of the shared world. It takes the clock and the input handling of a race; joining, leaving, ticking and snapshots are its own
-const {Room}=require('./room'),{openSim,ISLANDS,THINGS,CATALOGUE}=require('./sim'),{WEAPONS,ARMS,ARMAT,KEYBITS,HELD}=THINGS;
+const {Room}=require('./room'),{openSim,ISLANDS,THINGS,CATALOGUE}=require('./sim'),{EMOTES}=CATALOGUE,{WEAPONS,ARMS,ARMAT,KEYBITS,HELD}=THINGS;
 const SNAP=6, FAR=18, NEAR=70, SIGHT=160, LOSE=175, HOLD=2e4, IDLE=60, SAVE=30*120, TALK=8, FORMED=120*120, {hypot}=Math, cm=v=>Math.round(v*100);
 class World extends Room{
   constructor(hub,region,size,host=null){              // host: {pid,name} of the player whose island this is
@@ -32,7 +32,7 @@ class World extends Room{
   rename(pl){const s=this.seat(pl);if(s?.here)this.all({k:'who',who:this.who(s)})}
   input(pl,m){const s=this.seat(pl);if(!s?.here)return;super.input(pl,m);s.heard=this.T}
   leave(pl,gone){                                     // gone: the line dropped, so the seat is held for 20 s
-    const s=this.seat(pl);if(!s)return;const at=this.placeOf(s);if(at)this.hub.savePlace(pl.id,at);
+    const s=this.seat(pl);if(!s)return;this.part(s);const at=this.placeOf(s);if(at)this.hub.savePlace(pl.id,at);
     if(gone){s.lost=Date.now();return}
     pl.hp=s.hp;this.seats=this.seats.filter(q=>q!==s);pl.world=null;for(const q of this.seats)q.seen.delete(s.id);this.all({k:'out',id:s.id});if(!this.seats.length)this.close()}
   close(){this.state='closed';this.save();for(const s of this.seats)if(s.pl.world===this)s.pl.world=null;this.seats=[];this.hub.worlds.delete(this)}
@@ -43,16 +43,27 @@ class World extends Room{
     for(const s of [...this.seats]){
       if(s.lost){if(Date.now()-s.lost>HOLD){this.leave(s.pl);if(!this.live)return;continue}}
       if(!s.here)continue;
-      this.turn(s,i=>{const arm=i[0]>>ARMAT;if(arm&&!this.holds(s,arm))i=[i[0]&(1<<ARMAT)-1,i[1],i[2]];S.runStep(s.r,i);this.life.one(s)},
+      this.turn(s,i=>{const arm=i[0]>>ARMAT;if(arm&&!this.holds(s,arm))i=[i[0]&(1<<ARMAT)-1,i[1],i[2]];if(s.duo?.ride&&!s.duo.lead){if(i[0]&KEYBITS.jumpP)this.part(s);i=[i[0]&15<<ARMAT,i[1],i[2]]}S.runStep(s.r,i);this.life.one(s)},
         ()=>s.lost||T-s.heard>IDLE?[s.last[0]&15<<ARMAT,s.last[1],0]:[s.last[0]&this.held,s.last[1],s.last[2]]);       // silence lets go of the keys: nobody runs off an island on a dead line
       { const q=s.r.p,h=q.arm+16*q.mv+(q.hold>8?256:0)+(s.formed?512:0);if(h!==s.hand||q.mv&&q.mvT<s.handN){s.hand=h;s.handT=T}s.handN=q.mvT;if(s.formed&&!ARMS[q.arm]?.startsWith('wand')&&T-s.handT>FORMED)s.formed=false }
-      const p=s.r.p;if(s.act&&(!p.ground||p.punch||p.mv||hypot(p.vx,p.vz)>1.5))s.act='';
+      const p=s.r.p;if(s.act&&!s.duo?.ride&&(!p.ground||p.punch||p.mv||hypot(p.vx,p.vz)>1.5))s.act='';
+      if(s.duo&&(!s.act||s.hp<=0||s.duo.end&&T>=s.duo.end||s.duo.ride&&s.duo.lead&&(p.down>0||p.mv||p.punch||p.slide||p.dive||p.dashT>0||p.climb||p.glide||p.swim||p.wallrun||p.wslide)))this.part(s);
       if(T%12===0){if(p.ground&&S.stands(p))s.safe=this.whereOf(s)}}
-    if(!this.live)return;this.life.all(this.seats.filter(s=>s.here&&!s.lost));
+    if(!this.live)return;for(const s of this.seats)if(s.duo?.ride&&s.duo.lead){const {x,y,z,ox,oy,oz,vx,vy,vz,yaw,ground}=s.r.p;Object.assign(s.duo.with.r.p,{x,y,z,ox,oy,oz,vx,vy,vz,yaw,ground})}      // who is carried is where the other one is
+    this.life.all(this.seats.filter(s=>s.here&&!s.lost));
     if(T%SNAP===0)this.snapshot();if(T%SAVE===0)this.save()}
   use(pl,kind,i){const s=this.seat(pl);if(s?.here)this.life.use(s,kind,i)}
   act(pl,f){const s=this.seat(pl);if(s?.here)f(this.life,s)}
-  emote(pl,id){const s=this.seat(pl),p=s?.r.p;if(s&&p.ground&&hypot(p.vx,p.vz)<=1.5){s.act=id;s.actT=this.T}}
+  emote(pl,id){const s=this.seat(pl),p=s?.r.p;if(s&&!s.duo&&p.ground&&hypot(p.vx,p.vz)<=1.5){s.act=id;s.actT=this.T}}
+  /* Emotes for two. Holding the waiting pose is the leader's yes to whoever is close, accepting is the other's. Either of them ends it by moving, by F, by leaving or by being hit;
+     a ride ends when the carrier does more than run and jump, or when the rider jumps off */
+  duo(pl,pid){const l=this.near(pl,pid);if(!l)return;const [f,s]=l,D=Object.hasOwn(EMOTES,s.act)&&EMOTES[s.act][2].duo,a=s.r.p,b=f.r.p;
+    if(!D||s.duo||f.duo||s.lost||f.hp<=0||b.down>0||hypot(a.x-b.x,a.z-b.z)>5||Math.abs(a.y-b.y)>1.5)return;
+    const to=D.ride?{x:a.x,y:a.y,z:a.z,yaw:a.yaw}:{x:a.x-Math.sin(a.yaw)*.95,y:a.y,z:a.z-Math.cos(a.yaw)*.95,yaw:a.yaw+Math.PI};if(!this.S.stands(to))return pl.send({k:'nodig',why:'There is no room for two here'});
+    const id=s.act,o={id,ride:!!D.ride,end:D.len?this.T+D.len*120:0};this.put(f,to);s.duo={...o,lead:true,with:f};f.duo={...o,lead:false,with:s};
+    for(const q of [s,f]){q.act=id+(q===s?'>':'<')+q.duo.with.id;q.actT=this.T;q.pl.send({k:'duo',id,lead:q===s,with:q.duo.with.id})}}
+  part(s){if(!s?.duo)return;const {with:o,ride,lead}=s.duo;for(const q of [s,o]){q.duo=null;q.act='';q.pl.send({k:'duo'})}
+    if(ride){const [a,f]=lead?[s,o]:[o,s],p=a.r.p,q={x:p.x+Math.sin(p.yaw)*.8,y:p.y,z:p.z+Math.cos(p.yaw)*.8,yaw:p.yaw};if(this.S.stands(q))this.put(f,q)}}
   /* Somebody has taken the wand in hand: they are dressed by it from now on, and dance for it first if they like and stand still */
   form(pl,show){const s=this.seat(pl);if(!s?.here||ARMS[s.r.p.arm]!=='wand'||s.formed)return;s.formed=true;if(show==='transform'||show==='transformS')this.emote(pl,show)}
   near(pl,pid){const a=this.seat(pl),b=this.seats.find(s=>s.pl.id===pid&&s.here);return a&&b&&a!==b&&hypot(a.r.p.x-b.r.p.x,a.r.p.y-b.r.p.y,a.r.p.z-b.r.p.z)<TALK?[a,b]:null}

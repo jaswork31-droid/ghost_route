@@ -5257,7 +5257,7 @@ const tA=V3(), tB=V3(), tC=V3(), hideFlows=o=>{for(const f of o.flows)f.hide()};
 // s: x,y,z,yaw,pose,speed,vy,roll,wall normal, look target
 function animate(o,s,dt){
   const {pose,speed,vy}=s,air=pose===1,T=performance.now()/1000;
-  if(vy>7&&o.low&&air){o.low=false;o.flip=0;o.turns=vy>14?2:1}     // take-off: one flip, two off a ghost bounce
+  if(vy>7&&o.low&&air&&!s.carry){o.low=false;o.flip=0;o.turns=vy>14?2:1}     // take-off: one flip, two off a ghost bounce
   if(vy<2)o.low=true;
   o.flip=air?min(1,o.flip+dt/(.55*o.turns**.5)):1;
   const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let turn=0,a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
@@ -5279,7 +5279,7 @@ function animate(o,s,dt){
     o.ph+=dt*1.5;const w=sin(o.ph*6.283);sample(o,'jump',.6);for(const [j,q] of [[0,rx(0)],[3,rz(-.95+w*.4)],[4,rz(-.35)],[5,rz(.95+w*.4)],[6,rz(.35)],[7,rx(.95+w*.55)],[8,rx(-1.3)],[10,rx(.95-w*.55)],[11,rx(-1.3)]])qmix(o.tq,j*4,q,0,1)
   }else if(pose===11){                               // swimming: a crawl when moving, treading water when not
     const go=smooth(1,4,speed);o.ph+=dt*(.7+go*.7);const w=o.ph*6.283;sample(o,'jump',.6);a=-.15-1.1*go;for(const [j,q] of [[0,rx(0)],[3,rz(.35+sin(w)*(.25+go*.9))],[4,rz(.35)],[5,rz(-.35+sin(w)*(.25+go*.9))],[6,rz(-.35)],[7,rx(.15+sin(w*2)*.4)],[8,rx(-.35)],[10,rx(.15-sin(w*2)*.4)],[11,rx(-.35)]])qmix(o.tq,j*4,q,0,1)
-  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift,turn=0]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune)k*=.35
+  }else if(pose===7){sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);[a,lift,turn=0]=s.emote[2].go(o,s.et)||[0,0];if(!s.emote[2].tune&&!s.emote[2].crisp)k*=.35
   }else if(pose===5){sample(o,'getup',0);a=-1.2}     // only seen when physics is off, or on the ghost
   else{
     sample(o,'jump',.72);
@@ -5304,7 +5304,7 @@ function animate(o,s,dt){
     reach(o,A,A+1,-1,n.nx?wx+n.nx*.08:P[A*3]+fx*(.2+sw),P[A*3+1]+.12,n.nz?wz+n.nz*.08:P[A*3+2]+fz*(.2+sw),0,-.2,0);
   }
   if(s.look&&pose!==2&&pose!==3&&pose!==7&&o.flip>=1)look(o,...s.look,.6);
-  if(pose!==2&&pose!==6)armsGive(o);                  // braced hands stay where they are
+  if(s.carry)carrying(o);else if(pose!==2&&pose!==6)armsGive(o);                  // braced hands stay where they are
   if(s.arm||o.gear)gearHands(o,s,dt);
 }
 function clocks(o){place(o.rig,o.P,o.Q,13);qmul(u4,0,rx(-.5),0,ry(-tick*DT*1.6),0);qmul(o.Q,52,o.Q,PAR[13]*4,u4,0)}
@@ -5587,6 +5587,11 @@ const ROUTINES={
         [b+.5,{LL:[-.12,-1,-.35,0,-1,.5],RL:[.12,-1,-.35,0,-1,.5],LA:[-.25,-.8,-.6,-.1,-.35,-.95],RA:[.25,-.8,-.6,.1,-.35,-.95],C:[.02,0,0],F:[0,0],S:[0,.05]}]]}),
     [6,{LA:[-.75,.05,-.7,.7,.62,-.3],RA:[.75,.05,-.7,-.7,.62,-.3],LL:[-.35,-1,-.45,0,-1,.5],RL:[.35,-1,-.45,0,-1,.5],C:[.2,.2,0],N:[.05,.15,0],S:[-.1,0]}],[6.6,{C:[.26,-.2,0],N:[.05,-.15,0],S:[.1,0]}],[7.2,{C:[.2,.2,0],N:[.05,.15,0],S:[-.1,0]}],[7.6,{C:[.12,0,0],S:[0,0]}]]),
 };
+const WAITS={
+  kiss:routine(1,[[0,{LA:[-.45,-.8,.35,.65,-.4,.55],RA:[.45,-.8,.35,-.65,-.4,.55],C:[-.18,0,0],N:[.12,0,.2],F:[-.3,-.3]}]]),
+  piggy:routine(1,[[0,{LA:[-.4,-.75,.55,-.05,-.45,.9],RA:[.4,-.75,.55,.05,-.45,.9],C:[-.55,0,0],N:[.35,.25,0],LL:[-.3,-1,-.5,-.05,-1,.55],RL:[.3,-1,-.5,.05,-1,.55]}]]),
+  hop:routine(1,[[0,{LA:[-.25,-.6,-.75,.05,.05,-1],RA:[.25,-.6,-.75,-.05,.05,-1],C:[-.12,0,0],N:[.1,0,.1],LL:[-.15,-1,-.2,0,-1,.25],RL:[.15,-1,-.2,0,-1,.25]}]]),
+  hug:routine(1,[[0,{LA:[-.95,.1,-.5,-.45,.35,-.85],RA:[.95,.1,-.5,.45,.35,-.85],C:[-.1,0,0],N:[.1,0,0],LL:[-.35,-1,-.35,-.05,-1,.4],RL:[.35,-1,-.35,.05,-1,.4]}]])};
 const dance_=(tune,go)=>({tune,go:go||((o,t)=>strike(o,ROUTINES[tune],beatsAt(tune,t)))});
 const EMOTES={
   wave:['Wave','',{go(o,t){arms(o,rz(1.25),rz(.5),rz(1.4),rz(1.3+sin(t*9)*.45));bend(o,2,rz(sin(t*4.5)*.12))}}],
@@ -5607,6 +5612,11 @@ const EMOTES={
   robot:['Robot','',dance_('robot',(o,t)=>{                    // moves in jerks, two to the beat
     const b=beatsAt('robot',t)*2,i=Math.floor(b);recorded(o,'robot',(i+smooth(0,.4,b-i))/2,16)})],
   griddy:['Griddy','',dance_('griddy')],
+  /* For two. This is how the first one waits; what both do then is in duo_page.js. len: seconds, 0 for as long as they like. ride: the other one is carried about */
+  kiss:['Kiss (for two)','',{duo:{say:'kiss *',len:3},go(o,t){strike(o,WAITS.kiss,0);bend(o,1,rz(sin(t*2.2)*.09),.5);return [-.1,0]}}],
+  piggy:['Piggyback ride (for two)','',{duo:{say:'climb on *’s back',len:0,ride:true},go(o,t){strike(o,WAITS.piggy,0);return [0,abs(sin(t*3))*.03]}}],
+  hop:['Jump in circles (for two)','',{duo:{say:'take *’s hands',len:0},go(o,t){strike(o,WAITS.hop,0);return [0,max(0,sin(t*7))*.07]}}],
+  hug:['Princess hug (for two)','',{duo:{say:'jump into *’s arms',len:5.4},go(o,t){strike(o,WAITS.hug,0);return [0,abs(sin(t*2.6))*.03]}}],
   transform:['Transformation','made:wand',{hide:true}], transformS:['Transformation','made:wand',{hide:true}],      // only ever set off by taking up the wand: see weapon_page.js
 };
 const SLOTS={                                        // slot: [menu tab, heading, items, what a new runner wears]
@@ -5623,7 +5633,7 @@ const SLOTS={                                        // slot: [menu tab, heading
   pal:['Companions','Companion',null,'none'],
   dash:['Movement effects','Dash trail',null,'plain'],jump:['Movement effects','Jumping',null,'plain'],land:['Movement effects','Landing',null,'plain'],wall:['Movement effects','Wall running',null,'plain'],check:['Movement effects','Checkpoints',null,'plain'],
   ghost:['Movement effects','Ghost',plain(['ice','Ice blue',''],['moon','Pale moon','levels:3'],['mint','Mint','stars:10'],['violet','Violet','chal:air'],['hollow','Hollow','chal:beat'],['rose','Sunset rose','golds:3']),'ice'],
-  finish:['Emotes','At the finish line',Object.fromEntries(Object.entries(EMOTES).filter(([,e])=>!e[2].hide).map(([id,e])=>[id,[e[0],id==='celebrate'?'':e[1]]])),'celebrate'],
+  finish:['Emotes','At the finish line',Object.fromEntries(Object.entries(EMOTES).filter(([,e])=>!e[2].hide&&!e[2].duo).map(([id,e])=>[id,[e[0],id==='celebrate'?'':e[1]]])),'celebrate'],
   main:['Colours','Main colour',PALETTE,'cream'],accent:['Colours','Accent colour',PALETTE,'plum'],
   sig:['Colours','Signature colour',{coral:['Coral red','#E85B3F'],gold:['Golden orange','#F5A64C']},'coral'],
   sigOn:['Colours','Wear the signature colour on',plain(['auto','Pick for me',''],['neck','Neck',''],['back','Back',''],['head','Headwear',''],['face','Face',''],['belt','Belt','']),'auto'],
@@ -6147,7 +6157,7 @@ function ambience(dt,sp,going){                       // every frame: what the m
 
 /* ---------- Input ---------- */
 const keys={}, edge={}; let yaw=0,pitch=0,playing=false;
-const EMOTE_KEYS='1234567890ZXCVBNH';                // one for each emote, in order
+const EMOTE_KEYS='1234567890ZXCVBNHJKLU';                // one for each emote, in order
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
   if(e.target.id==='say')return;                      // typing a message
@@ -6233,6 +6243,7 @@ function trailing(name,x,y,z,vx,vz,dt,o=me){          // a steady stream of the 
 function doEmote(i){
   const [id,e]=Object.entries(EMOTES)[i];if(e[2].hide)return;if(!have(e[1])&&!(id==='sit'&&byFire())){toast('Locked: '+howTo(e[1]));return}
   if(!p.ground||p.slide||p.down>0||hypot(p.vx,p.vz)>1.5){toast('Stand still to do that');return}
+  if(e[2].duo){if(!inWorld()||net.solo){toast('That takes two: do it near somebody in the shared world',2200);return}if(on_.duo)return;toast('Waiting for somebody close by to say yes. Move to stop',2600)}
   emote=id;emoteT=0;if(net&&!net.solo)send_({k:'emote',id});if(!net&&p.y>ROOF-1)mark('secrets','roof');
 }
 function menu(title,msg,btn,home=false){
@@ -6571,18 +6582,20 @@ let snore=0;
 function draw(dt,now=performance.now()){
   const fin=!!party,racing=(playing||!!net&&!net.solo&&!stage.on)&&!fin,slip=net&&on_.link.me&&!on_.watch?on_.link.err:[0,0,0];
   const dressing=stage.on,posing=!racing&&(!moved||finished||dressing||fin), k=racing||net?acc/DT:1, mv=racing||posing?dt:0, tp=hypot(p.x-p.ox,p.y-p.oy,p.z-p.oz)>2, L=(a,b)=>tp?b:a+(b-a)*k;
-  const x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2],sp=posing&&!fin?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
+  let x=L(p.ox,p.x)+slip[0],y=L(p.oy,p.y)+slip[1]+(stage.on?.16:0),z=L(p.oz,p.z)+slip[2];on_.here={x,y,z,yaw:p.yaw};if(net)for(const a of on_.at?.values()||[])a.from={x:a.x,y:a.y,z:a.z,yaw:a.yaw};
+  const duet=on_.duo&&net&&!dressing?duetOf(on_.race.id,on_.here):null;if(duet?.rides)({x,y,z}=duet.F);const stand_=besides(me,duet?.rides?{...duet.F}:on_.here,duet,dt);       // a rider goes, and looks, where the other one does
+  const sp=posing&&!fin?0:hypot(p.vx,p.vz), show=dressing?perform(dt):null;
   // lean toward the wall while wall running, seen from the runner's own facing
   const side=p.wallrun?Math.sign(p.wall.nx*cos(p.yaw)-p.wall.nz*sin(p.yaw)):0;
   const ahead=[x-sin(yaw)*20*cos(pitch),y+1.3-sin(pitch)*20,z-cos(yaw)*20*cos(pitch)];
   if(posing&&!net&&(!moved||finished)){stroll+=dt*30;while(stroll>=1){stroll--;crowdStep(1/30)}}      // the street stays alive behind the menu
   if(me.rag&&p.down<=0){me.rag.remove();me.rag=null}
   if(emote&&(!racing&&!posing||!p.ground||p.down>0||hypot(p.vx,p.vz)>1.5))emote=null;
-  emoteT+=mv;const arm=myArm(k), doing=show?.emote||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);jigTo(doing?.[2].tune);
+  emoteT+=mv;const arm=duet?null:myArm(k), doing=show?.emote||(duet?duet.emote&&['','',duet.emote]:null)||(fin?p.ground&&sp<2?EMOTES[me.wear.finish]:null:emote&&!dressing?EMOTES[emote]:null);jigTo(doing?.[2].tune);
   if(show){const s={x,y:y+show.h,z,yaw:p.yaw+stage.yaw,pose:show.pose,speed:show.speed,vy:show.vy,emote:show.emote,et:jigTime(stage.t),look:stage.act==='stand'&&[cam.position.x,cam.position.y,cam.position.z],arm};animate(me,s,mv)}
   else if(me.rag){dropGear(me);me.turn=0;me.rag.pull(p.x,p.z,p.vx,p.vz);me.rag.read(me.P,me.Q);me.oP.set(me.P);me.oQ.set(me.Q);me.fade=1;me.x=x;me.y=y;me.z=z;me.yaw=p.yaw}
-  else{animate(me,{x,y,z,yaw:p.yaw,emote:doing,et:jigTime(fin?party.t:emoteT),pose:doing?7:posing&&!fin?0:poseOf(p),speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead,arm},mv);mixFrom(me,mv,.4)}
-  clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=p.yaw+(show?stage.yaw:0);
+  else{animate(me,{...stand_,carry:duet?.carry,emote:doing,et:duet?duet.t:jigTime(fin?party.t:emoteT),pose:doing?7:posing&&!fin?0:poseOf(p),speed:sp,vy:p.vy,roll:side*(p.wslide?.5:-.3),wall:p.wall,look:posing&&(!fin||party.t>.8)?[cam.position.x,cam.position.y,cam.position.z]:ahead,arm},mv);mixFrom(me,mv,.4)}
+  clocks(me);upload(me,heroT,0);const dashing=show?show.dash:p.dashT>0||p.dive,fly=show||{speed:sp,vy:p.vy,pose:p.ground||p.wallrun?0:1},facing=stand_.yaw+(show?stage.yaw:0);
   wearOn(me,fly.speed,fly.vy,fly.pose===1,dashing,facing,mv);gearDraw(me,arm,{x,y,z,emote:doing,et:emoteT},formed_||stage.on,!stage.on,now);followPal(pal,x,y+(show?.h||0),z,facing,fly.speed,fly.vy,mv);drawStars(now);
   for(const q in me.props)me.props[q].visible=doing?.[2].prop===q;
   const alone=!(dressing&&stage.ghost);meMesh.visible=me.kit.visible=alone;for(const f of me.flows)f.meshes[0].visible=alone;if(pal.g)pal.g.visible=alone;
@@ -6619,7 +6632,7 @@ function draw(dt,now=performance.now()){
   $('aim').style.top=50-50*Math.tan(TILT)/Math.tan(cam.fov*Math.PI/360)+'%';
   // continuous effects: footsteps, scrape sparks, wind
   const stride=Math.floor(me.ph*2);
-  if(stride!==lastStep){lastStep=stride;if(racing&&(p.ground||p.wallrun)&&!p.slide&&!p.slip&&sp>2){sound('step',1,.9+Math.random()*.2);puff(x,y,z,2,DUST,1,1,.3)}}
+  if(stride!==lastStep){lastStep=stride;if(racing&&!duet?.rides&&(p.ground||p.wallrun)&&!p.slide&&!p.slip&&sp>2){sound('step',1,.9+Math.random()*.2);puff(x,y,z,2,DUST,1,1,.3)}}
   const scraping=racing&&sp>4&&((p.slide||p.slip)&&p.ground||p.wallrun);
   if(scraping&&(scuff-=mv)<0){scuff=.05;p.wallrun?decal(marks,14,x-p.wall.nx*(HW-.02),y+.35,z-p.wall.nz*(HW-.02),[p.wall.nz,0,-p.wall.nx],[p.wall.nx,0,p.wall.nz],.5,.8,DARK):decal(marks,14,x,groundAt(x,z,y+.3)+.02,z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.7,1.1,DARK)}
   if(scraping&&!(p.wallrun&&trailing('wall',x-p.wall.nx*.4,y+.2,z-p.wall.nz*.4,p.vx*.3,p.vz*.3,mv)))puff(x-(p.wallrun?p.wall.nx*.4:0),y+(p.wallrun?.2:0),z,p.wslide?5:2,rain&&!p.wallrun?ICE:SPARK,1.5,3,.35,p.vx*.3,p.vz*.3);
@@ -6700,7 +6713,7 @@ function enterCourse(m){                              // build the course the se
 }
 function beginRace(m){
   if(loading||!on_.link||m.mode!=='world'&&cityKey().split(':')[1]!=on_.courses[m.course].seed)return;     // not built yet: the server sends this again when we say we are ready
-  clearBodies();emote=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.spares.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
+  clearBodies();emote=on_.duo=null;on_.race=m;on_.names=new Map(m.players.map(q=>[q.id,q]));for(const h of m.phantoms)on_.names.set(h.id,h);on_.phantoms=m.phantoms;on_.bottles.clear();on_.spares.clear();on_.done=new Map(m.done.map(([id,t])=>[id,{id,t}]));on_.effects=[];on_.emotes.clear();
   on_.link.begin(m);m.bottles.forEach((b,i)=>(i?on_.spares:on_.bottles).set(m.id,{by:m.id,...b}));on_.watch=m.id?0:(m.players[0]?.id||0);on_.partied=false;on_.vel=new Map();if(on_.done.has(m.id)){on_.partied=true;NEXT(1)}yaw=pitch=0;on_.said=null;
   useSave(!net.solo);openCloset(false);audio();$('menu').hidden=true;playing=true;last=performance.now();document.activeElement?.blur();grabMouse();
   dots[1].hidden=true;
@@ -6715,7 +6728,7 @@ function onlinePause(){                               // the race does not wait:
 const offline=()=>{if(net&&!net.solo)leaveRace()};
 function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?.blur();grabMouse()}
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
-  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k]||k==='atk'&&edge.atk)b|=KEYBITS[k]}if(wheel_.on)b&=~(KEYBITS.atk|KEYBITS.altP|KEYBITS.specP|KEYBITS.ghostP)}if(inWorld()&&!laying)b|=armed<<ARMAT;for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
+  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k]||k==='atk'&&edge.atk)b|=KEYBITS[k]}if(wheel_.on)b&=~(KEYBITS.atk|KEYBITS.altP|KEYBITS.specP|KEYBITS.ghostP)}if(on_.duo&&!on_.duo.lead&&DUETS[on_.duo.id].ride)b&=KEYBITS.jumpP;if(inWorld()&&!laying)b|=armed<<ARMAT;for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
 }
 const racing_=()=>[...on_.names.values()].filter(q=>q.pid&&q.id!==on_.race.id&&!on_.done.has(q.id));
 const NEXT=d=>{const l=racing_();if(!l.length)return;const i=l.findIndex(q=>q.id===on_.watch);on_.watch=l[(i+d+l.length)%l.length].id};
@@ -6744,7 +6757,7 @@ function hideActor(o){if(o.gear)forgetGear(o);o.mesh.visible=o.kit.visible=false
 function shrink(o,k,x,y,z){const D=o.T.image.data;for(let j=0;j<NB;j++)for(let e=0;e<3;e++){const w=(j*3+e)*4,c=e?e===1?y:z:x;for(let i=0;i<3;i++)D[w+i]*=k;D[w+3]=D[w+3]*k+c*(1-k)}}
 function drawActor(o,a,mv,size=1){
   if(net?.mode==='world'?hypot(a.x-cam.position.x,a.z-cam.position.z)>165:abs(a.z-cam.position.z)>130){hideActor(o);return false}
-  o.mesh.visible=true;const speed=hypot(a.vx||0,a.vz||0);animate(o,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.emote?7:a.pose===4?0:a.pose===6?2:a.pose,speed,vy:a.vy||0,emote:a.emote,et:a.et,arm:a.arm=theirArm(a)},mv);clocks(o);upload(o,o.T,0);
+  o.mesh.visible=true;const speed=hypot(a.vx||0,a.vz||0);animate(o,{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pose:a.emote?7:a.pose===4?0:a.pose===6?2:a.pose,speed,vy:a.vy||0,carry:a.carry,emote:a.emote,et:a.et,arm:a.arm=theirArm(a)},mv);clocks(o);upload(o,o.T,0);
   if(a.arm||o.gear)gearDraw(o,a.arm,a,a.hand&512,false,performance.now());if(size<1){shrink(o,size,a.x,a.y+.8,a.z);hideFlows(o);o.kit.visible=false}else{wearOn(o,speed,a.vy||0,a.pose===1,a.pose===3,a.yaw,mv);for(const q in o.props)o.props[q].visible=a.emote?.[2].prop===q;if(o.pal.g){o.pal.g.visible=true;followPal(o.pal,a.x,a.y,a.z,a.yaw,speed,a.vy||0,mv)}}
   return true}
 function moves(o,a,mv){                               // the chosen effects of another player, worked out from how they move
@@ -6759,8 +6772,8 @@ const glassPool=[...Array(4)].map(()=>{const o=jar.clone();o.visible=false;scene
 const huntPad=new THREE.Group();huntPad.add(new THREE.Mesh(rbox(6,.25,6,0,-.125,0,.08,2),mat('#3b6f8f')),new THREE.Mesh(new THREE.TorusGeometry(2.2,.09,8,40).rotateX(Math.PI/2).translate(0,.06,0),mat('#bff3ff',{emissive:'#7fe6ff',emissiveIntensity:2.2})),new THREE.Mesh(new THREE.CylinderGeometry(2.1,2.1,40,24,1,true).translate(0,20,0),new THREE.MeshBasicMaterial({color:'#7fdcff',transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false})));huntPad.visible=false;scene.add(huntPad);
 function drawOnline(mv){
   const K=on_.link,back=DT-acc,now=performance.now();cam.updateMatrixWorld();for(const q of glassPool)q.visible=false;for(const q of plates_)q.visible=false;let gl_=0,pl_=0;
-  for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),e=a.act&&Object.hasOwn(EMOTES,a.act)?{e:EMOTES[a.act],t:now-a.et*1000}:on_.emotes.get(id);
-    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.et=(now-e.t)/1000;const D=SHOWS[showing_(e.e)];if(!D||a.et<D.len)a.emote=e.e}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);bubble(o,who.pid,now);moves(o,a,mv)}}
+  for(const [id,a] of on_.at||[]){if(id===on_.race.id)continue;const who=on_.names.get(id);if(!who)continue;const o=actor(id,who.wear),d=inWorld()?duetOf(id,a):null,e=a.act&&Object.hasOwn(EMOTES,a.act)?{e:EMOTES[a.act],t:now-a.et*1000}:on_.emotes.get(id);
+    if(e&&now-e.t>500&&hypot(a.vx,a.vz)>=1.5)on_.emotes.delete(id);else if(e&&hypot(a.vx,a.vz)<1.5&&a.pose===0){a.et=(now-e.t)/1000;const D=SHOWS[showing_(e.e)];if(!D||a.et<D.len)a.emote=e.e}if(d||o.aside?.k)Object.assign(a,besides(o,a.from,d,mv));if(d){a.hand&=512;a.et=d.t;a.carry=d.carry;if(d.emote)a.emote=['','',d.emote]}if(drawActor(o,a,mv)){tag(o,who.name,a.x,a.y,a.z);bubble(o,who.pid,now);moves(o,a,mv)}}
   for(const h of on_.phantoms){const o=actor(h.id,h.wear,true),a=phantomAt(h,net.T);if(!a){hideActor(o);continue}const b=phantomAt(h,max(0,net.T-3)),tp=!b||hypot(a.x-b.x,a.z-b.z)>3;Object.assign(a,tp?{vx:0,vy:0,vz:0}:{vx:(a.x-b.x)*40,vy:(a.y-b.y)*40,vz:(a.z-b.z)*40});
     a.x-=a.vx*back;a.y-=a.vy*back;a.z-=a.vz*back;if(drawActor(o,a,mv))tag(o,net.mode==='ghost'?`${h.name} ${fmt(h.t)}`:h.name,a.x,a.y,a.z,true)}
   for(const g of net.rel){const id='g'+g.id,left=g.t0+HOLDS+FADES-net.T;if(net.T<g.t0)continue;if(left<=0){dropActor(id);continue}
@@ -6878,6 +6891,7 @@ function nearest(){let best=null,d0=7;for(const [id,a] of on_.at||[]){const q=on
 const byFire=()=>{const h=inWorld()&&ISLANDS[on_.race.region].hearth;return !!h&&hypot(p.x-h[0],p.y-h[1],p.z-h[2])<6.5}, maySit=()=>byFire()&&emote!=='sit'&&p.ground&&hypot(p.vx,p.vz)<=1.5;
 function interact(){
   if(!inWorld())return;const a=waiting_();if(a){asks.shift();send_({k:'accept',pid:a.pid});return}
+  if(on_.duo)return send_({k:'part'});const o=offered();if(o)return send_({k:'duo',pid:o.pid});
   const u=usable();if(u)return u.go();if(maySit())return doEmote(Object.keys(EMOTES).indexOf('sit'));
   const q=nearest();if(q){send_({k:'greet',pid:q.pid});if(p.ground&&hypot(p.vx,p.vz)<1.5){emote='wave';emoteT=0}}
 }
@@ -6885,7 +6899,7 @@ const TIPS=['{f}, {l}, {b} and {r} to run, {jump} to jump. Hold {jump} while you
 function hudWorld(now){
   drawSigns(now);if(now-(on_.drawn||0)<200)return;on_.drawn=now;const R=ISLANDS[on_.race.region],n=on_.names.size;
   const where=on_.race.host?on_.race.host.pid===on_.you?.id?'Your island':on_.race.host.name+"'s island":net.region==='home'?'Your island':R.name;$('sub').textContent=(net.solo?where+(land?` (seed ${land.seed})`:''):`${where}, ${n===1?'nobody else here yet':n+' players here'}`)+(land?`. ${landWhere()}`:'')+(life?.event?`. ${EVENTS[life.event.id].name}, ${max(0,Math.ceil((life.event.until-net.T)/120))} s`:'')+(on_.wait?`. Looking for a race, ${on_.wait.since} s`:on_.room?'. In a race lobby: Esc to see it':'');
-  const a=waiting_(),q=nearest(),u=usable(),say=a?`F: join ${a.name}'s party`:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
+  const a=waiting_(),q=nearest(),u=usable(),o=offered(),D=on_.duo,say=a?`F: join ${a.name}'s party`:D?D.id!=='piggy'?'F: let go':D.lead?'F: put them down':'F: get down':o?'F: '+o.say:u?u.say:maySit()?'F: sit by the fire':q?`F: wave to ${q.name}`:'';$('prompt').hidden=!say;$('prompt').textContent=say.replace(/^F:/,()=>K('use')+':');
   const age=(now-on_.arrived)/1000,tip=TIPS.slice(0,net.solo?-1:undefined)[age/9|0];$('hint').hidden=!tip||!!say;if(tip)$('hint').textContent=tell(tip);
   $('racers').replaceChildren(...party_.list.filter(q=>q.pid!==on_.you?.id).map(q=>el('li',{},el('span',{}),el('span',{},q.name),el('span',{},q.at===R.name?'here':q.at))));
 }
@@ -7716,6 +7730,49 @@ function drawShots(now){
   for(const [id,s] of life.shots){const t=(now-s.at)/1000,L=SHOT[s.kind];if(t>4){life.shots.delete(id);continue}const o=of(id,()=>L.make?.()||new THREE.Mesh(L.G??=L.g(),L.M??=L.m())),vy=s.vy-s.g*t;o.position.set(s.x+s.vx*t,s.y+s.vy*t-s.g*t*t/2,s.z+s.vz*t);L.move?.(o,s,t);if(!L.free)o.lookAt(o.position.x+s.vx,o.position.y+vy,o.position.z+s.vz);if(!calm&&L.c&&Math.random()<.7)puff(o.position.x,o.position.y,o.position.z,1,L.trail||L.c,.6,.4,.3)}
   life.discs=life.discs.filter(o=>o.to>net.T);for(const d of life.discs){const o=of('d'+d.id,()=>new THREE.Mesh(discG,discM)),left=d.to-net.T;o.position.set(d.x,d.y,d.z);o.rotation.y=calm?0:now/2600;o.visible=net.T>=d.from&&(left>240||calm||sin(now/60)>-.2)}
   for(const o of [...wild.children])if(o.shot!==undefined&&!keep.has(o.shot))wild.remove(o)}
+/* ---------- Emotes for two: the page's side ----------
+   One player offers and holds a waiting pose (EMOTES, marked duo). Whoever stands close may accept with F, and the server pairs them: see duo() in world.js.
+   While it lasts both are drawn from one place, the leader's, and by one clock, so that hands meet however late the news of the other arrives. The leader does the main thing.
+   at(t,lead,mate): where to stand, in the leader's own directions: right, up, back, turned by. lead and follow: poses, like EMOTES */
+const PAIR=/^(\w+)([<>])(\d+)$/, GAP_=.95, fixed_=k=>routine(1,[[0,k]]), pose_=(o,R,b=0)=>strike(o,R,b);
+const spot_=(o,x,y,z)=>{const c=cos(o.yaw),s=sin(o.yaw);return [o.x+x*c+z*s,y,o.z-x*s+z*c]}, hold_=(o,x,y,z)=>{reach(o,3,4,-1,...spot_(o,-x,y,z),-.15,-.25,0);reach(o,5,6,-1,...spot_(o,x,y,z),.15,-.25,0)};
+/* Jumping in circles is measured from a video of two friends: a hop every 0.519 s, once round in 3.43 s, how high the head is through a hop, the lean (12 to 16 degrees) and the bend of the arms.
+   Their feet are mostly out of the picture, so the legs are posed after the few moments that show them */
+const ROUND={beat:.519,round:3.43,rise:.2,y:[1,.94,.76,.56,.3,.09,0,.11,.36,.63,.85,.96]}, hopAt=t=>t/ROUND.beat+.5, hopY=t=>{const b=(hopAt(t)%1)*12,i=b|0;return (ROUND.y[i]+(ROUND.y[(i+1)%12]-ROUND.y[i])*(b-i))*ROUND.rise*min(1,t/.5)};
+const ROUNDS=routine(1,[[0,{C:[-.21,0,0],N:[.2,0,0],LL:[-.2,-1,-.35,-.1,-1,.45],RL:[.2,-1,-.35,.1,-1,.4],F:[-.4,-.4]}],[.25,{C:[-.23,0,0],LL:[-.35,-1,.05,-.25,-.8,.6],RL:[.4,-1,-.3,.15,-1,.1],F:[-.3,0]}],
+  [.5,{C:[-.28,0,0],LL:[-.5,-.85,.25,-.35,-.35,.9],RL:[.25,-1,-.5,.05,-1,.5],F:[-.6,0]}],[.75,{C:[-.2,0,0],LL:[-.25,-1,-.05,-.15,-1,.45],RL:[.15,-1,.02,.05,-1,.1],F:[-.4,-.5]}]]);
+const hopper={crisp:true,go(o,t){pose_(o,ROUNDS,hopAt(t));return [0,hopY(t)]},hands(o){hold_(o,.16,o.P[4]+.02,-.51)}};
+const KISSES={lean:fixed_({C:[-.16,0,0],N:[.05,0,.2],LL:[-.12,-1,-.1,0,-1,.12],RL:[.14,-1,.12,0,-1,.14]}),up:fixed_({C:[-.12,0,0],N:[.14,0,.2],LL:[-.1,-1,0,0,-1,.05],RL:[.12,-1,.05,.05,-.15,1],F:[-.45,-.6]})};
+const near_=t=>smooth(.25,1,t)*(1-smooth(2.1,2.8,t)), kissing=(key,x,y)=>({go(o,t){pose_(o,t>.9&&t<2.3?key:KISSES.lean)},hands(o,t){const k=near_(t);if(k>.3)hold_(o,x,o.P[4]+y,-.38)}});
+const HUGS={jump:.35,up:.85,spin:1.1,down:4.7,len:5.4,arms:fixed_({LA:[-.5,-.35,-.8,.1,.1,-1],RA:[.5,-.35,-.8,-.1,.1,-1],C:[.12,0,0],N:[-.12,0,0],LL:[-.25,-1,-.12,0,-1,.15],RL:[.25,-1,-.12,0,-1,.15]}),
+  lie:fixed_({LA:[-.7,.35,-.4,-.5,.5,.3],RA:[.3,-.6,-.7,-.6,.1,-.7],C:[-.25,0,0],N:[-.35,.35,0],LL:[-.1,.05,-1,0,-1,-.1],RL:[.1,.22,-1,0,-1,-.25],F:[-.5,-.5]}),reach:fixed_({LA:[-.4,.5,-.8,0,.4,-1],RA:[.4,.5,-.8,0,.4,-1],C:[-.1,0,0],LL:[-.15,-1,-.4,0,-1,.6],RL:[.15,-1,-.2,0,-1,.7],F:[-.4,-.4]})};
+const heldUp=t=>smooth(HUGS.jump,HUGS.up,t)*(1-smooth(HUGS.down,HUGS.len-.1,t)), spinOf=t=>(calm?1:3)*Math.PI*2*smooth(HUGS.spin,HUGS.down,t);
+const RIDER=fixed_({LA:[-.1,-.1,-1,.45,-.35,-.8],RA:[.1,-.1,-1,-.45,-.35,-.8],C:[-.2,0,0],N:[.2,.25,.1],LL:[-.7,-.3,-.8,.1,-.75,-.5],RL:[.7,-.3,-.8,-.1,-.75,-.5],F:[-.3,-.3]});
+const DUETS={
+  hop:{at(t,lead){const f=(t<.6?t*t/1.2:t-.3)/ROUND.round*Math.PI*2+(lead?0:Math.PI);return [sin(f)*.51,0,cos(f)*.51-GAP_/2,f]},lead:hopper,follow:hopper},
+  kiss:{at(t,lead){const g=GAP_-near_(t)*.27;return lead?[0,0,(g-GAP_)/2,0]:[0,0,-(GAP_+g)/2,Math.PI]},lead:kissing(KISSES.lean,.24,-.05),follow:kissing(KISSES.up,.17,.08),
+    each(o,t,was,x,y,z){if(was<1.15&&t>=1.15)puff(x,y+1.45,z,calm?6:16,HEARTS_,1.2,1.6,1.4)}},
+  hug:{at(t,lead){const k=heldUp(t),s=spinOf(t),hop=sin(clamp((t-HUGS.jump)/(HUGS.up-HUGS.jump),0,1)*Math.PI)*.18;if(lead)return [0,0,0,s];const x=.2*k,z=-GAP_+(GAP_-.46)*k,c=cos(s),n=sin(s);return [x*c+z*n,.24*k+hop,-x*n+z*c,s+Math.PI*(1-k*.5)]},
+    lead:{go(o,t){pose_(o,HUGS.arms);return [.1*heldUp(t),0]},hands(o,t){const k=heldUp(t);if(k>.35){reach(o,5,6,-1,...spot_(o,.33,o.y+.74,-.46),.2,-.3,0);reach(o,3,4,-1,...spot_(o,-.1,o.y+.72,-.46),-.2,-.3,0)}}},
+    follow:{go(o,t){const k=heldUp(t);pose_(o,k>.45?HUGS.lie:HUGS.reach);o.th[1]=o.th[1]*(1-k)+o.rig.rest[0][1]/o.rig.leg*k;return [1.2*k,0]}}},
+  piggy:{ride:true,at(t,lead,mate){if(lead)return [0,0,0,0];const dx=mate.P[3]-mate.x,dz=mate.P[5]-mate.z,c=cos(mate.yaw),s=sin(mate.yaw);return [dx*c-dz*s,mate.P[4]-mate.y-.36+sin(clamp(t/.4,0,1)*Math.PI)*.2,dx*s+dz*c+.4,0]},      // sits on the leader's back, wherever running has moved it to since the last picture
+    lead:null,follow:{go(o,t){pose_(o,RIDER);o.th[1]=o.rig.rest[0][1]/o.rig.leg;return [-.12,0]}}}
+};
+function carrying(o){                                 // the arms of whoever carries somebody: back, round the knees
+  hold_(o,.3,o.P[1]+.04,-.02)}
+/* Who is with whom. Mine comes from the server at once, the others' with their place */
+function duetOf(id,a){
+  const mine=id===on_.race?.id,m=!mine&&a.act&&PAIR.exec(a.act),D=mine?on_.duo:m&&Object.hasOwn(DUETS,m[1])?{id:m[1],lead:m[2]==='>',with:+m[3]}:null;if(!D)return null;
+  const us=mine||on_.duo&&D.with===on_.race.id,F=D.lead?a:D.with===on_.race.id?on_.here:on_.at.get(D.with)?.from,mate=D.with===on_.race.id?me:crew.get(D.with),E=DUETS[D.id];if(!F||!mate&&E.ride&&!D.lead)return null;
+  const t=us?(performance.now()-on_.duo.t0)/1000:a.et,[x,y,z,w]=E.at(t,D.lead,mate),c=cos(F.yaw),s=sin(F.yaw);
+  return {t,F,E,lead:D.lead,emote:D.lead?E.lead:E.follow,carry:!!E.ride&&D.lead,rides:!!E.ride&&!D.lead,to:{x:F.x+x*c+z*s,y:F.y+y,z:F.z-x*s+z*c,yaw:F.yaw+w}}}
+/* From where somebody really is to their place beside the other, and back again when it is over */
+function besides(o,a,d,dt){
+  const q=o.aside||={k:0,x:0,y:0,z:0,yaw:0};if(d){const w=d.to.yaw-a.yaw;Object.assign(q,{x:d.to.x-a.x,y:d.to.y-a.y,z:d.to.z-a.z,yaw:Math.atan2(sin(w),cos(w))});if(d.E.each&&d.lead)d.E.each(o,d.t,o.duoT??0,(d.to.x+d.F.x-sin(d.F.yaw)*GAP_)/2,d.F.y,(d.to.z+d.F.z-cos(d.F.yaw)*GAP_)/2)}
+  o.duoT=d?.t;q.k=clamp(q.k+(d?dt:-dt)/.3,0,1);const s=smooth(0,1,q.k);return {x:a.x+q.x*s,y:a.y+q.y*s,z:a.z+q.z*s,yaw:a.yaw+q.yaw*s}}
+Object.assign(HEAR,{duo(m){on_.duo=m.id?{id:m.id,lead:m.lead,with:m.with,t0:performance.now()}:null;emote=null;if(m.id&&DUETS[m.id].ride)toast(tell(m.lead?'{use} puts them down. Run and jump as you like':'{use} gets you down'),2600)}});
+function offered(){                                   // the closest player who is waiting for somebody
+  let best=null,d0=4.5;for(const [id,a] of on_.at||[]){const q=on_.names.get(id),D=q&&Object.hasOwn(EMOTES,a.act||'')&&EMOTES[a.act][2].duo;if(!D||id===on_.race.id)continue;const d=hypot(a.x-p.x,a.y-p.y,a.z-p.z);if(d<d0){d0=d;best={...q,say:D.say.replace('*',q.name)}}}return best}
 /* ---------- Controls: which key, mouse button and controller button does what ----------
    Every action has two inputs and a button of a controller. Mouse buttons count as keys called Mouse0, Mouse1 and Mouse2, and either Shift is the same key.
    Actions live in three layers. Within a layer a key does one thing. A weapon in hand, or building, lays its own keys over the few of the ground layer that may be covered (COVER) */
@@ -7734,6 +7791,7 @@ const byDefault=()=>Object.fromEntries(Object.entries(ACTIONS).map(([a,[,k,pad]]
 const bind=(()=>{                                    // your own keys over the defaults. A saved set that contradicts itself is ignored
   const own=byDefault();let s;try{s=JSON.parse(localStorage.getItem('ghost-route-keys'))||{}}catch{s={}}
   for(const a in own){const q=s[a];if(Array.isArray(q?.keys)&&q.keys.length===2&&q.keys.every(c=>typeof c==='string'&&c.length<20)&&q.keys.some(c=>c))own[a].keys=[...q.keys];if(Number.isInteger(q?.pad)&&q.pad>=-1&&q.pad<16&&q.pad!==9)own[a].pad=q.pad}
+  if(Object.keys(s).length)for(const a in own)if(!s[a]&&Object.keys(own).some(b=>s[b]&&meet(a,b)&&own[b].keys.some(c=>c&&own[a].keys.includes(c))))own[a].keys=['',''];      // something new never takes a key you gave away
   const twice=Object.keys(own).some((a,i,l)=>l.slice(i+1).some(b=>meet(a,b)&&own[a].keys.some(c=>c&&own[b].keys.includes(c))));return twice?byDefault():own})();
 const K=a=>touching&&TOUCH_NAME[a]?a==='ghost'&&inWorld()?'Punch':TOUCH_NAME[a]:keyName(bind[a].keys[0]||bind[a].keys[1]), tell=s=>(touching?s.replace('{f}, {l}, {b} and {r} to run, {jump} to jump','Left thumb runs, right thumb looks, {jump} jumps').replace('Hold {wheel} for','Tap {wheel} for').replace('hit them or press {use}','hit them or tap {use}').replace('press {use}','tap this').replace('Press {say}','{say} is'):s).replace(/\{(\w+)\}/g,(m,a)=>bind[a]?K(a):m);      // {use} in a text becomes the key you chose
 const codeOf=e=>e.code==='ShiftRight'?'ShiftLeft':e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));

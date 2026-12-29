@@ -1,0 +1,34 @@
+// node test/test_duo.js : emotes for two. The server's rules, then two browsers: offer, accept, hands that meet, a ride that keeps up, and how each one ends. About 40 s
+const assert=require('assert'),openStore=require('../store'),{World}=require('../world'),{CATALOGUE,THINGS}=require('../sim');
+const {EMOTES}=CATALOGUE;
+function rules(){
+  const hub={D:openStore(':memory:'),worlds:new Set(),savePlace(){},savePlaces(){},embers(){},earn:()=>false,helps:()=>false,portal(){}},W=new World(hub,'haven',40),heard=[[],[],[]];
+  const pl=[1,2,3].map(id=>({id,name:'P'+id,wear:{},on:true,won:{chests:[],lights:[],finds:[],made:[],beat:[],done:[],quest:{},bag:{}},send(m){if(typeof m==='object'&&!Buffer.isBuffer(m)&&!(m instanceof Uint8Array))heard[id-1].push(m);return true}}));
+  for(const q of pl){W.add(q);W.ready(q)}const [a,b,c]=W.seats,put=(s,x,z,yaw=0)=>W.put(s,{x,y:.05,z,yaw}),keys=[0,0,0],go=n=>{while(n--){W.T++;W.seats.forEach((s,i)=>s.q.set(W.T,[keys[i],0,0]));W.life.foes.length=0;W.tick()}},K=THINGS.KEYBITS??W.S.KEYBITS,said=i=>heard[i].filter(m=>m.k==='duo').at(-1);
+  const both=id=>{put(a,0,24);put(b,1.5,22.5);go(3);W.emote(pl[0],id);W.duo(pl[1],1)};
+  put(a,0,24);put(b,1.5,22.5);put(c,0,60);go(3);W.duo(pl[1],1);assert(!a.duo,'nobody is paired who did not offer');W.emote(pl[0],'wave');W.duo(pl[1],1);assert(!a.duo,'a wave is no offer');
+  W.emote(pl[0],'hug');W.duo(pl[2],1);assert(!a.duo,'too far away');W.duo(pl[0],1);assert(!a.duo,'not with yourself');W.duo(pl[1],1);assert(a.duo?.lead&&!b.duo.lead&&a.act==='hug>'+b.id&&b.act==='hug<'+a.id,'who offers leads');
+  assert.deepEqual([said(0),said(1)],[{k:'duo',id:'hug',lead:true,with:b.id},{k:'duo',id:'hug',lead:false,with:a.id}]);assert(Math.abs(b.r.p.x)<.01&&Math.abs(b.r.p.z-23.05)<.01,'face to face');
+  put(c,1,24);W.duo(pl[2],1);assert(a.duo.with===b,'two are enough');W.emote(pl[1],'wave');assert(b.act[3]==='<');go(EMOTES.hug[2].duo.len*120+5);assert(!a.duo&&!b.duo&&!a.act&&!b.act&&!said(0).id&&!said(1).id,'the hug ends by itself');
+  both('hop');go(1500);assert(a.duo,'jumping goes on');keys[1]=K.f;go(60);assert(!a.duo&&!b.act,'until one of them walks off');keys[1]=0;go(60);
+  both('kiss');W.leave(pl[1]);assert(!a.duo&&!a.act,'or leaves');W.add(pl[1]);W.ready(pl[1]);const d=W.seat(pl[1]);W.seats=[a,d,c];
+  // a ride: the rider is wherever the carrier is, whatever keys they press, until they jump off
+  put(a,0,24);put(d,1.5,22.5);go(3);W.emote(pl[0],'piggy');W.duo(pl[1],1);const at=a.r.p.z;keys[0]=K.f;keys[1]=K.b;go(120);assert(a.duo&&at-a.r.p.z>4,'it runs');for(const k of 'xyz')assert.equal(a.r.p[k],d.r.p[k]);keys[0]=K.f|K.jump|K.jumpP;go(1);keys[0]=K.f|K.jump;go(20);assert(a.duo&&a.r.p.y>.5&&d.r.p.y===a.r.p.y,'and jumps');
+  keys[0]=keys[1]=0;go(200);assert(a.duo);keys[1]=K.jump|K.jumpP;go(1);keys[1]=0;assert(!a.duo&&!d.duo,'the rider jumps off');go(30);assert(Math.hypot(a.r.p.x-d.r.p.x,a.r.p.z-d.r.p.z)>.5);
+  put(a,0,24);put(d,1.5,22.5);go(200);W.emote(pl[0],'piggy');W.duo(pl[1],1);assert(a.duo);keys[0]=K.f|K.jump|K.jumpP;go(1);keys[0]=K.f|K.jump;go(12);assert(a.duo);keys[0]=K.f|K.dashP;go(3);assert(!a.duo,'a dash puts them down')}
+const nap=ms=>new Promise(f=>setTimeout(f,ms));
+async function pages(){
+  const {chromium}=require('playwright'),{serve}=require('../server'),srv=await serve({port:0,data:':memory:'}),br=await chromium.launch(),errs=[];
+  const open=async name=>{const pg=await (await br.newContext({viewport:{width:480,height:300}})).newPage();pg.setDefaultTimeout(25000);pg.on('pageerror',e=>errs.push(e.stack));await pg.addInitScript(()=>{for(const k of ['drawElements','drawArrays','drawElementsInstanced','drawArraysInstanced'])WebGL2RenderingContext.prototype[k]=()=>{}});
+    await pg.goto(`http://localhost:${srv.port}/`);await pg.waitForFunction(()=>window.game?.on_.you);await pg.click('#toOnline');await pg.fill('#onWho',name);await pg.keyboard.press('Enter');await pg.click('#online >> text="Enter the world"');await pg.waitForFunction(()=>game.net?.mode==='world'&&game.net.T>0&&document.getElementById('load').hidden);return pg};
+  const A=await open('Ada'),B=await open('Bo'),W=[...srv.worlds][0],[s,f]=W.seats,put=(q,x,z,yaw=0)=>{W.life.foes.length=0;W.put(q,{x,y:.05,z,yaw})},prompt=(pg,t)=>pg.waitForFunction(t=>new RegExp(t).test(document.getElementById('prompt').textContent),t);
+  const begin=async key=>{put(s,0,24);put(f,1.5,22.5);await nap(700);await A.keyboard.press(key);await prompt(B,'hands|arms|back|kiss');const say=await B.textContent('#prompt');await B.keyboard.press('f');for(const pg of [A,B])await pg.waitForFunction(()=>game.on_.duo);return say};
+  // the largest gap between the hands that hold each other, over a second, as this browser draws it
+  const hands=pg=>pg.evaluate(async()=>{const G=game,o=G.crew.get(G.on_.duo.with),tip=(q,j)=>{const x=j===4?-.26:.26,i=j*4,[a,b,c,w]=q.Q.slice(i,i+4),ty=2*c*x,tz=-2*b*x;return [q.P[j*3]+x+b*tz-c*ty,q.P[j*3+1]+w*ty-a*tz,q.P[j*3+2]+w*tz+a*ty]};let far=0,low=9,high=0;for(const end=performance.now()+1200;performance.now()<end;await new Promise(requestAnimationFrame))for(const [i,j] of [[4,6],[6,4]]){const u=tip(G.me,i),v=tip(o,j);far=Math.max(far,Math.hypot(u[0]-v[0],u[1]-v[1],u[2]-v[2]));low=Math.min(low,G.me.P[1]);high=Math.max(high,G.me.P[1])}return [far,high-low]});
+  assert.match(await begin('l'),/F: take Ada’s hands/);await nap(1000);for(const [n,r] of Object.entries({leader:await hands(A),follower:await hands(B)}))assert(r[0]<.2&&r[1]>.1,`${n}: hands hold, and they hop: ${r.map(v=>v.toFixed(3))}`);
+  await prompt(A,'let go');await A.keyboard.press('f');for(const pg of [A,B])await pg.waitForFunction(()=>!game.on_.duo);
+  assert.match(await begin('u'),/jump into Ada’s arms/);await nap(2300);const up=await A.evaluate(()=>{const o=game.crew.get(game.on_.duo.with);return o.P[1]-o.P[1+27]});await A.waitForFunction(()=>!game.on_.duo);assert(up<.35,'carried lying, feet up: '+up);
+  // the ride, seen by both: the rider stays on the back at a run, and the rider's own camera goes along
+  assert.match(await begin('k'),/climb on Ada’s back/);await nap(600);await A.keyboard.down('w');await nap(900);const ride=pg=>pg.evaluate(async()=>{let far=0;for(const end=performance.now()+900;performance.now()<end;await new Promise(requestAnimationFrame)){const o=game.crew.get(game.on_.duo.with);far=Math.max(far,Math.hypot(game.me.P[3]-o.P[3],game.me.P[5]-o.P[5]))}return far});const g=await Promise.all([ride(A),ride(B)]);assert(g.every(v=>v<.95),'on the back at a run: '+g);
+  await A.keyboard.up('w');await prompt(B,'get down');await B.keyboard.press('Space');for(const pg of [A,B])await pg.waitForFunction(()=>!game.on_.duo);assert(!errs.length,errs[0]);await br.close()}
+(async()=>{const w=process.argv[2];if(w!=='pages')rules();if(w!=='rules')await pages();console.log('duo: all good');process.exit(0)})().catch(e=>{console.error(e.stack.slice(0,900));process.exit(1)});

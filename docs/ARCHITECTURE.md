@@ -130,6 +130,9 @@ Technical limits found:
 67. **Everything can come down.** Trees, rocks, walls, what stands in caves and whole landmarks have a number (`idOf`), take blows, and fall when they are worn out or when the ground under them has been dug away; so does a piece of rock that hangs on nothing. Where they land they burst into materials. They stand there again later, once nobody is near (`FELL` in `gather.js`). Falling things do not hurt anybody.
 68. **The pickaxe and the rod are weapons without a price.** Everybody has both from the start (`tool` in `weapons.js`), and a workbench makes them better, one step after the other (`TOOLS` in `items.js`). The other weapons and bare hands fell things too, only slower; they do not dig.
 69. **Under the ground only what can be seen is drawn.** Each lump of 16 m knows which of its sides are joined by open space. Going from the camera's lump through those sides, inside the picture, finds the rest. If no way out is in sight, the trees and the grass above are left out as well. Light down there is worked out once for each corner; only the lamp you carry is live.
+70. **An emote for two is an offer and an answer.** The first one holds a waiting pose, an emote like any other, and that is their yes to whoever is close. The other one's `duo` is the second yes. The server checks both, puts the second one in place and pairs them (`duo()` and `part()` in `world.js`). Either ends it at any moment: by walking, by `part`, by leaving. A blocked player cannot answer.
+71. **A pair is drawn from one place and by one clock,** the leader's (`duo_page.js`). Each browser knows its own player sooner than the other one, and hands would miss by that difference. On a piggyback ride the server puts the rider where the carrier is, every tick, so a ride goes nowhere the carrier cannot.
+72. **Jumping in circles is measured, not copied.** From a video of two friends come the beat (0.519 s), the turning (3.43 s a round), the height of the head through a hop, the lean and the bend of the arms. The feet are mostly outside that picture and are posed. The video itself is not in the project.
 
 ## Speed and safety: what is used and where
 
@@ -165,6 +168,7 @@ Not used, because it would not help here:
 | --- | --- |
 | `name {name}` | Claim or change a name |
 | `world`, `here`, `away` | Ask for the world; the island is built, start sending; leave |
+| `duo {pid}`, `part` | Say yes to somebody's emote for two; let go |
 | `greet {pid}`, `friendly {pid}` | Wave to, or befriend, somebody on the same island |
 | `say {text, to}`, `block`, `unblock`, `blocked`, `report {pid, why}` | Chat and dealing with others |
 | `save {n, at, fits, prefs}` | Outfits and settings |
@@ -197,9 +201,10 @@ Not used, because it would not help here:
 | `node`, `got`, `crafted`, `nocraft` | A plant was used up or is back; what you picked up; how making went |
 | `built {p, from}`, `unbuilt {id, to}`, `nobuild {why}` | A piece from this tick on, or until it; why not |
 | `myhome`, `claimed` | Your island's settings; it is now yours |
+| `duo {id, lead, with}`, `duo` | You are paired with a seat; it is over |
 | `said`, `hushed`, `blocked`, `befriended` | Chat and dealing with others |
 
-A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, (hand, its start tick,) ticks between updates]`. `hand` is there for players: the weapon (0 to 10) + 16 x the attack's place in `ATTACKS` (0: none) + 256 while charging + 512 in the wand's outfit. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`) plus 8 for each attack further on in its `moves`, the emote its hearts and the emote's start the moment the state began.
+A row in `ps` is `[seat, x cm, y cm, z cm, yaw x100, pose, emote, emote start tick, (hand, its start tick,) ticks between updates]`. An emote for two reads `hug>12` for the one who leads and `hug<5` for the other, with the partner's seat. `hand` is there for players: the weapon (0 to 10) + 16 x the attack's place in `ATTACKS` (0: none) + 256 while charging + 512 in the wand's outfit. For a creature the pose is its state (`IDLE_` to `GONE` in `src/life.js`) plus 8 for each attack further on in its `moves`, the emote its hearts and the emote's start the moment the state began.
 
 ## Adding a region
 
@@ -250,4 +255,5 @@ A new weapon is an entry in `WEAPONS` (`src/weapons.js`, described at its top), 
 | 7 | Landmarks, floating islands and the ways up to them in the endless land | Done, covered by `test/test_wonders.js` |
 | 8 | Caves, digging, felling, the pickaxe and the rod | Done, covered by `test/test_caves.js`; looks checked in screenshots |
 | Graphics | Sky light, soft shadows, mirrors in the world, grain, light through snow and leaves, light shafts, quality levels | Done, covered by `test/test_touch.js` and looked at in screenshots |
+| Emotes for two | Kiss, piggyback ride, jumping in circles, princess hug, in the shared world | Done, covered by `test/test_duo.js`; looks checked in screenshots |
 | Phones and tablets | Touch controls and layouts | Done, covered by `test/test_touch.js` |

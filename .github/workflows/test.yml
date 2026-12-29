@@ -24,3 +24,4 @@ jobs:
       - run: node --no-warnings test/test_menu.js
       - run: node --no-warnings test/test_solo.js
       - run: node --no-warnings test/test_touch.js
+      - run: node --no-warnings test/test_duo.js pages

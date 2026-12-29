@@ -1,6 +1,6 @@
 // The game online: serves the page, runs the shared world and the races.  node server.js   (settings: config.js)
 const http=require('http'),path=require('path'),fs=require('fs'),zlib=require('zlib'),{WebSocketServer}=require('ws');
-const {page,COURSES,ISLANDS,THINGS,openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat'),{Doors}=require('./doors');
+const {page,COURSES,ISLANDS,THINGS,CATALOGUE:{EMOTES},openSim}=require('./sim'),{ROOF}=openSim(0),{Room}=require('./room'),{World}=require('./world'),{Parties}=require('./party'),{cleanName}=require('./names'),config=require('./config'),openStore=require('./store'),{cleanWear,owned,mayEmote,cleanSave}=require('./progress'),{Chat}=require('./chat'),{Doors}=require('./doors');
 const CALL=5000, MODES=['race','ghost','hunt'], int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 
 /* Matchmaking: whoever has waited longest is matched first, with players of a similar rating. The longer the wait, the wider the net */
@@ -122,6 +122,7 @@ function serve({port,data,html:source=page,...more}={}){
     use(pl,m){if(['chest','bell','node','fish'].includes(m.what)&&int(m.i,0,2**32-1))pl.world?.use(pl,m.what,m.i)},
     form(pl,m){pl.world?.form(pl,m.show)},
     greet(pl,m){if(int(m.pid,1,1e12)&&!D.apart(pl.id,m.pid))pl.world?.greet(pl,m.pid)},
+    duo(pl,m){if(!int(m.pid,1,1e12))return;if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});pl.world?.duo(pl,m.pid)}, part(pl){pl.world?.part(pl.world.seat(pl))},
     invite(pl,m){const o=int(m.pid,1,1e12)&&online.get(m.pid);if(!o||!(pl.world&&pl.world===o.world||D.friends(pl.id).some(f=>f.pid===m.pid)))return pl.send({k:'no',why:'They are not here any more.'});if(D.apart(pl.id,m.pid))return pl.send({k:'no',why:'One of you has blocked the other.'});
       if(Date.now()-(pl.asked||0)<1000)return;pl.asked=Date.now();const why=parties.invite(pl.id,m.pid);if(!why)o.send({k:'invited',pid:pl.id,name:pl.name});said(pl,why,`Invitation sent to ${o.name}.`)},
     accept(pl,m){if(int(m.pid,1,1e12)){const why=parties.accept(pl.id,m.pid);if(why)pl.send({k:'no',why})}},
@@ -178,7 +179,7 @@ function serve({port,data,html:source=page,...more}={}){
     challenge(pl,m){                                  // send my best run on a course to somebody
       if(!int(m.course,0,COURSES.length-1)||!int(m.pid,1,1e12)||m.pid===pl.id||!D.player(m.pid)||D.apart(pl.id,m.pid))return;const r=D.myRun(pl.id,m.course);if(!r)return pl.send({k:'no',why:'Finish this course first, then send your time.'});
       if(D.sent(pl.id,Date.now()-36e5)>=20)return pl.send({k:'no',why:'That is a lot of challenges. Wait a while before sending more.'});tell(m.pid,'challenge',pl.id,m.course,r.t,D.pb(m.pid,m.course),r.id);pl.send({k:'ok',text:'Challenge sent.'})},
-    emote(pl,m){if(!mayEmote(m.id,pl.won)&&!(m.id==='sit'&&pl.world?.byFire(pl)))return;const s=pl.room?.live&&pl.room.seat(pl);if(!s)return pl.world?.emote(pl,m.id);
+    emote(pl,m){if(!mayEmote(m.id,pl.won)&&!(m.id==='sit'&&pl.world?.byFire(pl)))return;const s=pl.room?.live&&pl.room.seat(pl);if(!s)return pl.world?.emote(pl,m.id);if(EMOTES[m.id][2].duo)return;
       const p=s.r.p;if(p.ground&&p.y>ROOF-1)hub.earn(pl,'secrets','roof');pl.room.all({k:'emote',id:s.id,e:m.id})},
   };
   function claim(pl,name,told){                       // told: the player pressed a button and waits for a plain answer
