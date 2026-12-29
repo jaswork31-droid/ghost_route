@@ -129,7 +129,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
 .tb{position:absolute;min-height:0;width:var(--u);height:var(--u);padding:0;border-radius:50%;background:#10302f99;border:2px solid #fff3d966;font-size:clamp(13px,3.4vmin,17px);line-height:1;touch-action:none}.tb.on{background:var(--hot);border-color:var(--cream)}
 .tb[data-t=jump]{width:calc(var(--u)*1.35);height:calc(var(--u)*1.35);right:var(--r);bottom:var(--b);background:#e2452bb8;font-size:clamp(16px,4.4vmin,22px)}
 .tb:is([data-t=dash],[data-t=place]){right:calc(var(--r) + var(--u)*1.48);bottom:var(--b)}.tb:is([data-t=slide],[data-t=take]){right:calc(var(--r) + var(--u)*1.22);bottom:calc(var(--b) + var(--u)*1.1)}.tb:is([data-t=ghost],[data-t=atk],[data-t=turn]){right:var(--r);bottom:calc(var(--b) + var(--u)*1.5)}
-.tb:is([data-t=alt],[data-t=raise]){right:calc(var(--r) + var(--u)*1.14);bottom:calc(var(--b) + var(--u)*2.2)}.tb:is([data-t=spec],[data-t=lower]){right:var(--r);bottom:calc(var(--b) + var(--u)*2.6)}
+.tb[data-t=sprint]{right:calc(var(--r) + var(--u)*2.6);bottom:var(--b)}.tb:is([data-t=alt],[data-t=raise]){right:calc(var(--r) + var(--u)*1.14);bottom:calc(var(--b) + var(--u)*2.2)}.tb:is([data-t=spec],[data-t=lower]){right:var(--r);bottom:calc(var(--b) + var(--u)*2.6)}
 #tTop{position:absolute;top:var(--t);right:var(--r);display:flex;flex-flow:row-reverse wrap;gap:6px;max-width:56vw}#tTop .tb{position:static;width:auto;min-width:52px;height:44px;padding:0 9px;border-radius:12px;font-size:14px}
 #tEmotes{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:min(560px,92vw);max-height:62dvh;overflow:auto;background:var(--cream);padding:12px;border-radius:14px;justify-content:center;z-index:2}
 #full{display:none}.touch #full:not([hidden]){display:block}
@@ -259,6 +259,7 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
       <dt>In the world</dt><dd>Hold <span data-k="jump">Space</span> while falling to glide. Jump at a wall and keep pushing to climb. In water, <span data-k="jump">Space</span> swims up and leaps out, <span data-k="slide">E</span> swims down</dd>
+      <dt><span data-k="sprint">Ctrl / Caps Lock</span> in the world</dt><dd>Hold to sprint. In Ghost Route everybody runs at the same speed</dd>
       <dt><span data-k="ghost">Q</span> in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
       <dt>Weapons in the world</dt><dd>Hold <span data-k="wheel">Tab / Middle click</span> (LB on a controller) for the weapon wheel, point at a weapon and let go. <span data-k="atk">Left click / Q</span> attacks, hold it to charge; <span data-k="alt">Right click / V</span> is the second attack, <span data-k="spec">R</span> the special. A key the weapon does not use still dashes and slides. The wheel says how to get the weapons you do not have. Every key can be changed under Controls</dd>
       <dt><span data-k="use">F</span> in the world</dt><dd>Talk, open, ring, gather, use a workbench, sit by the fire, wave, or accept a party invitation</dd>
@@ -2790,7 +2791,7 @@ function hitPeople(){
 
 /* ---------- Simulation, fixed 120 Hz ---------- */
 const SLIDE=.8, SOAKED=1.4;                           // seconds a slide runs freely, dry and wet; after that the ground grips harder and harder
-const DT=1/120, REC=6, HW=.4, TALL=1.7, LOW=.85, RUN=16, GRAV=28, VCAP=38, GHW=1, GTOP=1.6, WALLTIME=1.5, LEDGE=.18, E=1e-4;
+const DT=1/120, REC=6, HW=.4, TALL=1.7, LOW=.85, RUN=16, GRAV=28, VCAP=38, GHW=1, GTOP=1.6, SPRINT=1.4, WALLTIME=1.5, LEDGE=.18, E=1e-4;
 const save={best:null,runs:[]};                      // runs holds the best run of this city only
 let seed=1, level='busy', island=null;                 // island: the region of the shared world that is built right now, if any
 const cityKey=()=>island?'island:'+island:level+':'+seed+(rain?':rain':'');   // a dry run is no match for a wet city
@@ -2945,8 +2946,9 @@ function step(inp){
   }
   // running and air control
   if(p.dashT<=0){
+    const go=!world||p.slide?1:p.ground?inp.run??1:speed()>RUN?1:min(1,inp.run??1);          // sprinting, or a stick pushed only a little; in the air neither adds speed nor brakes a dash. Ghost Route knows one speed
     const slick=rain&&p.slide&&worn<0,grip=p.slide?max(0,worn)*70:0;                       // wet ground: a slide keeps its speed far longer, and barely answers the stick
-    if(hill&&onHill(hill,inp,wish));else if(wish)steer(inp.wx,inp.wz,p.slide?4:RUN,slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
+    if(hill&&onHill(hill,inp,wish,go));else if(wish)steer(inp.wx*min(1,go),inp.wz*min(1,go),p.slide?4:RUN*max(1,go),slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
     else if(p.ground)steer(0,0,0,slick?1.6:p.slide?6+grip:p.down>0?13:45,0);
   }
   // jumps
@@ -3563,8 +3565,8 @@ let land=null;                                       // the land that is under u
 const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH={kind:'earth',y0:-1e3,y1:0}, LEAFY={kind:'leaf'}, BOUNCY={kind:'canopy'}, STEEP=1.55;      // a slope of more than 57 degrees is a wall
 /* Hills. Up to MILD you run as on the flat; from there every step uphill is slower; past SLIP (42 degrees, where the ground turns to bare rock) there is no foothold and you slide down */
 const MILD=.35, SLIP=.9, hillAt=()=>{if(p.y>land.hAt(p.x,p.z,p.y)+.05)return null;const [a,b]=land.lean(p.x,p.z,p.y),l=hypot(a,b);return l>MILD?{x:a/l,z:b/l,l}:null};
-function onHill(H,inp,wish){                         // running on one: true when this took the place of running on the flat
-  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx,inp.wz,RUN*(1-.72*k),90,9+50*k);return true}
+function onHill(H,inp,wish,go){                       // running on one: true when this took the place of running on the flat
+  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx*min(1,go),inp.wz*min(1,go),RUN*max(1,go)*(1-.72*k),90,9+50*k);return true}
   const f=max(0,up);steer(inp.wx-H.x*f,inp.wz-H.z*f,wish?RUN*.6:0,wish?16:3,0);      // you can steer across it, never up it
   const v=p.vx*H.x+p.vz*H.z,pull=v>0?70:v>-20?18:0;p.vx-=H.x*pull*DT;p.vz-=H.z*pull*DT;return true}
 /* skid: slipped, and not yet standing again. Until then nothing gains height on the hill: not steering in the air, not a dash, not a jump off the rock */
@@ -4103,10 +4105,10 @@ function openSnap(b){
   if(ps.length)m.ps=ps;return m}
 const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide||q.slip&&q.ground?2:q.dive?3:q.wslide?6:q.wallrun?4:q.ground?0:q.climb?9:q.glide?8:1;
 // what a player holds, as sent: bits, heading and pitch in whole steps. Both sides decode the same numbers, so both get the same input
-const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096}, HELD=63, ARMAT=13;      // the last three and the number of the weapon, from bit 13, only count in the world
+const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096,sprint:1<<17}, ARMAT=13, STICKAT=18, HELD=63|1<<17|1023<<STICKAT;      // atk to sprint and the number of the weapon, from bit 13, only count in the world. From STICKAT on, a thumb stick: four bits how hard it is pushed (0: the keys count), six bits which way, clockwise from ahead
 function inpOf([b,yq,pq]){
-  const y=yq/65536*Math.PI*2,q=pq/1e4,on=k=>(b&KEYBITS[k])>0,f=on('f')-on('b'),r=on('r')-on('l'),l=hypot(f,r)||1,fx=-sin(y),fz=-cos(y);
-  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP'),atk:on('atk'),alt:on('altP'),spec:on('specP'),arm:b>>ARMAT&15};
+  const y=yq/65536*Math.PI*2,q=pq/1e4,on=k=>(b&KEYBITS[k])>0,s=b>>STICKAT&15,w=(b>>STICKAT+4&63)/32*Math.PI,f=s?cos(w):on('f')-on('b'),r=s?sin(w):on('r')-on('l'),l=hypot(f,r)||1,fx=-sin(y),fz=-cos(y);
+  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP'),atk:on('atk'),alt:on('altP'),spec:on('specP'),arm:b>>ARMAT&15,run:on('sprint')?SPRINT:s?s/15:1};
 }
 const packIn=(bits,yaw,pitch)=>[bits,Math.round(yaw/(Math.PI*2)*65536)&65535,Math.round(clamp(pitch,-1.5,1.5)*1e4)];
 /* Recorded movement: runs, captured clips and the ghosts made from them are all the same flat list of [x,y,z,yaw,pose] */
@@ -4878,7 +4880,7 @@ const LOOK_KEY='ghost-route-graphics', GFX={          // name, note, [value, lab
   edge:['Smooth edges',[[0,'Off'],[2,'On'],[4,'Fine']]]};
 const LEVELS_=[['low','Low',[.5,0,0,0,0,0,0]],['medium','Medium',[.75,1,1,1,1,1,2]],['high','High',[1,1,2,2,1,2,4]],['ultra','Ultra',[1.5,2,3,2,2,2,4]]].map(([id,name,v])=>({id,name,v:Object.fromEntries(Object.keys(GFX).map((k,i)=>[k,v[i]]))}));
 const touchy=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;                    // a phone or a tablet, without a mouse
-let touching=false;const TOUCH_NAME={f:'the stick',jump:'Jump',dash:'Dash',slide:'Slide',ghost:'Throw',use:'Use',bag:'Bag',build:'Build',tonic:'Eat',say:'Chat',atk:'Hit',alt:'Second',spec:'Special',wheel:'the weapon corner',place:'Place',take:'Take',turn:'Turn',raise:'Up',lower:'Down'};      // see touch_page.js
+let touching=false;const TOUCH_NAME={f:'the stick',jump:'Jump',dash:'Dash',slide:'Slide',sprint:'Sprint',ghost:'Throw',use:'Use',bag:'Bag',build:'Build',tonic:'Eat',say:'Chat',atk:'Hit',alt:'Second',spec:'Special',wheel:'the weapon corner',place:'Place',take:'Take',turn:'Turn',raise:'Up',lower:'Down'};      // see touch_page.js
 function guessLevel(){                               // which level to begin with. It goes down by itself where that was too much
   let card='';try{const g=gl.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');card=g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)||''}catch{}
   if(/swiftshader|llvmpipe|basic render|software/i.test(card)||navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2)return 0;
@@ -6156,19 +6158,24 @@ function ambience(dt,sp,going){                       // every frame: what the m
 }
 
 /* ---------- Input ---------- */
-const keys={}, edge={}; let yaw=0,pitch=0,playing=false;
+const keys={}, edge={}; let thumb_=0, ctrl_=false;    // the thumb stick as it is sent (see STICKAT), and whether Ctrl is down
+const combo=e=>e.metaKey||e.ctrlKey&&!keys.sprint;   // a shortcut of the browser, unless Ctrl is what you sprint with
+let yaw=0,pitch=0,playing=false;
 const EMOTE_KEYS='1234567890ZXCVBNHJKLU';                // one for each emote, in order
 const press=(a,on)=>{if(on&&!keys[a])edge[a]=true;keys[a]=on};
 addEventListener('keydown',e=>{
   if(e.target.id==='say')return;                      // typing a message
   if(!playing){if(loading||e.target.matches?.('input,select')&&e.code!=='Escape')return;if(e.code==='Escape'&&$('main').hidden){if(!net||$('online').hidden)back_()}if(bind.restart.keys.includes(codeOf(e))&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!$('main').hidden&&!$('resume').hidden&&!net)play(true);return}
-  if(laying&&!e.ctrlKey&&!e.metaKey&&buildKey(e))return e.preventDefault();
-  if(wheel_.on&&wheelInput(e)||!e.ctrlKey&&!e.metaKey&&armInput(codeOf(e),true,e))return;
-  if(e.code==='Escape'){if(!e.repeat&&!e.ctrlKey&&!e.metaKey)pause();return}
-  const a=whose('base',codeOf(e));if(!a)return;
-  if(STEADY.includes(a)){e.preventDefault();press(a,true)}else if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();perform_(a,e)}
+  ctrl_=e.ctrlKey;if(ctrl_&&keys.sprint)e.preventDefault();
+  if(laying&&!combo(e)&&buildKey(e))return e.preventDefault();
+  if(wheel_.on&&wheelInput(e)||!combo(e)&&armInput(codeOf(e),true,e))return;
+  if(e.code==='Escape'){if(!e.repeat&&!combo(e))pause();return}
+  const a=whose('base',codeOf(e));if(!a||a==='sprint'&&!inWorld())return;
+  if(STEADY.includes(a)){e.preventDefault();press(a,true)}else if(!e.repeat&&!combo(e)&&!e.altKey){e.preventDefault();perform_(a,e)}
 });
-addEventListener('keyup',e=>{const c=codeOf(e),a=whose('base',c);armInput(c,false);if(STEADY.includes(a))press(a,false)});
+addEventListener('beforeunload',e=>{if(playing&&ctrl_&&keys.sprint)e.preventDefault()});      // Ctrl+W closes the tab and no page may stop that. It may make the browser ask first
+addEventListener('wheel',e=>{if(playing&&e.ctrlKey)e.preventDefault()},{passive:false});      // nor zoom the page
+addEventListener('keyup',e=>{ctrl_=e.ctrlKey;const c=codeOf(e),a=whose('base',c);armInput(c,false);if(STEADY.includes(a))press(a,false)});
 addEventListener('mousedown',e=>{if(!playing||touching)return;grabMouse();if(laying){const a=mouseDoes('lay',e.button);if(a)return DEEDS[a](e)}if(wheel_.on)return closeWheel(e.button!==2);if(armInput('Mouse'+e.button,true,e))return;const a=mouseDoes('base',e.button);if(a)perform_(a,e)});
 addEventListener('mouseup',e=>{armInput('Mouse'+e.button,false);const a=mouseDoes('base',e.button);if(STEADY.includes(a))press(a,false)});
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -6560,7 +6567,7 @@ $('track').append(dots[0]);                          // player marker on top
 const pct=z=>clamp(-z/FINISH*100,0,100)+'%';
 let last=performance.now(),acc=0;
 function input(){
-  const f=(keys.f?1:0)-(keys.b?1:0),r=(keys.r?1:0)-(keys.l?1:0),l=hypot(f,r)||1,fx=-sin(yaw),fz=-cos(yaw);
+  const w=(thumb_>>4)/32*Math.PI,f=thumb_?cos(w):(keys.f?1:0)-(keys.b?1:0),r=thumb_?sin(w):(keys.r?1:0)-(keys.l?1:0),l=hypot(f,r)||1,fx=-sin(yaw),fz=-cos(yaw);
   const i={wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(pitch),jump:keys.jump,slide:keys.slide,jumpP:edge.jump,dashP:edge.dash,slideP:edge.slide,ghostP:edge.ghost};
   for(const k in edge)delete edge[k]; return i;
 }
@@ -6728,7 +6735,7 @@ function onlinePause(){                               // the race does not wait:
 const offline=()=>{if(net&&!net.solo)leaveRace()};
 function backToRace(){$('menu').hidden=true;playing=true;document.activeElement?.blur();grabMouse()}
 function readOnline(){                                // the keys as bits; with the menu open nothing is held
-  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k]||k==='atk'&&edge.atk)b|=KEYBITS[k]}if(wheel_.on)b&=~(KEYBITS.atk|KEYBITS.altP|KEYBITS.specP|KEYBITS.ghostP)}if(on_.duo&&!on_.duo.lead&&DUETS[on_.duo.id].ride)b&=KEYBITS.jumpP;if(inWorld()&&!laying)b|=armed<<ARMAT;for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
+  let b=0;if(playing&&!on_.watch){for(const k in KEYBITS){const e=k.endsWith('P')?k.slice(0,-1):null;if(e?edge[e]:keys[k]||k==='atk'&&edge.atk)b|=KEYBITS[k]}if(wheel_.on)b&=~(KEYBITS.atk|KEYBITS.altP|KEYBITS.specP|KEYBITS.ghostP);b|=thumb_<<STICKAT}if(on_.duo&&!on_.duo.lead&&DUETS[on_.duo.id].ride)b&=KEYBITS.jumpP;if(inWorld()&&!laying)b|=armed<<ARMAT;for(const k in edge)delete edge[k];return packIn(b,yaw,pitch);
 }
 const racing_=()=>[...on_.names.values()].filter(q=>q.pid&&q.id!==on_.race.id&&!on_.done.has(q.id));
 const NEXT=d=>{const l=racing_();if(!l.length)return;const i=l.findIndex(q=>q.id===on_.watch);on_.watch=l[(i+d+l.length)%l.length].id};
@@ -7778,23 +7785,23 @@ function offered(){                                   // the closest player who 
    Actions live in three layers. Within a layer a key does one thing. A weapon in hand, or building, lays its own keys over the few of the ground layer that may be covered (COVER) */
 const ACTIONS={
   f:['Run forward',['KeyW','ArrowUp'],-1,'Moving'],b:['Run back',['KeyS','ArrowDown'],-1],l:['Run left',['KeyA',''],-1],r:['Run right',['KeyD',''],-1],tl:['Look left',['ArrowLeft',''],-1],tr:['Look right',['ArrowRight',''],-1],
-  jump:['Jump, glide, climb',['Space',''],0],dash:['Dash',['ShiftLeft','Mouse0'],5],slide:['Slide and dive',['KeyE','Mouse2'],1],ghost:['Throw a ghost, punch',['KeyQ',''],7],
+  jump:['Jump, glide, climb',['Space',''],0],dash:['Dash',['ShiftLeft','Mouse0'],5],slide:['Slide and dive',['KeyE','Mouse2'],1],sprint:['Sprint, in the world',['ControlLeft','CapsLock'],10],ghost:['Throw a ghost, punch',['KeyQ',''],7],
   use:['Talk, open, gather',['KeyF',''],2,'Around you'],bag:['Bag',['KeyI',''],-1],build:['Build',['KeyG',''],-1],tonic:['Eat or drink to mend',['KeyT',''],-1],say:['Chat',['Enter',''],-1],restart:['Start the race again',['KeyR',''],-1],mute:['Sound on or off',['KeyM',''],-1],
   atk:['Attack',['Mouse0','KeyQ'],7,'Weapons in the world'],alt:['Second attack',['Mouse2','KeyV'],6],spec:['Special',['KeyR',''],3],wheel:['Weapon wheel',['Tab','Mouse1'],4],
   place:['Put it here',['Mouse0',''],-1,'While building'],take:['Take it away',['Mouse2',''],-1],turn:['Turn the piece',['KeyR',''],-1],raise:['Raise it',['KeyT',''],-1],lower:['Lower it',['KeyY',''],-1]};
 Object.values(EMOTES).filter(e=>!e[2].hide).slice(0,EMOTE_KEYS.length).forEach((e,i)=>ACTIONS['e'+i]=[e[0],[(i<10?'Digit':'Key')+EMOTE_KEYS[i],''],-1,...i?[]:['Emotes and dances, standing still']]);
-const STEADY=['f','b','l','r','tl','tr','jump','dash','slide','ghost'], layerOf=a=>['atk','alt','spec','wheel'].includes(a)?'arm':['place','take','turn','raise','lower'].includes(a)?'lay':'base', COVER=a=>['dash','slide','ghost','tonic','restart'].includes(a)||/^e\d/.test(a);
+const STEADY=['f','b','l','r','tl','tr','jump','dash','slide','ghost','sprint'], layerOf=a=>['atk','alt','spec','wheel'].includes(a)?'arm':['place','take','turn','raise','lower'].includes(a)?'lay':'base', COVER=a=>['dash','slide','ghost','tonic','restart'].includes(a)||/^e\d/.test(a);
 const meet=(a,b)=>a!==b&&(layerOf(a)===layerOf(b)||layerOf(a)==='base'&&!COVER(a)||layerOf(b)==='base'&&!COVER(b));      // may these two not share a key?
-const PADS=['A','B','X','Y','LB','RB','LT','RT','Back','Start','Left stick','Right stick','Up','Down','Left','Right'], NAMES_OF={Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',ShiftLeft:'Shift',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
+const PADS=['A','B','X','Y','LB','RB','LT','RT','Back','Start','Left stick','Right stick','Up','Down','Left','Right'], NAMES_OF={Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',ShiftLeft:'Shift',ControlLeft:'Ctrl',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→'};
 const keyName=c=>!c?'None':NAMES_OF[c]||c.replace(/^(Key|Digit)/,'').replace(/^Mouse/,'Mouse ').replace(/(Left|Right)$/,' $1').replace(/([a-z])([A-Z])/g,'$1 $2').trim();
 const byDefault=()=>Object.fromEntries(Object.entries(ACTIONS).map(([a,[,k,pad]])=>[a,{keys:[...k],pad}]));
 const bind=(()=>{                                    // your own keys over the defaults. A saved set that contradicts itself is ignored
   const own=byDefault();let s;try{s=JSON.parse(localStorage.getItem('ghost-route-keys'))||{}}catch{s={}}
   for(const a in own){const q=s[a];if(Array.isArray(q?.keys)&&q.keys.length===2&&q.keys.every(c=>typeof c==='string'&&c.length<20)&&q.keys.some(c=>c))own[a].keys=[...q.keys];if(Number.isInteger(q?.pad)&&q.pad>=-1&&q.pad<16&&q.pad!==9)own[a].pad=q.pad}
-  if(Object.keys(s).length)for(const a in own)if(/^e\d/.test(a)&&!s[a]&&Object.keys(own).some(b=>s[b]&&meet(a,b)&&own[b].keys.some(c=>c&&own[a].keys.includes(c))))own[a].keys=['',''];      // an emote added later never takes a key you gave away
+  if(Object.keys(s).length)for(const a in own)if(/^(e\d|sprint)/.test(a)&&!s[a])own[a].keys=own[a].keys.map(c=>Object.keys(own).some(b=>s[b]&&meet(a,b)&&own[b].keys.includes(c))?'':c);      // what was added later never takes a key you gave away
   const twice=Object.keys(own).some((a,i,l)=>l.slice(i+1).some(b=>meet(a,b)&&own[a].keys.some(c=>c&&own[b].keys.includes(c))));return twice?byDefault():own})();
 const K=a=>touching&&TOUCH_NAME[a]?a==='ghost'&&inWorld()?'Punch':TOUCH_NAME[a]:keyName(bind[a].keys[0]||bind[a].keys[1]), tell=s=>(touching?s.replace('{f}, {l}, {b} and {r} to run, {jump} to jump','Left thumb runs, right thumb looks, {jump} jumps').replace('Hold {wheel} for','Tap {wheel} for').replace('hit them or press {use}','hit them or tap {use}').replace('press {use}','tap this').replace('Press {say}','{say} is'):s).replace(/\{(\w+)\}/g,(m,a)=>bind[a]?K(a):m);      // {use} in a text becomes the key you chose
-const codeOf=e=>e.code==='ShiftRight'?'ShiftLeft':e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));
+const codeOf=e=>/^(Shift|Control)Right$/.test(e.code)?e.code.replace('Right','Left'):e.code, whose=(layer,code)=>Object.keys(bind).find(a=>layerOf(a)===layer&&bind[a].keys.includes(code));
 const mouseDoes=(layer,n)=>whose(layer,'Mouse'+n)||(n&&n!==2?whose(layer,'Mouse0'):undefined);      // a button nobody asked for is a left click
 const DEEDS={restart(){if(!net)start(true)},use:()=>interact(),bag:()=>openBag(),build(){if(inWorld())building(!laying)},tonic(){if(inWorld())healer()?ask('eat',{id:healer()}):toast('Nothing in your bag that mends hearts')},say(){if(net&&!net.solo)openSay()},
   mute(){muted=!muted;if(ac)setVolumes();toast(muted?'Sound off':'Sound on')},place:()=>place_(),take:()=>takeAway(),turn(e){laying.r=(laying.r+(e?.shiftKey?3:1))%4},raise(){laying.lift++},lower(){laying.lift--}};
@@ -7807,12 +7814,12 @@ function giveKey(code){
   const [a,i]=asking;if(code==='Escape'){asking=null;return drawBinds()}
   const pad=i==='pad',clear=code==='Backspace'||code==='Delete',old=pad?bind[a].pad:bind[a].keys[i],name=c=>pad?'Pad '+PADS[c]:keyName(c),none=pad?-1:'',has=(q,c)=>pad?bind[q].pad===c:bind[q].keys.includes(c),set_=(q,from,to)=>{if(pad)bind[q].pad=to;else bind[q].keys[q===a?i:bind[q].keys.indexOf(from)]=to};
   if(clear){if(!pad&&!bind[a].keys[1-i])return drawBinds('Keep at least one key.');code=none}
-  else if(!pad&&(/^(Control|Meta|Alt|OS|F\d)/.test(code)||!code))return drawBinds('That key belongs to the browser or the computer.');
+  else if(!pad&&!(a==='sprint'&&code==='ControlLeft')&&(/^(Control|Meta|Alt|OS|F\d)/.test(code)||!code))return drawBinds('That key belongs to the browser or the computer.');
   else if(!pad&&/^Digit[1-9]$/.test(code)&&layerOf(a)==='lay')return drawBinds('1 to 9 choose a piece while you build.');
   else if(!pad&&bind[a].keys[1-i]===code){bind[a].keys[1-i]=old;}
   let note='';if(!clear){const taken=Object.keys(bind).filter(b=>meet(a,b)&&has(b,code));
     // a key that is taken changes places, unless the other action could not use the old one
-    for(const b of taken){const free=old!==none&&!Object.keys(bind).some(q=>q!==a&&q!==b&&meet(b,q)&&has(q,old));
+    for(const b of taken){const free=old!==none&&!/^Control/.test(old)&&!Object.keys(bind).some(q=>q!==a&&q!==b&&meet(b,q)&&has(q,old));
       if(!pad&&(!free||taken.length>1))return drawBinds(`${name(code)} is already used: ${taken.map(q=>ACTIONS[q][0]).join(', ')}. Change that first.`)
       set_(b,code,free?old:none);note=`${ACTIONS[b][0]} is now ${free?name(old):'on no button'}.`}}
   set_(a,old,code);asking=null;keepBinds(note)}
@@ -8290,17 +8297,20 @@ function drawBoss(){                                 // the closest one that is 
    Left half: a stick that appears under the thumb. Right half: drag to look. The buttons press the same actions as keys do, so every rule, weapon and binding works unchanged.
    A finger on a button may also drag to look, so you can hold a jump and turn. The first finger switches all this on, a mouse switches it off again */
 const fingers=new Map(), REACH_=52;
-const TOUCHES=[...['jump','dash','slide','ghost','atk','alt','spec','place','take','turn','raise','lower'].map(a=>[a,TOUCH_NAME[a]]),['menu','Menu'],...['bag','say','build','tonic'].map(a=>[a,TOUCH_NAME[a]]),['restart','Restart'],['emotes','Emote']];
+const TOUCHES=[...['jump','dash','slide','sprint','ghost','atk','alt','spec','place','take','turn','raise','lower'].map(a=>[a,TOUCH_NAME[a]]),['menu','Menu'],...['bag','say','build','tonic'].map(a=>[a,TOUCH_NAME[a]]),['restart','Restart'],['emotes','Emote']];
 for(const [a,name] of TOUCHES){const b=el('button',{type:'button',className:'tb'},name);b.dataset.t=a;$(['menu','bag','restart','emotes','say','build','tonic'].includes(a)?'tTop':'touch').append(b)}
 /* Which buttons there are right now. A button with nothing to do is not shown */
-const touchSet=()=>net&&(on_.watch||!on_.link.me)?['menu']:laying?['place','take','turn','raise','lower','jump','build','menu']:inWorld()?['jump','dash','slide',...armed?['atk','alt','spec']:['ghost'],...healer()?['tonic']:[],'bag',...ISLANDS[net.region].plot?['build']:[],...net.solo?[]:['say'],'emotes','menu']:['jump','dash','slide','ghost','emotes',...net?[]:['restart'],'menu'];
+const touchSet=()=>net&&(on_.watch||!on_.link.me)?['menu']:laying?['place','take','turn','raise','lower','jump','build','menu']:inWorld()?['jump','dash','slide','sprint',...armed?['atk','alt','spec']:['ghost'],...healer()?['tonic']:[],'bag',...ISLANDS[net.region].plot?['build']:[],...net.solo?[]:['say'],'emotes','menu']:['jump','dash','slide','ghost','emotes',...net?[]:['restart'],'menu'];
 function touchDo(a,down){
+  if(a==='sprint')return down&&press(a,!keys.sprint);      // a tap: on until the stick is let go, so that the thumb is free
   if(STEADY.includes(a)||layerOf_(a)==='arm')return press(a,down);
   if(!down)return;if(a==='menu')pause();else if(a==='emotes')emoteList(!$('tEmotes').hidden);else if(a==='restart')start(true);else DEEDS[a]?.()}
 const layerOf_=a=>['atk','alt','spec'].includes(a)?'arm':'base';
 function emoteList(shut){$('tEmotes').hidden=shut;if(!shut)$('tEmotes').replaceChildren(...Object.values(EMOTES).filter(e=>!e[2].hide).map((e,i)=>have(e[1])&&el('button',{type:'button',className:'item',onclick(){emoteList(true);doEmote(i)}},e[0])).filter(Boolean))}
-function lean_(f,x,y){const l=hypot(x,y),k=l>REACH_?REACH_/l:1;$('tStick').firstChild.style.transform=`translate(${x*k}px,${y*k}px)`;const on={f:y<-l*.38,b:y>l*.38,l:x<-l*.38,r:x>l*.38};for(const q in on){const v=l>14&&on[q];if(v!==!!f.held[q]){f.held[q]=v;press(q,v)}}}
-function lift_(id){const f=fingers.get(id);if(!f)return;fingers.delete(id);if(f.held){for(const q in f.held)if(f.held[q])press(q,false);$('tStick').hidden=true}if(f.act){touchDo(f.act,false);f.b.classList.remove('on')}}
+/* How far the stick is pushed is how fast you run: nothing in the middle, slow and exact for small pushes, everything just before the rim (CURVE_ 1 would be a straight line) */
+const DEAD_=8, CURVE_=1.6, pushed=l=>l<=DEAD_?0:max(2,Math.round(15*min(1,(l-DEAD_)/(REACH_*.94-DEAD_))**CURVE_));
+function lean_(f,x,y){const l=hypot(x,y),s=pushed(l),k=l>REACH_?REACH_/l:1;$('tStick').firstChild.style.transform=`translate(${x*k}px,${y*k}px)`;const on={f:y<-l*.38,b:y>l*.38,l:x<-l*.38,r:x>l*.38};thumb_=s&&s|(Math.round(Math.atan2(x,-y)/Math.PI*32)&63)<<4;for(const q in on){const v=s>0&&on[q];if(v!==!!f.held[q]){f.held[q]=v;press(q,v)}}}
+function lift_(id){const f=fingers.get(id);if(!f)return;fingers.delete(id);if(f.held){thumb_=0;press('sprint',false);for(const q in f.held)if(f.held[q])press(q,false);$('tStick').hidden=true}if(f.act){touchDo(f.act,false);f.b.classList.remove('on')}}
 $('touch').addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;e.preventDefault();const b=e.target.closest('.tb'),f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};try{$('touch').setPointerCapture(e.pointerId)}catch{}
   if(b){f.act=b.dataset.t;f.b=b;b.classList.add('on')}
@@ -8323,6 +8333,7 @@ document.addEventListener('fullscreenchange',()=>$('full').textContent=document.
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
 let touchWas='';function touchFrame(){            // once a frame
   const on=touching&&playing&&!wheel_.on;if($('touch').hidden===on){$('touch').hidden=!on;if(!on){for(const id of [...fingers.keys()])lift_(id);emoteList(true)}}
+  const run_=$('touch').querySelector('[data-t=sprint]');run_.classList.toggle('on',!!keys.sprint);run_.ariaPressed=!!keys.sprint;
   if(!on)return;const l=touchSet(),key=l.join();if(key===touchWas)return;touchWas=key;$('touch').classList.toggle('armed',l.includes('atk'));$('touch').classList.toggle('laying',l.includes('place'));for(const b of $('touch').querySelectorAll('.tb')){const a=b.dataset.t;b.hidden=!l.includes(a);if(a==='ghost')b.textContent=inWorld()?'Punch':'Throw'}
   for(const [id,f] of fingers)if(f.act&&!l.includes(f.act))lift_(id)}
 
@@ -8388,7 +8399,7 @@ $('onTabs').append(...['World','Minigames','Friends'].map(k=>act_(k,()=>openTab(
 $('toOnline').onclick=()=>{show('online');openTab(on_.room||on_.wait?'Play':'World')};$('onlineBack').onclick=()=>net?backToRace():island||on_.home?leaveIsland():show('main');
 if(ONLINE)connect();
 requestAnimationFrame(frame);
-window.game={get eye(){return cam.position},caveInfo:()=>({lumps:lumps_.size,made:[...lumps_.values()].filter(q=>q.g).length,seen:[...lumps_.values()].filter(q=>q.g?.visible).length,halls:[...hallsG.values()].filter(g=>g.visible).length,deep:+deepK.toFixed(2),falling:downs.length,shut:!!landG.shut}),get yaw(){return yaw},gfx,LEVELS_,setLook,tooSlow,skies,basin,fingers,get touching(){return touching},get quality(){return quality},get samples(){return sceneRT.samples},get shadowSize(){return sun.shadow.mapSize.x},QUESTS,landFrame:n=>landFrame(n),toLand:n=>toLand(n),get land(){return land},landG,drawn,ALL_HERDS,seaM,wonderO,get info(){return gl.info},keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
+window.game={get thumb(){return thumb_},get eye(){return cam.position},caveInfo:()=>({lumps:lumps_.size,made:[...lumps_.values()].filter(q=>q.g).length,seen:[...lumps_.values()].filter(q=>q.g?.visible).length,halls:[...hallsG.values()].filter(g=>g.visible).length,deep:+deepK.toFixed(2),falling:downs.length,shut:!!landG.shut}),get yaw(){return yaw},gfx,LEVELS_,setLook,tooSlow,skies,basin,fingers,get touching(){return touching},get quality(){return quality},get samples(){return sceneRT.samples},get shadowSize(){return sun.shadow.mapSize.x},QUESTS,landFrame:n=>landFrame(n),toLand:n=>toLand(n),get land(){return land},landG,drawn,ALL_HERDS,seaM,wonderO,get info(){return gl.info},keys,keepWardrobe:()=>keepWardrobe(),gears:()=>scene.children.filter(o=>o.isGroup&&o.userData.gear).length,backToRace,WEAPONS,ARMS,ATTACKS,wheel_,bind,takeUp,transform,gearOf,get armed(){return armed},get formed(){return formed_},get emote(){return emote},FOES,LOOK,skinOf,beast,ask,building,get laying(){return laying},openBag,drawBuild,aimed,PIECES,builtG,things_:things,enterSolo,useSave,mine,get multi(){return multi},get life(){return life},ISLANDS,wild,things,get proven(){return proven},meets,openSay,get island(){return island},party_,asks,goHome,loadIsland,leaveIsland,get ac(){return ac},SOUND,sound,TUNES,jigTo,get jig(){return jig},CUES,SCORE,LAYERS,feel,cue,compose,underfoot,packCourse,courseSum,get net(){return net},on_,crew,cull,EDGE,get views(){return views},get shelves(){return shelves},set,play,get buses(){return buses},get loading(){return loading},set seeAll(v){seeAll=v},set stale(v){stale=v},HI,KIT,lods,wet,motionM,live,looks,rainy,get folk(){return folk},get townTris(){return townTris},get townArt(){return townArt},get rain(){return rain},cam,get mirrorStreet(){return mirrorStreet},gl,aim(a,b){yaw=a;pitch=b},generate,loadCity,pilot,LEVELS,get chunks(){return chunks},get movers(){return movers},get plates(){return plates},get finish(){return FINISH},get key(){return cityKey()},get crashes(){return crashes},get drives(){return drives},set runNo(v){runNo=v},CLIP,paintwork,get tris(){return meMesh.tris+me.flows.reduce((s,f)=>s+f.tris,0)},get TEX(){return me.tex.map(t=>t)},wardrobe,SLOTS,SETS,EMOTES,PALS,PALETTE,wear,stage,podium,have,needOf,sigSlot,colourOf,count,doEmote,dress,earn,pal,shade,awnings,get emote(){return emote},get stars(){return skyStars},get fits(){return wardrobe.fits},get crowd(){return crowd},get phys(){return phys},get me(){return me},people,step,newRun,save,draw,start,get boxes(){return boxes},ghostAt,get p(){return p},get ghosts(){return ghosts},get state(){return {tick,cp,falls,finished,rec,bumps}}};   // for the console and test.js
 }
 </script>
 <script type="module">// SPDX-FileCopyrightText: 2022-2024 Jorrit Rouwe

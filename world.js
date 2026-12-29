@@ -9,7 +9,7 @@ class World extends Room{
       earn:(s,kind,key,embers)=>hub.earn(s.pl,kind,key,embers),more:(s,k)=>hub.embers(s.pl,k),portal:(s,to)=>hub.portal(s.pl,to),
       trade:(s,cost,gives,made)=>hub.trade(s.pl,cost,gives,made),quest:(s,k,what)=>hub.quest(s.pl,k,what),count:CATALOGUE.count,may:(s,o)=>this.may(s.pl.id,o),keep:(s,o,cost)=>hub.keep(this.site,s.pl,o,cost),drop:(s,o)=>hub.drop(o),digs:()=>hub.D.digs(),dug:b=>hub.D.dug(b),lag:36});this.sum=this.S.courseSum()}
   /* Here the buttons also hold weapons. Which one somebody has in hand is part of every input, and counts only while it is theirs */
-  get mask(){return (1<<ARMAT+4)-1} get held(){return HELD|KEYBITS.atk|15<<ARMAT}
+  get mask(){return (1<<28)-1} get held(){return HELD|KEYBITS.atk|15<<ARMAT}
   holds(s,n){const N=ARMS[n];return !!N&&CATALOGUE.meets(WEAPONS[N].need,s.won)}
   /* On a home island its owner decides everything, and friends they trust may add pieces and take their own away. On common ground everybody adds, and your pieces are yours and those friends' */
   may(me,o){const h=this.host?.pid;if(h===me)return true;if(h)return this.hub.helps(h,me)&&(!o||o.by===me);return !o||o.by===me||this.hub.helps(o.by,me)}
@@ -43,7 +43,7 @@ class World extends Room{
     for(const s of [...this.seats]){
       if(s.lost){if(Date.now()-s.lost>HOLD){this.leave(s.pl);if(!this.live)return;continue}}
       if(!s.here)continue;
-      this.turn(s,i=>{const arm=i[0]>>ARMAT;if(arm&&!this.holds(s,arm))i=[i[0]&(1<<ARMAT)-1,i[1],i[2]];if(s.duo?.ride&&!s.duo.lead){if(i[0]&KEYBITS.jumpP)this.part(s);i=[i[0]&15<<ARMAT,i[1],i[2]]}S.runStep(s.r,i);this.life.one(s)},
+      this.turn(s,i=>{const arm=i[0]>>ARMAT&15;if(arm&&!this.holds(s,arm))i=[i[0]&~(15<<ARMAT),i[1],i[2]];if(s.duo?.ride&&!s.duo.lead){if(i[0]&KEYBITS.jumpP)this.part(s);i=[i[0]&15<<ARMAT,i[1],i[2]]}S.runStep(s.r,i);this.life.one(s)},
         ()=>s.lost||T-s.heard>IDLE?[s.last[0]&15<<ARMAT,s.last[1],0]:[s.last[0]&this.held,s.last[1],s.last[2]]);       // silence lets go of the keys: nobody runs off an island on a dead line
       { const q=s.r.p,h=q.arm+16*q.mv+(q.hold>8?256:0)+(s.formed?512:0);if(h!==s.hand||q.mv&&q.mvT<s.handN){s.hand=h;s.handT=T}s.handN=q.mvT;if(s.formed&&!ARMS[q.arm]?.startsWith('wand')&&T-s.handT>FORMED)s.formed=false }
       const p=s.r.p;if(s.act&&!s.duo?.ride&&(!p.ground||p.punch||p.mv||hypot(p.vx,p.vz)>1.5))s.act='';

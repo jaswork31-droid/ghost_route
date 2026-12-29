@@ -27,10 +27,16 @@ const assert=require('assert'),{chromium}=require('playwright');
   await pg.click('#toSolo');await pg.click('#play');await until(()=>!game.loading&&document.getElementById('menu').hidden);
   await pg.keyboard.down('KeyO');assert.deepEqual(await held(),['jump']);await pg.keyboard.up('KeyO');await pg.keyboard.down('KeyD');assert.deepEqual(await held(),['l']);await pg.keyboard.up('KeyD');
   await pg.evaluate(()=>hold(0,true));await until(()=>game.keys.dash);await pg.evaluate(()=>hold(0,false));await until(()=>!game.keys.dash);
+  // sprint: Ctrl, its own key only, and not in a race
+  await pg.keyboard.down('Control');assert.deepEqual(await held(),[]);await pg.keyboard.up('Control');
   // and back
   await pg.keyboard.press('Escape');await pg.click('#toKeys');await pg.click('#bindReset');assert.match(await text('bindNote'),/default/);assert.deepEqual(await pg.evaluate(()=>JSON.parse(JSON.stringify(game.bind))),D);await go();assert.deepEqual(await pg.evaluate(()=>JSON.parse(JSON.stringify(game.bind))),D);
   // a saved set that makes no sense is ignored, one from before this page is kept
   for(const [s,k] of [['{"f":{"keys":["KeyS",""],"pad":-1}}','KeyW'],['nonsense','KeyW'],['{"f":{"keys":[7,null],"pad":99}}','KeyW'],['{"atk":{"keys":["Mouse0","KeyX"],"pad":12}}','KeyW']]){await pg.evaluate(s=>localStorage.setItem('ghost-route-keys',s),s);await go();assert.equal(await pg.evaluate(()=>game.bind.f.keys[0]),k,s)}assert.deepEqual(await pg.evaluate(()=>game.bind.atk),{keys:['Mouse0','KeyX'],pad:12});
   // a key chosen before a newer action wanted it stays where it was
   await pg.evaluate(()=>localStorage.setItem('ghost-route-keys','{"jump":{"keys":["Space","KeyJ"],"pad":0}}'));await go();assert.deepEqual(await pg.evaluate(()=>[game.bind.jump.keys[1],...Object.values(game.bind).filter(b=>b.keys.includes('KeyJ')).map(b=>b.keys[0])]),['KeyJ','Space']);
+  // sprinting with Ctrl in the world: every other key still works while it is down, and closing the tab by Ctrl+W asks first
+  await pg.evaluate(()=>localStorage.removeItem('ghost-route-keys'));await go();await pg.click('#toSolo');await pg.click('#soloWorld');await until(()=>game.net?.T>5&&document.getElementById('menu').hidden&&game.p.ground);
+  await pg.keyboard.down('Control');await pg.keyboard.down('KeyW');assert.deepEqual(await held(),['f','sprint']);await until(()=>Math.hypot(game.p.vx,game.p.vz)>20);const asks=()=>pg.evaluate(()=>!dispatchEvent(new Event('beforeunload',{cancelable:true})));assert.equal(await asks(),true);
+  await pg.keyboard.press('KeyI');await until(()=>!document.getElementById('menu').hidden);await pg.keyboard.up('Control');await pg.keyboard.up('KeyW');assert.deepEqual(await held(),[]);assert.equal(await asks(),false);
   await b.close();assert.deepEqual(errs,[]);console.log('ok')})().catch(e=>{console.error(String(e.stack||e).slice(0,1500));process.exit(1)});

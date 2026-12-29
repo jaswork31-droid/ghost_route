@@ -2,17 +2,20 @@
    Left half: a stick that appears under the thumb. Right half: drag to look. The buttons press the same actions as keys do, so every rule, weapon and binding works unchanged.
    A finger on a button may also drag to look, so you can hold a jump and turn. The first finger switches all this on, a mouse switches it off again */
 const fingers=new Map(), REACH_=52;
-const TOUCHES=[...['jump','dash','slide','ghost','atk','alt','spec','place','take','turn','raise','lower'].map(a=>[a,TOUCH_NAME[a]]),['menu','Menu'],...['bag','say','build','tonic'].map(a=>[a,TOUCH_NAME[a]]),['restart','Restart'],['emotes','Emote']];
+const TOUCHES=[...['jump','dash','slide','sprint','ghost','atk','alt','spec','place','take','turn','raise','lower'].map(a=>[a,TOUCH_NAME[a]]),['menu','Menu'],...['bag','say','build','tonic'].map(a=>[a,TOUCH_NAME[a]]),['restart','Restart'],['emotes','Emote']];
 for(const [a,name] of TOUCHES){const b=el('button',{type:'button',className:'tb'},name);b.dataset.t=a;$(['menu','bag','restart','emotes','say','build','tonic'].includes(a)?'tTop':'touch').append(b)}
 /* Which buttons there are right now. A button with nothing to do is not shown */
-const touchSet=()=>net&&(on_.watch||!on_.link.me)?['menu']:laying?['place','take','turn','raise','lower','jump','build','menu']:inWorld()?['jump','dash','slide',...armed?['atk','alt','spec']:['ghost'],...healer()?['tonic']:[],'bag',...ISLANDS[net.region].plot?['build']:[],...net.solo?[]:['say'],'emotes','menu']:['jump','dash','slide','ghost','emotes',...net?[]:['restart'],'menu'];
+const touchSet=()=>net&&(on_.watch||!on_.link.me)?['menu']:laying?['place','take','turn','raise','lower','jump','build','menu']:inWorld()?['jump','dash','slide','sprint',...armed?['atk','alt','spec']:['ghost'],...healer()?['tonic']:[],'bag',...ISLANDS[net.region].plot?['build']:[],...net.solo?[]:['say'],'emotes','menu']:['jump','dash','slide','ghost','emotes',...net?[]:['restart'],'menu'];
 function touchDo(a,down){
+  if(a==='sprint')return down&&press(a,!keys.sprint);      // a tap: on until the stick is let go, so that the thumb is free
   if(STEADY.includes(a)||layerOf_(a)==='arm')return press(a,down);
   if(!down)return;if(a==='menu')pause();else if(a==='emotes')emoteList(!$('tEmotes').hidden);else if(a==='restart')start(true);else DEEDS[a]?.()}
 const layerOf_=a=>['atk','alt','spec'].includes(a)?'arm':'base';
 function emoteList(shut){$('tEmotes').hidden=shut;if(!shut)$('tEmotes').replaceChildren(...Object.values(EMOTES).filter(e=>!e[2].hide).map((e,i)=>have(e[1])&&el('button',{type:'button',className:'item',onclick(){emoteList(true);doEmote(i)}},e[0])).filter(Boolean))}
-function lean_(f,x,y){const l=hypot(x,y),k=l>REACH_?REACH_/l:1;$('tStick').firstChild.style.transform=`translate(${x*k}px,${y*k}px)`;const on={f:y<-l*.38,b:y>l*.38,l:x<-l*.38,r:x>l*.38};for(const q in on){const v=l>14&&on[q];if(v!==!!f.held[q]){f.held[q]=v;press(q,v)}}}
-function lift_(id){const f=fingers.get(id);if(!f)return;fingers.delete(id);if(f.held){for(const q in f.held)if(f.held[q])press(q,false);$('tStick').hidden=true}if(f.act){touchDo(f.act,false);f.b.classList.remove('on')}}
+/* How far the stick is pushed is how fast you run: nothing in the middle, slow and exact for small pushes, everything just before the rim (CURVE_ 1 would be a straight line) */
+const DEAD_=8, CURVE_=1.6, pushed=l=>l<=DEAD_?0:max(2,Math.round(15*min(1,(l-DEAD_)/(REACH_*.94-DEAD_))**CURVE_));
+function lean_(f,x,y){const l=hypot(x,y),s=pushed(l),k=l>REACH_?REACH_/l:1;$('tStick').firstChild.style.transform=`translate(${x*k}px,${y*k}px)`;const on={f:y<-l*.38,b:y>l*.38,l:x<-l*.38,r:x>l*.38};thumb_=s&&s|(Math.round(Math.atan2(x,-y)/Math.PI*32)&63)<<4;for(const q in on){const v=s>0&&on[q];if(v!==!!f.held[q]){f.held[q]=v;press(q,v)}}}
+function lift_(id){const f=fingers.get(id);if(!f)return;fingers.delete(id);if(f.held){thumb_=0;press('sprint',false);for(const q in f.held)if(f.held[q])press(q,false);$('tStick').hidden=true}if(f.act){touchDo(f.act,false);f.b.classList.remove('on')}}
 $('touch').addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse')return;e.preventDefault();const b=e.target.closest('.tb'),f={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};try{$('touch').setPointerCapture(e.pointerId)}catch{}
   if(b){f.act=b.dataset.t;f.b=b;b.classList.add('on')}
@@ -35,5 +38,6 @@ document.addEventListener('fullscreenchange',()=>$('full').textContent=document.
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pause()});
 let touchWas='';function touchFrame(){            // once a frame
   const on=touching&&playing&&!wheel_.on;if($('touch').hidden===on){$('touch').hidden=!on;if(!on){for(const id of [...fingers.keys()])lift_(id);emoteList(true)}}
+  const run_=$('touch').querySelector('[data-t=sprint]');run_.classList.toggle('on',!!keys.sprint);run_.ariaPressed=!!keys.sprint;
   if(!on)return;const l=touchSet(),key=l.join();if(key===touchWas)return;touchWas=key;$('touch').classList.toggle('armed',l.includes('atk'));$('touch').classList.toggle('laying',l.includes('place'));for(const b of $('touch').querySelectorAll('.tb')){const a=b.dataset.t;b.hidden=!l.includes(a);if(a==='ghost')b.textContent=inWorld()?'Punch':'Throw'}
   for(const [id,f] of fingers)if(f.act&&!l.includes(f.act))lift_(id)}

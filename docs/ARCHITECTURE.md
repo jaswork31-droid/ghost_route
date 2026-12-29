@@ -133,6 +133,7 @@ Technical limits found:
 70. **An emote for two is an offer and an answer.** The first one holds a waiting pose, an emote like any other, and that is their yes to whoever is close. The other one's `duo` is the second yes. The server checks both, puts the second one in place and pairs them (`duo()` and `part()` in `world.js`). Either ends it at any moment: by walking, by `part`, by leaving. A blocked player cannot answer.
 71. **A pair is drawn from one place and by one clock,** the leader's (`duo_page.js`). Each browser knows its own player sooner than the other one, and hands would miss by that difference. On a piggyback ride the server puts the rider where the carrier is, every tick, so a ride goes nowhere the carrier cannot.
 72. **Jumping in circles is measured, not copied.** From a video of two friends come the beat (0.519 s), the turning (3.43 s a round), the height of the head through a hop, the lean and the bend of the arms. The feet are mostly outside that picture and are posed. The video itself is not in the project.
+73. **How hard the thumb stick is pushed is part of the input,** next to the keys: four bits for how hard, six for which way, and one bit for sprinting. The server runs the same step with them, so nothing about speed is taken from the browser. Races strip the sprint and ignore how hard the stick is pushed: Ghost Route knows one speed.
 
 ## Speed and safety: what is used and where
 

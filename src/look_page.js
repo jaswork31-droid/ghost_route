@@ -10,7 +10,7 @@ const LOOK_KEY='ghost-route-graphics', GFX={          // name, note, [value, lab
   edge:['Smooth edges',[[0,'Off'],[2,'On'],[4,'Fine']]]};
 const LEVELS_=[['low','Low',[.5,0,0,0,0,0,0]],['medium','Medium',[.75,1,1,1,1,1,2]],['high','High',[1,1,2,2,1,2,4]],['ultra','Ultra',[1.5,2,3,2,2,2,4]]].map(([id,name,v])=>({id,name,v:Object.fromEntries(Object.keys(GFX).map((k,i)=>[k,v[i]]))}));
 const touchy=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;                    // a phone or a tablet, without a mouse
-let touching=false;const TOUCH_NAME={f:'the stick',jump:'Jump',dash:'Dash',slide:'Slide',ghost:'Throw',use:'Use',bag:'Bag',build:'Build',tonic:'Eat',say:'Chat',atk:'Hit',alt:'Second',spec:'Special',wheel:'the weapon corner',place:'Place',take:'Take',turn:'Turn',raise:'Up',lower:'Down'};      // see touch_page.js
+let touching=false;const TOUCH_NAME={f:'the stick',jump:'Jump',dash:'Dash',slide:'Slide',sprint:'Sprint',ghost:'Throw',use:'Use',bag:'Bag',build:'Build',tonic:'Eat',say:'Chat',atk:'Hit',alt:'Second',spec:'Special',wheel:'the weapon corner',place:'Place',take:'Take',turn:'Turn',raise:'Up',lower:'Down'};      // see touch_page.js
 function guessLevel(){                               // which level to begin with. It goes down by itself where that was too much
   let card='';try{const g=gl.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');card=g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)||''}catch{}
   if(/swiftshader|llvmpipe|basic render|software/i.test(card)||navigator.deviceMemory<=2||navigator.hardwareConcurrency<=2)return 0;

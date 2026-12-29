@@ -4,7 +4,7 @@ const LANE=1.3, GRACE=360, SHIELD=360, KEEP=25*120, LAGMAX=60, BACKLOG=480, WAIT
 const STYLE={jump:1,slidejump:3,walljump:3,dash:2,dive:2,bounce:5};
 const cm=v=>Math.round(v*100);
 class Room{
-  get mask(){return 1023} get held(){return this.S.HELD}      // the buttons a race knows, and which of them are held rather than pressed
+  get mask(){return 1023|1023<<18} get held(){return this.S.HELD}      // the buttons a race knows and the thumb stick (STICKAT), and which of them are held rather than pressed
   constructor(hub,o){Object.assign(this,{hub,mode:o.mode,course:o.course,code:o.code||null,quick:!!o.quick,two:false,solo:!!o.solo,rival:o.rival||null,phantomsFrom:o.phantoms||[],seats:[],viewers:new Set(),state:'lobby',T:0,born:Date.now(),host:null})}
   get live(){return this.state==='race'}
   add(pl){                                            // a seat belongs to a player, not to a connection: they may drop and come back

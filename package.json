@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.js",
     "start": "node --no-warnings server.js",
-    "test": "node --no-warnings test/test_life.js && node --no-warnings test/test_land.js && node --no-warnings test/test_wonders.js && node --no-warnings test/test_caves.js && node --no-warnings test/test_hills.js && node --no-warnings test/test_cloud.js rules && node --no-warnings test/test_weapons.js && node --no-warnings test/test_craft.js && node --no-warnings test/test_quests.js && node --no-warnings test/test_world.js && node --no-warnings test/test_duo.js rules && node --no-warnings test/test_players.js && node --no-warnings test/test_online.js && node --no-warnings test/test_stall.js && node --no-warnings test/test_ops.js",
+    "test": "node --no-warnings test/test_life.js && node --no-warnings test/test_land.js && node --no-warnings test/test_wonders.js && node --no-warnings test/test_caves.js && node --no-warnings test/test_hills.js && node --no-warnings test/test_cloud.js rules && node --no-warnings test/test_weapons.js && node --no-warnings test/test_craft.js && node --no-warnings test/test_quests.js && node --no-warnings test/test_world.js && node --no-warnings test/test_duo.js rules && node --no-warnings test/test_sprint.js && node --no-warnings test/test_players.js && node --no-warnings test/test_online.js && node --no-warnings test/test_stall.js && node --no-warnings test/test_ops.js",
     "dev": "node build.js && node --no-warnings --watch server.js"
   },
   "dependencies": { "ws": "^8.18.0" }
