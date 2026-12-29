@@ -13,9 +13,9 @@ const heading=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535;
       for(const b of c.boxes)if(b.id%256===255)assert(b.x0>=i*64-32&&b.x1<=i*64+32&&b.z0>=k*64-32&&b.z1<=k*64+32,at+': over the edge of its cell');for(const t of w.tops)assert(Math.max(Math.abs(t[0]-i*64),Math.abs(t[2]-k*64))+t[3]<=32,at+': a dome over the edge');
       if(w.air)for(const s of w.shapes)if(s.s==='isle'){const o=out(w,s);assert(o.y-s.deep*.8>L.h(o.x,o.z),at+': its rock is in the hill')}})}
   assert.deepEqual([...seen].sort(),[...KINDS].sort())}
-{ // up every winding stair: from the ground to the lowest stone, from each to the next, and from the highest one on to what it leads to
+{ // up every winding stair, at a sprint (131073): from the ground to the lowest stone, from each to the next, and from the highest one on to what it leads to
   const S=openSim('wilds',{seed:48}),L=S.land;S.openWorld({seed:1,mode:'world',region:'wilds'});S.worldStep();let jumps=0;
-  const hop=(a,b,done,n=200)=>{for(const wait of [18,10,4,26]){const r=S.newRunner(),p=r.p;Object.assign(p,{x:a.x,y:a.y+.02,z:a.z,vx:0,vy:0,vz:0,ground:true});for(let t=0;t<n;t++){const dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz),k=d<3.4&&!p.ground?.28:0;S.runStep(r,[(d>.5||!p.ground?1:0)|(t>=wait?16:0)|(t===wait?64:0),heading(dx-p.vx*k,dz-p.vz*k),0]);if(done(p,d,t-wait))return true;if(p.y<a.y-6)break}}return false};
+  const hop=(a,b,done,n=200)=>{for(const wait of [18,10,4,26]){const r=S.newRunner(),p=r.p;Object.assign(p,{x:a.x,y:a.y+.02,z:a.z,vx:0,vy:0,vz:0,ground:true});for(let t=0;t<n;t++){const dx=b.x-p.x,dz=b.z-p.z,d=Math.hypot(dx,dz),k=d<3.4&&!p.ground?.28:0;S.runStep(r,[(d>.5||!p.ground?131073:0)|(t>=wait?16:0)|(t===wait?64:0),heading(dx-p.vx*k,dz-p.vz*k),0]);if(done(p,d,t-wait))return true;if(p.y<a.y-6)break}}return false};
   each(S,8,(w,c,i,k)=>{const at=`cell ${i},${k} ${w.kind}`,l=w.shapes.filter(q=>q.s==='stone'||q.s==='shroom'&&q.R===2.1).map(q=>out(w,q)),next=n=>l[n]&&l[n-1]&&l[n-1].y>l[n].y&&Math.hypot(l[n].x-l[n-1].x,l[n].z-l[n-1].z)<12;
     l.forEach((a,n)=>{const b=l[n-1];jumps++;if(next(n))assert(hop(a,b,(p,d,t)=>d<b.R+.5&&(p.ground&&Math.abs(p.y-b.y)<.6||b.soft&&p.vy>9&&t>15)),`${at}: stone ${n} to ${n-1}`);
       else if(w.kind!=='stairs'&&w.kind!=='bridge')assert(hop(a,{x:w.x,z:w.z},p=>p.ground&&p.y>a.y+.3,300),`${at}: off the top at stone ${n}`);

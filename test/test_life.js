@@ -1,5 +1,5 @@
 // node test/test_life.js : the rules of the islands, on the server's own copy: swimming, punching, hearts, creatures, loot, chests, bells, lights, events, the ring. About 5 s
-const assert=require('assert'),{World}=require('../world'),{openSim,ISLANDS}=require('../sim'),openStore=require('../store'),K={f:1,jump:16,slide:32,jumpP:64,dashP:128,punch:512};
+const assert=require('assert'),{World}=require('../world'),{openSim,ISLANDS}=require('../sim'),openStore=require('../store'),K={f:1,jump:16,slide:32,jumpP:64,dashP:128,punch:512,sprint:1<<17};
 const near=(a,b,e,m)=>assert(Math.abs(a-b)<=e,`${m}: ${a} against ${b}`),yaw=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535;
 function island(n=1,region='haven'){                  // a world of its own with a real, empty database
   const D=openStore(':memory:'),ports=[],hub={D,worlds:new Set(),trade(pl,...a){const ok=D.trade(pl.id,...a);pl.won=D.won(pl.id);return ok},savePlace(){},savePlaces(){},portal:(pl,to)=>ports.push(to),embers(pl,k){D.more(pl.id,'embers','',k);pl.won=D.won(pl.id)},
@@ -18,7 +18,7 @@ const punch=(dx,dz)=>(s,t,i)=>[i===2?K.punch:0,yaw(dx,dz),0];
   const W=island(),f=W.foe('crab');W.alone(f);Object.assign(f,{x:60,z:84,home:{x:60,y:1,z:84}});const hold=()=>Object.assign(f,{x:60,y:1,z:84,vx:0,vz:0,state:0,think:1e9,prey:null,at:W.life.T,hp:9,F:{...f.F,speed:0}}),hits=()=>9-f.hp;
   W.go(40);W.at(0,60,1,86.2);hold();W.go(40,punch(0,-1));assert.equal(hits(),1);hold();W.at(0,60,1,86.2);W.go(40,punch(0,1));assert.equal(hits(),0,'behind you');hold();W.at(0,60,1,92);W.go(40,punch(0,-1));assert.equal(hits(),0,'too far');
   hold();f.F.heavy=true;W.at(0,60,1,86.2);W.go(102,()=>[K.punch,yaw(0,-1),0]);assert(hits()<=2,'held or hammered: one punch each 0.42 s, not '+hits());
-  hold();W.at(0,60,1,91);Object.assign(W.seats[0].r.p,{vz:-20});W.go(60,(s,t,i)=>[K.f|(i===22?K.punch:0),yaw(0,-1),0]);assert.equal(hits(),2,'at a run')}
+  hold();W.at(0,60,1,91);Object.assign(W.seats[0].r.p,{vz:-20});W.go(60,(s,t,i)=>[K.f|K.sprint|(i===22?K.punch:0),yaw(0,-1),0]);assert.equal(hits(),2,'at a run')}
 { // a crab notices you, chases, warns and hits; a dodge avoids it; five hearts, then the shrine; the fire mends
   const W=island(),f=W.foe('crab'),s=W.seats[0];W.alone(f);W.at(0,f.x+9,1,f.z);let warned=0;for(let i=0;i<900&&s.hp===5;i++){W.go(1);if(f.state===2)warned++}assert.equal(s.hp,4,'it got you');assert(warned>50,'with a warning');assert(Math.hypot(s.r.p.vx,s.r.p.vz)>5,'thrown back');assert(W.told(0,'hp').at(-1).hp===4);
   W.go(20);assert.equal(s.hp,4,'not again at once');s.safeT=0;Object.assign(s.r.p,{dashT:.1});assert.equal(W.life.hurt(s,1,1,0,5),false);assert.equal(W.told(0,'dodge').length,1);

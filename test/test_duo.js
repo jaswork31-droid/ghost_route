@@ -13,7 +13,7 @@ function rules(){
   both('hop');go(1500);assert(a.duo,'jumping goes on');keys[1]=K.f;go(60);assert(!a.duo&&!b.act,'until one of them walks off');keys[1]=0;go(60);
   both('kiss');W.leave(pl[1]);assert(!a.duo&&!a.act,'or leaves');W.add(pl[1]);W.ready(pl[1]);const d=W.seat(pl[1]);W.seats=[a,d,c];
   // a ride: the rider is wherever the carrier is, whatever keys they press, until they jump off
-  put(a,0,24);put(d,1.5,22.5);go(3);W.emote(pl[0],'piggy');W.duo(pl[1],1);const at=a.r.p.z;keys[0]=K.f;keys[1]=K.b;go(120);assert(a.duo&&at-a.r.p.z>4,'it runs');for(const k of 'xyz')assert.equal(a.r.p[k],d.r.p[k]);keys[0]=K.f|K.jump|K.jumpP;go(1);keys[0]=K.f|K.jump;go(20);assert(a.duo&&a.r.p.y>.5&&d.r.p.y===a.r.p.y,'and jumps');
+  put(a,0,24);put(d,1.5,22.5);go(3);W.emote(pl[0],'piggy');W.duo(pl[1],1);const at=a.r.p.z;keys[0]=K.f|K.sprint;keys[1]=K.b;go(120);assert(a.duo&&at-a.r.p.z>4,'it runs');for(const k of 'xyz')assert.equal(a.r.p[k],d.r.p[k]);keys[0]=K.f|K.jump|K.jumpP;go(1);keys[0]=K.f|K.jump;go(20);assert(a.duo&&a.r.p.y>.5&&d.r.p.y===a.r.p.y,'and jumps');
   keys[0]=keys[1]=0;go(200);assert(a.duo);keys[1]=K.jump|K.jumpP;go(1);keys[1]=0;assert(!a.duo&&!d.duo,'the rider jumps off');go(30);assert(Math.hypot(a.r.p.x-d.r.p.x,a.r.p.z-d.r.p.z)>.5);
   put(a,0,24);put(d,1.5,22.5);go(200);W.emote(pl[0],'piggy');W.duo(pl[1],1);assert(a.duo);keys[0]=K.f|K.jump|K.jumpP;go(1);keys[0]=K.f|K.jump;go(12);assert(a.duo);keys[0]=K.f|K.dashP;go(3);assert(!a.duo,'a dash puts them down')}
 const nap=ms=>new Promise(f=>setTimeout(f,ms));

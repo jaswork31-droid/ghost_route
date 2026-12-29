@@ -259,8 +259,8 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
       <dt>Awnings</dt><dd>Fabric bounces you whenever you land on it</dd>
       <dt>Floating stars</dt><dd>Two in every section, on the high line and the shortcut. They unlock things in the wardrobe</dd>
       <dt>In the world</dt><dd>Hold <span data-k="jump">Space</span> while falling to glide. Jump at a wall and keep pushing to climb. In water, <span data-k="jump">Space</span> swims up and leaps out, <span data-k="slide">E</span> swims down</dd>
-      <dt><span data-k="sprint">Ctrl / Caps Lock</span> in the world</dt><dd>Hold to sprint. In Ghost Route everybody runs at the same speed</dd>
-      <dt><span data-k="ghost">Q</span> in the world</dt><dd>Punch. At a full run, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
+      <dt><span data-k="sprint">Ctrl / Caps Lock</span> in the world</dt><dd>Hold to sprint: you walk otherwise. It also carries you farther when you jump, and faster when you swim. In Ghost Route everybody always runs</dd>
+      <dt><span data-k="ghost">Q</span> in the world</dt><dd>Punch. At a sprint, or out of a dash or dive, it hits twice as hard. Dash, slide or dive through an attack to dodge it. You have five hearts: shrines and the fire mend them</dd>
       <dt>Weapons in the world</dt><dd>Hold <span data-k="wheel">Tab / Middle click</span> (LB on a controller) for the weapon wheel, point at a weapon and let go. <span data-k="atk">Left click / Q</span> attacks, hold it to charge; <span data-k="alt">Right click / V</span> is the second attack, <span data-k="spec">R</span> the special. A key the weapon does not use still dashes and slides. The wheel says how to get the weapons you do not have. Every key can be changed under Controls</dd>
       <dt><span data-k="use">F</span> in the world</dt><dd>Talk, open, ring, gather, use a workbench, sit by the fire, wave, or accept a party invitation</dd>
       <dt><span data-k="bag">I</span> in the world</dt><dd>Your bag: what you have gathered, what you can make from it, and your own island. <span data-k="tonic">T</span> drinks a berry tonic</dd>
@@ -685,7 +685,7 @@ function hitPeople(){
 
 /* ---------- Simulation, fixed 120 Hz ---------- */
 const SLIDE=.8, SOAKED=1.4;                           // seconds a slide runs freely, dry and wet; after that the ground grips harder and harder
-const DT=1/120, REC=6, HW=.4, TALL=1.7, LOW=.85, RUN=16, GRAV=28, VCAP=38, GHW=1, GTOP=1.6, SPRINT=1.4, WALLTIME=1.5, LEDGE=.18, E=1e-4;
+const DT=1/120, REC=6, HW=.4, TALL=1.7, LOW=.85, RUN=16, GRAV=28, VCAP=38, GHW=1, GTOP=1.6, WALK=4, WALLTIME=1.5, LEDGE=.18, E=1e-4;
 const save={best:null,runs:[]};                      // runs holds the best run of this city only
 let seed=1, level='busy', island=null;                 // island: the region of the shared world that is built right now, if any
 const cityKey=()=>island?'island:'+island:level+':'+seed+(rain?':rain':'');   // a dry run is no match for a wet city
@@ -831,7 +831,7 @@ function step(inp){
   const worn=p.slideT-(rain?SOAKED:SLIDE);
   if(p.ground&&p.slide)p.slideT+=DT;else if(!inp.slide||!p.ground)p.slideT=max(0,p.slideT-DT*1.5);      // let go, or be in the air, to get it back
   if(p.ground&&inp.slide&&(p.slide?worn<0||speed()>6:worn<-.3)){
-    if(!p.slide&&p.slideCD<=0&&speed()>6){setSpeed(p.vx,p.vz,speed()+5);p.slideCD=.8}
+    if(!p.slide&&p.slideCD<=0&&speed()>(world?3:6)){setSpeed(p.vx,p.vz,speed()+5);p.slideCD=.8}
     p.slide=true;p.h=LOW;
   }else if((p.slide||p.h<TALL)&&free(p.x,p.y,p.z,TALL)){p.slide=false;p.h=TALL}
   if(inp.slideP&&!p.ground&&!p.dive&&!p.wallrun){
@@ -840,9 +840,9 @@ function step(inp){
   }
   // running and air control
   if(p.dashT<=0){
-    const go=!world||p.slide?1:p.ground?inp.run??1:speed()>RUN?1:min(1,inp.run??1);          // sprinting, or a stick pushed only a little; in the air neither adds speed nor brakes a dash. Ghost Route knows one speed
+    const pace=inp.go??WALK,go=!world?RUN:p.glide?min(RUN,pace*RUN/WALK):pace,calm=go<RUN;                                         // the world is walked, unless you sprint, and a glide is as fast as ever; Ghost Route knows one speed
     const slick=rain&&p.slide&&worn<0,grip=p.slide?max(0,worn)*70:0;                       // wet ground: a slide keeps its speed far longer, and barely answers the stick
-    if(hill&&onHill(hill,inp,wish,go));else if(wish)steer(inp.wx*min(1,go),inp.wz*min(1,go),p.slide?4:RUN*max(1,go),slick?7:p.slide?16:p.ground?90:34,slick?.8:p.slide?3+grip:p.ground?9:1);
+    if(hill&&onHill(hill,inp,wish,go));else if(wish)steer(inp.wx,inp.wz,p.slide?4:go,slick?7:p.slide?16:p.ground?calm?40:90:34,slick?.8:p.slide?3+grip:p.ground?calm?30:9:1);
     else if(p.ground)steer(0,0,0,slick?1.6:p.slide?6+grip:p.down>0?13:45,0);
   }
   // jumps
@@ -1045,7 +1045,7 @@ const poseOf=q=>q.down>0?5:q.swim?11:q.punch>.08?10:q.slide||q.slip&&q.ground?2:
 const KEYBITS={f:1,b:2,l:4,r:8,jump:16,slide:32,jumpP:64,dashP:128,slideP:256,ghostP:512,atk:1024,altP:2048,specP:4096,sprint:1<<17}, ARMAT=13, STICKAT=18, HELD=63|1<<17|1023<<STICKAT;      // atk to sprint and the number of the weapon, from bit 13, only count in the world. From STICKAT on, a thumb stick: four bits how hard it is pushed (0: the keys count), six bits which way, clockwise from ahead
 function inpOf([b,yq,pq]){
   const y=yq/65536*Math.PI*2,q=pq/1e4,on=k=>(b&KEYBITS[k])>0,s=b>>STICKAT&15,w=(b>>STICKAT+4&63)/32*Math.PI,f=s?cos(w):on('f')-on('b'),r=s?sin(w):on('r')-on('l'),l=hypot(f,r)||1,fx=-sin(y),fz=-cos(y);
-  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP'),atk:on('atk'),alt:on('altP'),spec:on('specP'),arm:b>>ARMAT&15,run:on('sprint')?SPRINT:s?s/15:1};
+  return {wx:(fx*f-fz*r)/l,wz:(fz*f+fx*r)/l,fx,fz,fy:-sin(q),jump:on('jump'),slide:on('slide'),jumpP:on('jumpP'),dashP:on('dashP'),slideP:on('slideP'),ghostP:on('ghostP'),atk:on('atk'),alt:on('altP'),spec:on('specP'),arm:b>>ARMAT&15,go:on('sprint')?RUN:s?WALK*s/15:WALK};
 }
 const packIn=(bits,yaw,pitch)=>[bits,Math.round(yaw/(Math.PI*2)*65536)&65535,Math.round(clamp(pitch,-1.5,1.5)*1e4)];
 /* Recorded movement: runs, captured clips and the ghosts made from them are all the same flat list of [x,y,z,yaw,pose] */
@@ -2120,16 +2120,25 @@ function armsGive(o){                                 // after it: the hands are
 const tA=V3(), tB=V3(), tC=V3(), hideFlows=o=>{for(const f of o.flows)f.hide()};
 
 // s: x,y,z,yaw,pose,speed,vy,roll,wall normal, look target
+/* Walking in the world: easy and a little bouncy. The captured walk with longer steps, loose arms that swing past the hips, and a sway from foot to foot */
+function amble(o,k){
+  const w=o.ph*6.283,c=cos(w-2.6),d=cos(w-1);      // c: the left arm is ahead when the right foot is. d: the weight is over the left foot
+  for(const j of [7,8,10,11])qmix(o.tq,j*4,[0,0,0,1],0,-.3*k);
+  for(const [j,q] of [[3,1.2],[5,-1.2]]){qmul(u4,0,rx(.75*c*Math.sign(q)),0,rz(q),0);qmix(o.tq,j*4,u4,0,.8*k)}
+  for(const [j,q] of [[4,1.25],[6,-1.25]]){qmul(u4,0,rx(.35+.4*c*Math.sign(q)),0,rz(q),0);qmix(o.tq,j*4,u4,0,.8*k)}
+  qmix(o.tq,8,rz(-.09*d),0,.5*k);
+  return [.03*k,.035*k*cos(2*w-2),.055*k*d]}
 function animate(o,s,dt){
   const {pose,speed,vy}=s,air=pose===1,T=performance.now()/1000;
   if(vy>7&&o.low&&air&&!s.carry){o.low=false;o.flip=0;o.turns=vy>14?2:1}     // take-off: one flip, two off a ghost bounce
   if(vy<2)o.low=true;
   o.flip=air?min(1,o.flip+dt/(.55*o.turns**.5)):1;
-  const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let turn=0,a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
+  let sway=0;const e=smooth(0,1,o.flip),tuck=sin(o.flip*Math.PI);let turn=0,a=air?-e*o.turns*Math.PI*2:0,lift=0,k=1-Math.exp(-dt*(o.fresh?999:26));
   if(pose===0||pose===4||pose===10){
-    const run=smooth(2.5,7,speed),L=o.rig.leg;o.ph+=dt*min(speed/((run>.5?CLIP.run:CLIP.walk).stride*L),3.3);
+    const run=smooth(5,9,speed),L=o.rig.leg;o.ph+=dt*min(speed/((run>.5?CLIP.run:CLIP.walk).stride*L),pose===0?1.8+1.5*run:3.3);      // a walk takes long, unhurried steps
     sample(o,'idle',T/2.93);for(const j of [7,8,9,10,11,12])qmix(o.tq,j*4,[0,0,0,1],0,.8);for(const [j,z] of [[3,1.2],[4,1.35],[5,-1.2],[6,-1.35]])qmix(o.tq,j*4,rz(z),0,.6);   // stands square, arms loose
     if(speed>.3||pose===4){sample(o,'walk',o.ph,smooth(.3,1.2,speed));sample(o,'run',o.ph,pose===4?1:run)}
+    const walk=pose===0?smooth(.5,2.5,speed)*(1-run):0;if(walk){[a,lift,sway]=amble(o,walk)}
     for(const j of [7,8,10,11])qmix(o.tq,j*4,[0,0,0,1],0,-.28*run);                       // short legs, so the stride is exaggerated
     if(pose===0&&run){a-=.24*run;for(const [j,z] of [[3,1.1],[4,1.25],[5,-1.1],[6,-1.25]]){qmul(u4,0,rx(-1.05),0,rz(z),0);qmix(o.tq,j*4,u4,0,.55*run)}}   // sprinting leans in with the arms swept back
     if(pose===10){a-=.2;for(const [j,q] of [[1,ry(.45)],[5,ry(1.15)],[6,ry(.1)],[3,rz(1)],[4,ry(-1.9)]])qmix(o.tq,j*4,q,0,1)}      // a straight right, the other fist up
@@ -2151,7 +2160,7 @@ function animate(o,s,dt){
     if(pose===2||pose===6){lift=pose===2?-.36:-.1;for(const [j,q] of [[0,rx(-.35)],[1,rx(-.75)],[2,rx(-.1)],[3,rz(1)],[4,rz(1.2)],[5,rz(-1)],[6,rz(-1.2)],[7,rx(1.4)],[8,rx(1.3)],[9,rx(.15)],[10,rx(1.9)],[11,rx(-.9)],[12,rx(-.3)]])qmix(o.tq,j*4,q,0,1);o.th[0]=o.th[2]=0;o.th[1]=1.3}   // low lunge
     else{a=-1.25;lift=-.1;for(const j of [3,4])qmix(o.tq,j*4,rz(-1.35),0,1);for(const j of [5,6])qmix(o.tq,j*4,rz(1.35),0,1)}
   }
-  o.tilt=(o.tilt??0)+((air?0:a)-(o.tilt??0))*k;o.roll=(o.roll??0)+((s.roll||0)-(o.roll??0))*k;o.lift+=(lift-o.lift)*k;
+  o.tilt=(o.tilt??0)+((air?0:a)-(o.tilt??0))*k;o.roll=(o.roll??0)+((s.roll||0)+sway-(o.roll??0))*k;o.lift+=(lift-o.lift)*k;
   o.step=(o.step||0);if(pose===0&&abs(s.y-(o.lastY??s.y))>.05&&abs(s.y-o.lastY)<.65)o.step+=o.lastY-s.y;o.lastY=s.y;o.step*=Math.exp(-dt*16);   // curbs are climbed, not teleported
   if(s.arm)turn+=gearChest(o,s,dt);o.turn=turn;
   giveWay(o);solve(o,s.x,s.y+o.step,s.z,s.yaw+turn,air?a:o.tilt,o.roll,o.lift,k);o.fresh=false;
@@ -3502,7 +3511,7 @@ function draw(dt,now=performance.now()){
   $('aim').style.top=50-50*Math.tan(TILT)/Math.tan(cam.fov*Math.PI/360)+'%';
   // continuous effects: footsteps, scrape sparks, wind
   const stride=Math.floor(me.ph*2);
-  if(stride!==lastStep){lastStep=stride;if(racing&&!duet?.rides&&(p.ground||p.wallrun)&&!p.slide&&!p.slip&&sp>2){sound('step',1,.9+Math.random()*.2);puff(x,y,z,2,DUST,1,1,.3)}}
+  if(stride!==lastStep){lastStep=stride;if(racing&&!duet?.rides&&(p.ground||p.wallrun)&&!p.slide&&!p.slip&&sp>2){sound('step',sp<6?.5:1,.9+Math.random()*.2);if(sp>6)puff(x,y,z,2,DUST,1,1,.3)}}
   const scraping=racing&&sp>4&&((p.slide||p.slip)&&p.ground||p.wallrun);
   if(scraping&&(scuff-=mv)<0){scuff=.05;p.wallrun?decal(marks,14,x-p.wall.nx*(HW-.02),y+.35,z-p.wall.nz*(HW-.02),[p.wall.nz,0,-p.wall.nx],[p.wall.nx,0,p.wall.nz],.5,.8,DARK):decal(marks,14,x,groundAt(x,z,y+.3)+.02,z,[cos(p.yaw),0,-sin(p.yaw)],[0,1,0],.7,1.1,DARK)}
   if(scraping&&!(p.wallrun&&trailing('wall',x-p.wall.nx*.4,y+.2,z-p.wall.nz*.4,p.vx*.3,p.vz*.3,mv)))puff(x-(p.wallrun?p.wall.nx*.4:0),y+(p.wallrun?.2:0),z,p.wslide?5:2,rain&&!p.wallrun?ICE:SPARK,1.5,3,.35,p.vx*.3,p.vz*.3);

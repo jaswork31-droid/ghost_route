@@ -141,7 +141,7 @@ const CLIFF={kind:'cliff',ref:'pland',x0:0,x1:0,z0:0,z1:0,y0:-1e3,y1:1e3}, EARTH
 /* Hills. Up to MILD you run as on the flat; from there every step uphill is slower; past SLIP (42 degrees, where the ground turns to bare rock) there is no foothold and you slide down */
 const MILD=.35, SLIP=.9, hillAt=()=>{if(p.y>land.hAt(p.x,p.z,p.y)+.05)return null;const [a,b]=land.lean(p.x,p.z,p.y),l=hypot(a,b);return l>MILD?{x:a/l,z:b/l,l}:null};
 function onHill(H,inp,wish,go){                       // running on one: true when this took the place of running on the flat
-  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx*min(1,go),inp.wz*min(1,go),RUN*max(1,go)*(1-.72*k),90,9+50*k);return true}
+  const up=inp.wx*H.x+inp.wz*H.z;if(!p.slip){if(up<=0||!wish||p.slide)return false;const k=(H.l-MILD)/(SLIP-MILD)*up;steer(inp.wx,inp.wz,min(go,RUN*(1-.72*k)),go<RUN?40:90,9+50*k);return true}
   const f=max(0,up);steer(inp.wx-H.x*f,inp.wz-H.z*f,wish?RUN*.6:0,wish?16:3,0);      // you can steer across it, never up it
   const v=p.vx*H.x+p.vz*H.z,pull=v>0?70:v>-20?18:0;p.vx-=H.x*pull*DT;p.vz-=H.z*pull*DT;return true}
 /* skid: slipped, and not yet standing again. Until then nothing gains height on the hill: not steering in the air, not a dash, not a jump off the rock */

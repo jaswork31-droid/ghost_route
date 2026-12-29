@@ -134,6 +134,7 @@ Technical limits found:
 71. **A pair is drawn from one place and by one clock,** the leader's (`duo_page.js`). Each browser knows its own player sooner than the other one, and hands would miss by that difference. On a piggyback ride the server puts the rider where the carrier is, every tick, so a ride goes nowhere the carrier cannot.
 72. **Jumping in circles is measured, not copied.** From a video of two friends come the beat (0.519 s), the turning (3.43 s a round), the height of the head through a hop, the lean and the bend of the arms. The feet are mostly outside that picture and are posed. The video itself is not in the project.
 73. **How hard the thumb stick is pushed is part of the input,** next to the keys: four bits for how hard, six for which way, and one bit for sprinting. The server runs the same step with them, so nothing about speed is taken from the browser. Races strip the sprint and ignore how hard the stick is pushed: Ghost Route knows one speed.
+74. **The world is walked.** 4 m/s, 16 at a sprint, which is what everybody runs at in Ghost Route. A glide keeps the 16 either way, or it would drop like a stone and the islands were built to be glided between. The walk has its own movement (`amble()`): at most 1.8 strides a second, because the captured one at this speed on such short legs is a scuttle.
 
 ## Speed and safety: what is used and where
 

@@ -5,9 +5,9 @@ const heading=(x,z)=>Math.round(Math.atan2(-x,-z)/(Math.PI*2)*65536)&65535,put=(
 { // the same seed gives the same caves, and nearly every block of land has a system with a mouth you can reach
   const o=openSim('wilds',{seed:48}).land;let n=0,halls=0;for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++){const s=L.caves.system(a,b);assert.deepEqual(s,o.caves.system(a,b));if(s){n++;halls+=s.halls.length;for(const m of s.mouths)assert(m.y>2,'a mouth is on dry land')}}
   assert(n>30&&halls>n*4,`${n} of 49 blocks have caves, with ${halls} halls`);assert(L.caves.system(0,0),'one is close to where everybody arrives')}
-{ // walking: from one end of each tunnel to the other, and back
+{ // running (131073: forward and sprint): from one end of each tunnel to the other, and back
   let walked=0,failed=[];for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const q of L.caves.system(a,b)?.prims||[]){if(q.t)continue;for(const [x0,y0,z0,x1,y1,z1] of [[q.x0,q.y0,q.z0,q.x1,q.y1,q.z1],[q.x1,q.y1,q.z1,q.x0,q.y0,q.z0]]){
-    const f=L.floorAt(x0,z0,y0+1.8);if(f===null)continue;const r=put(x0,f,z0),far=Math.hypot(x1-x0,z1-z0);let best=1e9,i=0,aside=0,side=1;for(;i<120*(2+far/3)&&best>1.6;i++){const p=r.p;const way=heading(x1-p.x,z1-p.z)+(Math.hypot(p.vx,p.vz)<5&&i>40||i<aside?(i>=aside&&(aside=i+40,side=-side),side*13000):0);S.runStep(r,[1|(i%90<25&&Math.hypot(p.vx,p.vz)<6?16|(i%90===0?64:0):0),way&65535,0]);best=Math.min(best,Math.hypot(p.x-x1,p.z-z1));
+    const f=L.floorAt(x0,z0,y0+1.8);if(f===null)continue;const r=put(x0,f,z0),far=Math.hypot(x1-x0,z1-z0);let best=1e9,i=0,aside=0,side=1;for(;i<120*(2+far/3)&&best>1.6;i++){const p=r.p;const way=heading(x1-p.x,z1-p.z)+(Math.hypot(p.vx,p.vz)<5&&i>40||i<aside?(i>=aside&&(aside=i+40,side=-side),side*13000):0);S.runStep(r,[131073|(i%90<25&&Math.hypot(p.vx,p.vz)<6?16|(i%90===0?64:0):0),way&65535,0]);best=Math.min(best,Math.hypot(p.x-x1,p.z-z1));
       assert(L.dens(p.x,p.y+.7,p.z)<.12,`inside the rock at ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}`)}
     walked++;if(best>1.6)failed.push([x0|0,y0|0,z0|0,x1|0,y1|0,z1|0,best.toFixed(1)].join())}}
   assert(walked>80&&failed.length<walked*.04,`${failed.length} of ${walked} ways are blocked: ${failed.slice(0,8).join(' | ')}`)}

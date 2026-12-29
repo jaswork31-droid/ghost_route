@@ -2,7 +2,7 @@
 const assert=require('assert'),{spawn}=require('child_process'),{bot}=require('../bot'),nap=ms=>new Promise(f=>setTimeout(f,ms)),port=20000+process.pid%20000;
 const server=spawn(process.execPath,['--no-warnings','-e',`require('./server').serve({port:${port},data:':memory:'}).then(()=>process.send('up'))`],{cwd:__dirname+'/..',stdio:['ignore','ignore','inherit','ipc']});process.on('exit',()=>server.kill('SIGKILL'));
 const freeze=ms=>{server.kill('SIGSTOP');return nap(ms).then(()=>server.kill('SIGCONT'))};
-const steer=()=>{let yaw=0,to=0,n=0;return()=>{n++;if(n%50===0)to=Math.sin(n*7)*.7;yaw+=(to-yaw)*.08;return [1|(n%80<14?16:0)|(n%80?0:64)|(n%130===40?128:0),yaw,0]}};
+const steer=()=>{let yaw=0,to=0,n=0;return()=>{n++;if(n%50===0)to=Math.sin(n*7)*.7;yaw+=(to-yaw)*.08;return [131073|(n%80<14?16:0)|(n%80?0:64)|(n%130===40?128:0),yaw,0]}};
 const watch=b=>{const K=b.K,snap=K.snap;b.pulls=[];b.told=0;K.snap=m=>{const p=K.me.p,a=[p.x,p.y,p.z],n=K.fixes;if(m.start!==undefined)b.told++;snap(m);const q=K.me.p;if(K.fixes>n)b.pulls.push(Math.hypot(q.x-a[0],q.y-a[1],q.z-a[2]))}};
 const hitch=b=>{const K=b.K,f=K.frame;let next=0,n=0;K.frame=(r,d)=>{const t=performance.now();if(t<next)return 0;const gap=++n%12?110:380;next=t+gap;return f(r,gap/1000)}};
 const calm=(b,what)=>{const far=b.pulls.filter(v=>v>5).length;assert(far===0&&b.pulls.length<=8,`${what}: ${b.pulls.length} corrections, ${far} of them far: ${b.pulls.map(v=>v.toFixed(1))}`);b.pulls.length=0};
