@@ -39,7 +39,7 @@ h1{font-size:64px;line-height:.95;margin:0;color:var(--cream)}
 #main p{margin:0;max-width:40ch}#msg{font-size:18px;margin:8px 0 14px!important}
 #main button{width:min(280px,100%);text-align:left}
 .big{font-size:28px;min-height:62px}
-#city{font-weight:600}h4{font:400 26px/1.05 "Lilita One",Rubik,system-ui,sans-serif;margin:0 0 6px;color:var(--hot)}.game{background:#10302f14;border-radius:14px;padding:16px 18px;margin:0 0 16px}.game p{margin:0 0 10px}.game .items{align-items:center}#cityset{margin-top:12px}#cityset p:last-child{margin:0}#soloWear{min-height:48px}
+#city,#landIs{font-weight:600}h4{font:400 26px/1.05 "Lilita One",Rubik,system-ui,sans-serif;margin:0 0 6px;color:var(--hot)}.game{background:#10302f14;border-radius:14px;padding:16px 18px;margin:0 0 16px}.game p{margin:0 0 10px}.game .items{align-items:center}#cityset,#landset{margin-top:12px}:is(#cityset,#landset) p:last-child{margin:0}#landAsk{margin-bottom:12px;background:#fff3d9;border:2px solid var(--hot);border-radius:12px;padding:12px 14px}#landAsk p{margin:0 0 10px!important}#soloWear{min-height:48px}
 #credit{font-size:13px;opacity:.8}
 .card{width:min(560px,100%);margin:auto 0;background:var(--cream);color:var(--ink);padding:26px;border-radius:18px}
 h2,h3{font-family:"Lilita One",Rubik,system-ui,sans-serif;font-weight:400;line-height:1.05;margin:0 0 14px}
@@ -53,10 +53,10 @@ button{font-size:20px;min-height:48px;padding:8px 22px;border:0;border-radius:12
 button:disabled{opacity:.6;cursor:wait}
 button.plain{background:#fff3d92e;color:var(--cream)}button.plain:hover{background:#fff3d94d}
 button.quiet{background:none;padding:8px 0;color:var(--ink);font:600 16px Rubik,system-ui,sans-serif;text-decoration:underline}
-#where{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-weight:600}
-#where input,#where select{font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
-#where input{width:108px}
-#route,.note{font-size:14px}
+#where,#landWhere{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-weight:600}
+#where input,#where select,#landWhere input{font:inherit;color:inherit;min-height:44px;padding:4px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff}
+#where input,#landWhere input{width:108px}
+#route,#landRoute,.note{font-size:14px}
 #wardrobe{--w:clamp(330px,40vw,520px);position:relative;display:flex;flex-direction:column;height:min(900px,calc(100dvh - 48px));width:var(--w);padding:20px;overflow:auto}
 #wardrobe h2{margin-bottom:10px}#wardrobe h3{font-size:19px;margin:12px 0 6px}
 .items{display:flex;flex-wrap:wrap;gap:6px}
@@ -188,8 +188,13 @@ progress::-webkit-progress-bar{background:#fff3d92e}progress::-webkit-progress-v
     <div class="items"><button id="soloWorld">Enter the world</button><button id="soloWear" class="item">Wardrobe</button></div>
     <div class="game"><h4>The Endless Land</h4>
       <p>Hills, woods, ice and red cliffs that go on for as long as you do. Each seed is another land, and the same seed is always the same one.</p>
-      <p id="landset"><label>Seed <input id="landSeed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label> <button id="landNew" class="quiet">Random seed</button></p>
-      <button id="landGo">Go there</button></div>
+      <p id="landIs"></p>
+      <button id="landGo">Go to the Endless Land</button>
+      <div id="landset"><p id="landWhere"><label>Seed <input id="landSeed" type="number" min="1" max="999999" step="1" inputmode="numeric"></label>
+        <button id="landNew" class="quiet">Random seed</button></p>
+      <div id="landAsk" role="alertdialog" aria-labelledby="landAskTop" aria-describedby="landAskSay" hidden><p><b id="landAskTop"></b></p><p id="landAskSay">Your singleplayer world starts again from nothing. Your place, hearts, bag, embers and quests, everything you found, made, built and dug, and what that unlocked, are deleted for good. Your Ghost Route runs and your multiplayer save stay.</p><div class="items"><button id="landNo">Keep my world</button><button id="landYes" class="item">Delete it and switch</button></div></div>
+      <p id="landRoute"></p>
+      <p class="note">A new seed is a new world, with a new singleplayer save.</p></div></div>
     <h3>Minigames</h3>
     <div class="game"><h4>Ghost Route</h4>
       <p>Race the ghost of your best run through a city that never looks the same twice.</p>
@@ -2578,8 +2583,8 @@ const wardrobe=(()=>{
   return {...read(old,n=>meets(n,won)),won,dirty:old.fits&&old.dirty===undefined?1:num_(old.dirty),away:read(old.online||old,()=>true)};      // before there were two, one closet served both: each starts with a copy
 })(), netCloset=()=>multi?wardrobe:wardrobe.away;
 function useSave(on){if(multi===on)return;multi=on;const {at,fits}=wardrobe;Object.assign(wardrobe,wardrobe.away);wardrobe.away={at,fits};stage.trying=null;redress()}
-function onlyOwned(){                                // the multiplayer outfits hold only what was earned in multiplayer
-  for(const f of netCloset().fits)for(const k in f.wear)if(!meets(needOf(k,f.wear[k]),proven||NONE))f.wear[k]=DEFAULT[k]}
+function onlyOwned(fits=netCloset().fits,won=proven||NONE){      // the multiplayer outfits hold only what was earned in multiplayer
+  for(const f of fits)for(const k in f.wear)if(!meets(needOf(k,f.wear[k]),won))f.wear[k]=DEFAULT[k]}
 function howTo(need,won){if(need.includes('|'))return need.split('|').map(n=>howTo(n,won)).join(', or ');const [k,a,b]=need.split(':'),[n,of]=count(need,won);return (k==='region'?HOW.region(a,+b):k==='chal'||k==='made'||k==='beat'||k==='done'?HOW[k](a):HOW[k](+a))+(of>1?` (${min(n,of)} of ${of})`:'')}
 const allOpen=won=>[...Object.entries(SLOTS).flatMap(([s,q])=>['jump','land','wall','check','accent','finish'].includes(s)?[]:Object.keys(q[2]).filter(id=>have(needOf(s,id),won)).map(id=>q[2][id][0])),...Object.values(EMOTES).filter(e=>!e[2].hide&&have(e[1],won)).map(e=>e[0]),...Object.values(WEAPONS).filter(W=>have(W.need,won)).map(W=>W.name)];
 const writeWardrobe=()=>{const one=q=>({at:q.at,fits:q.fits});try{localStorage.setItem(CLOSET,JSON.stringify({...one(multi?wardrobe.away:wardrobe),won:wardrobe.won,dirty:wardrobe.dirty,online:one(netCloset())}))}catch{}},
@@ -3197,11 +3202,11 @@ async function play(restart,go=start){
 $('resume').onclick=()=>net?backToRace():finished?wipe(save.best?'Beat '+fmt(save.best):'Get ready',()=>{if(finished)play(false)}):play(false);
 $('play').onclick=()=>island?leaveIsland(()=>play(false)):play(false);
 $('quit').onclick=()=>{if(island)return leaveIsland();const go=()=>{newRun();yaw=pitch=0;home()};finished?wipe('Maworld',go):go()};
-$('toSolo').onclick=()=>show('solo');$('soloWorld').onclick=()=>net?backToRace():enterSolo();$('landGo').onclick=()=>toLand($('landSeed').value);$('landNew').onclick=()=>{$('landSeed').value=1+Math.random()*999998|0};$('soloBack').onclick=()=>show('main');
+$('toSolo').onclick=()=>show('solo');$('soloWorld').onclick=()=>net?backToRace():enterSolo();$('landGo').onclick=()=>toLand();$('landNew').onclick=()=>pickLand(1+Math.random()*999998);$('landSeed').onchange=()=>pickLand($('landSeed').value);$('landNo').onclick=()=>{describe();$('landNew').focus()};$('landYes').onclick=()=>newLand(+$('landSeed').value);$('soloBack').onclick=()=>show('main');
 $('toSettings').onclick=()=>show('settings');$('toControls').onclick=()=>show('controls');$('toWardrobe').onclick=$('soloWear').onclick=()=>show('wardrobe');$('settingsBack').onclick=$('controlsBack').onclick=$('wardrobeBack').onclick=()=>back_();
 const back_=()=>{show(base);if(base==='online')drawPage()};
 const describe=()=>{
-  const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;$('landSeed').value=landSeed();$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
+  const [s,l]=island?lastCity:[seed,level],W=wardrobe.won,all=k=>Object.values(ISLANDS).reduce((n,R)=>n+(R[k]?.length||0),0);$('seed').value=s;$('level').value=l;describeLand();$('route').textContent=island?'':(rain?'Rain: the ground is slippery, so slides run longer and turn wider. ':'Dry. ')+'Route: '+chunks.slice(1,-1).map(C=>kindOf(C.type).name).join(', ')+'.';
   $('city').textContent=`City ${s}, ${$('level').selectedOptions[0].text.toLowerCase()}`+(island?'.':`, ${rain?'rain':'dry'}. Best: ${save.best?fmt(save.best):'none yet'}`);$('clear').hidden=!!island||!save.runs.length;
   $('soloAt').textContent=`${ISLANDS[soloSave().region].name}. Found so far: ${W.lights.length} of ${all('lights')} lights, ${W.chests.filter(k=>!k.startsWith('wilds')).length} of ${all('chests')} chests, ${W.finds.length} of ${all('secrets')} secret places, ${W.embers} embers.`;$('soloWorld').textContent=net?'Back to the island':'Enter the world'};
 function visit(s,l){                                 // the menu shows a busy note while the city is built; you stay in the settings

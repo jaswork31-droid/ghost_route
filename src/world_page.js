@@ -33,9 +33,9 @@ function drawSigns(now){
 }
 /* Going there and back */
 function goHome(){say_('');if(!on_.you?.named){on_.tab='World';show('online');drawPage();return}stayHome(true);send_({k:'world'})}
-function leaveIsland(then){                           // back to the title screen, with the solo city that was there before
+function leaveIsland(then,name=then?'Ghost Route':'Maworld'){                          // back to the title screen, with the solo city that was there before
   stayHome(false);if(net)leaveRace();on_.solo=false;if(!island){then?.();return}
-  wipe(then?'Ghost Route':'Maworld',()=>{const [s,l]=lastCity;island=null;markPortals();markThings();loadCity(s,l);home();then?.()});
+  wipe(name,()=>{const [s,l]=lastCity;island=null;markPortals();markThings();loadCity(s,l);home();then?.()});
 }
 Object.assign(HEAR,{
   world(m){                                           // the server has kept a place for us on this island: build it, then say so

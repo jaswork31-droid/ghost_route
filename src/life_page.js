@@ -10,7 +10,22 @@ function arrive(m){                                  // we are on the island, al
 /* Singleplayer: the server's rules, run here. The link has the same shape as makeLink's, so everything else on the page cannot tell the difference. It stands still while the menu is open */
 /* Alone you choose which endless land there is. The last one is remembered, and the gate in First Light leads there */
 const LAND_KEY='maworld-land'+(AS&&':'+AS), okSeed=n=>Number.isInteger(+n)&&+n>0&&+n<1e6, landSeed=()=>{try{const n=localStorage.getItem(LAND_KEY);if(okSeed(n))return +n}catch{}return ISLANDS.wilds.land}, keepLand=n=>{try{localStorage.setItem(LAND_KEY,n)}catch{}};
-function toLand(n){n=okSeed(n)?+n:landSeed();keepLand(n);const s=soloSave();net?.solo&&land?.seed===n?backToRace():s.region==='wilds'&&s.seed===n?enterSolo():enterSolo('wilds')}
+/* One singleplayer world, one seed, one save: another seed starts it again. pickLand asks first if there is anything to lose */
+const WORLDLY=['lights','chests','finds','embers','made','done','quest','beat','bag'];      // of what you have earned alone, the part that comes from the world. The rest is Ghost Route's
+const soloKeys=()=>{try{const dug=new RegExp(`^maworld-dug:\\d+${AS&&':'+AS}$`);return Object.keys(localStorage).filter(k=>k===SOLO_KEY||k===BUILT_KEY||dug.test(k))}catch{return []}};
+function pickLand(n){
+  n=clamp(Math.floor(+n)||1,1,999999);if(n===landSeed())return describe();const none=record_();
+  if(!soloKeys().length&&WORLDLY.every(k=>JSON.stringify(wardrobe.won[k])===JSON.stringify(none[k])))return newLand(n);
+  $('landSeed').value=n;$('landAskTop').textContent=`Are you sure you want to switch from seed ${landSeed()} to ${n}?`;$('landAsk').hidden=false;$('landNo').focus()}
+function newLand(n){
+  if(net?.solo)on_.link.safe=null;clearTimeout(dugAt);dugAt=0;dug_=null;for(const k of soloKeys())localStorage.removeItem(k);      // nothing of the old world may be written again when we leave it
+  const none=record_();for(const k of WORLDLY)wardrobe.won[k]=none[k];onlyOwned(wardrobe.fits,wardrobe.won);writeWardrobe();redress();keepLand(n);
+  const back=()=>{show('solo');$('landGo').focus()};island?leaveIsland(back,'Maworld'):back()}
+let landSaid=[];function describeLand(){              // like the city's: which one it is, and what is there
+  const n=landSeed(),s=soloSave();$('landSeed').value=n;$('landAsk').hidden=true;$('landIs').textContent=`Land ${n}. ${s.region==='wilds'?'You left off there.':'The gate in First Light leads there too.'}`;
+  if(landSaid[0]!==n){const L=makeLand(n),m=L.mix(0,0),w=new Set();for(let i=-4;i<=4;i++)for(let k=-4;k<=4;k++){const o=L.cell(i,k).wonder;if(o)w.add(wonderName(o.kind))}landSaid=[n,`You arrive in the ${LAND_NAME[m.indexOf(max(...m))]}. Landmarks near there: ${[...w].join(', ').toLowerCase()}.`]}
+  $('landRoute').textContent=landSaid[1]}
+function toLand(){if(!$('landAsk').hidden)return $('landNo').focus();const n=landSeed(),s=soloSave();net?.solo&&land?.seed===n?backToRace():s.region==='wilds'&&s.seed===n?enterSolo():enterSolo('wilds')}
 function soloSave(){let s;try{s=JSON.parse(localStorage.getItem(SOLO_KEY))}catch{}
   const R=Object.hasOwn(ISLANDS,s?.region)?s.region:'haven',ok=s&&s.region===R&&[s.x,s.y,s.z,s.yaw].every(Number.isFinite);
   return ok?{region:R,x:s.x,y:s.y,z:s.z,yaw:s.yaw,cp:clamp(num_(s.cp),0,ISLANDS[R].land?65535:ISLANDS[R].shrines.length-1),seed:ISLANDS[R].land&&num_(s.seed)||landSeed(),hp:clamp(num_(s.hp),1,HEARTS)}:{region:R}}
